@@ -84,6 +84,12 @@ class UpdateTracking extends Command
                         // Recupera email dalla relazione user
                         $email = $order->user?->email;
 
+                        if($order->payment_method == 'cash_on_delivery'){
+                            $order->update([
+                                'payment_status' => 'paid'
+                            ]);
+                        }
+
                         // Recupera indirizzo CCN Trustpilot
                         $trustpilotBcc = 'farmacia19.it+076ecae5d4@invite.trustpilot.com';
 
