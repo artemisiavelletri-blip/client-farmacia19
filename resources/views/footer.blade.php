@@ -13,6 +13,7 @@
                                 <li><a href="mailto:info@farmacia19.it"><i
                                             class="far fa-envelope"></i>info@farmacia19.it</a></li>
                             </ul>
+                            @include('partials.trustpilot-footer')
                         </div>
                     </div>
                     <div class="col-md-6 col-lg-2">
@@ -204,6 +205,9 @@
                             <div class="footer-carrier mt-20">
                                 <a href="https://www.salute.gov.it/portale/temi/ecommerce_farmaci_integrazione.jsp?VOLID=F9941" target= "_blank">
                                     <img alt="Farmaci" loading="lazy" decoding="async" data-nimg="1" class="size-full object-contain" src="{{ asset('/img/farmaco.jpg') }}" style="height: auto!important;">
+                                </a>
+                                <a>
+                                    <img alt="Vet" loading="lazy" decoding="async" data-nimg="1" class="size-full object-contain" src="{{ asset('/img/LogoVET.png') }}" style="height: auto!important;">
                                 </a>
                             </div>
                         </div> 
