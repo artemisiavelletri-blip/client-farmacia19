@@ -206,9 +206,9 @@
                                 <a href="https://www.salute.gov.it/portale/temi/ecommerce_farmaci_integrazione.jsp?VOLID=F9941" target= "_blank">
                                     <img alt="Farmaci" loading="lazy" decoding="async" data-nimg="1" class="size-full object-contain" src="{{ asset('/img/farmaco.jpg') }}" style="height: auto!important;">
                                 </a>
-                                <a>
+                                <!-- <a>
                                     <img alt="Vet" loading="lazy" decoding="async" data-nimg="1" class="size-full object-contain" src="{{ asset('/img/LogoVET.png') }}" style="height: auto!important;">
-                                </a>
+                                </a> -->
                             </div>
                         </div> 
                     </div>
