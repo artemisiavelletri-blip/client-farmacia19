@@ -267,10 +267,11 @@
             line-height: 1;
             cursor: pointer;
             touch-action: manipulation;
-            transition: background-color .15s ease;
+            transition: background-color .15s ease, color .15s ease, opacity .15s ease;
         }
         .shop-single .f19-quantity-control [data-f19-qty]:hover:not(:disabled) {
-            background: #edf5fa;
+            background: #075d93 !important;
+            color: #fff !important;
         }
         .shop-single .f19-quantity-control [data-f19-qty]:focus-visible,
         .shop-single .f19-quantity-control #quantity:focus-visible {
@@ -278,7 +279,9 @@
             outline-offset: -3px;
         }
         .shop-single .f19-quantity-control [data-f19-qty]:disabled {
-            opacity: .4;
+            opacity: .4 !important;
+            background: transparent !important;
+            color: #075d93 !important;
             cursor: not-allowed;
         }
         .shop-single .shop-cart-qty #quantity {
@@ -372,14 +375,7 @@
         }
         function toggleQuantity(enabled) {
             quantity.disabled = !enabled;
-            const container = quantity.closest('.shop-cart-qty');
-            if (!container) return;
-            container.querySelectorAll('[data-f19-qty]').forEach(button => {
-                button.disabled = !enabled;
-                button.style.pointerEvents = enabled ? '' : 'none';
-                button.style.opacity = enabled ? '' : '0.4';
-                button.setAttribute('aria-disabled', enabled ? 'false' : 'true');
-            });
+            f19SyncQuantityButtons(quantity);
         }
         function matchingVariant() {
             const active = activeDimensions();
@@ -519,6 +515,25 @@
     </script>
     @endif
     <script type="text/javascript">
+        function f19SyncQuantityButtons(field) {
+            if (!field) return;
+            const container = field.closest('.f19-quantity-control');
+            if (!container) return;
+            const max = Math.max(0, parseInt(field.max, 10) || 0);
+            const current = Math.min(max, Math.max(1, parseInt(field.value, 10) || 1));
+            container.querySelectorAll('[data-f19-qty]').forEach(button => {
+                const disabled = field.disabled || max < 1 ||
+                    (Number(button.dataset.f19Qty) < 0 ? current <= 1 : current >= max);
+                button.disabled = disabled;
+                button.setAttribute('aria-disabled', String(disabled));
+            });
+        }
+        document.addEventListener('DOMContentLoaded', function () {
+            f19SyncQuantityButtons(document.getElementById('quantity'));
+        });
+        $(document).on('input', '#quantity', function () {
+            f19SyncQuantityButtons(this);
+        });
         // Controlli dedicati: non usano le classi +/- gestite dal tema.
         document.addEventListener('click', function (event) {
             const button = event.target.closest('.f19-quantity-control [data-f19-qty]');
@@ -532,10 +547,12 @@
             const current = Math.min(max, Math.max(1, parseInt(field.value, 10) || 1));
             const delta = Number(button.dataset.f19Qty);
             field.value = Math.max(1, Math.min(max, current + delta));
+            f19SyncQuantityButtons(field);
         }, true);
         $(document).on('change blur', '#quantity', function () {
             const max = Math.max(0, parseInt(this.max, 10) || 0);
             this.value = max > 0 ? Math.min(max, Math.max(1, parseInt(this.value, 10) || 1)) : 1;
+            f19SyncQuantityButtons(this);
         });
 
         let cartRequestPending = false;
