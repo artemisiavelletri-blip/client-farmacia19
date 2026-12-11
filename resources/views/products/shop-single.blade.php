@@ -64,10 +64,10 @@
                                     <div class="col-md-12">
                                         <div class="shop-single-size">
                                             <h6>Quantità</h6>
-                                            <div class="shop-cart-qty" style="display: inline;">
-                                                <button type="button" class="minus-btn" {{ $isGrouped || $product->stock <= 0 ? 'disabled' : '' }}><i class="fal fa-minus"></i></button>
-                                                <input class="quantity" id="quantity" type="number" min="1" step="1" value="1" max="{{ $isGrouped ? 0 : max(0, (int) $product->stock) }}" {{ $isGrouped || $product->stock <= 0 ? 'disabled' : '' }}>
-                                                <button type="button" class="plus-btn" {{ $isGrouped || $product->stock <= 0 ? 'disabled' : '' }}><i class="fal fa-plus"></i></button>
+                                            <div class="shop-cart-qty f19-quantity-control" style="display: inline-flex; align-items: center;">
+                                                <button type="button" class="f19-qty-minus" data-f19-qty="-1" aria-label="Riduci quantità" {{ $isGrouped || $product->stock <= 0 ? 'disabled' : '' }}><i class="fal fa-minus"></i></button>
+                                                <input class="f19-quantity-input" id="quantity" type="number" min="1" step="1" value="1" max="{{ $isGrouped ? 0 : max(0, (int) $product->stock) }}" {{ $isGrouped || $product->stock <= 0 ? 'disabled' : '' }}>
+                                                <button type="button" class="f19-qty-plus" data-f19-qty="1" aria-label="Aumenta quantità" {{ $isGrouped || $product->stock <= 0 ? 'disabled' : '' }}><i class="fal fa-plus"></i></button>
                                             </div>
                                         </div>
                                     </div>
@@ -229,9 +229,31 @@
 
 @section('js')
     <style>
+        .shop-single .f19-quantity-control [data-f19-qty] {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 40px;
+            height: 40px;
+            flex: 0 0 40px;
+            border: 1px solid #e5e7eb;
+            border-radius: 6px;
+            background: #fff;
+            color: inherit;
+            cursor: pointer;
+            touch-action: manipulation;
+        }
+        .shop-single .f19-quantity-control [data-f19-qty]:disabled {
+            opacity: .4;
+            cursor: not-allowed;
+        }
+        .shop-single .f19-quantity-control { gap: 5px; }
         /* Il valore della quantità rimane leggibile anche a due o più cifre. */
         .shop-single .shop-cart-qty #quantity {
             box-sizing: border-box;
+            height: 40px;
+            border: 1px solid #e5e7eb;
+            border-radius: 6px;
             width: 76px !important;
             min-width: 76px !important;
             max-width: none;
@@ -314,7 +336,7 @@
             quantity.disabled = !enabled;
             const container = quantity.closest('.shop-cart-qty');
             if (!container) return;
-            container.querySelectorAll('.minus-btn, .plus-btn').forEach(button => {
+            container.querySelectorAll('[data-f19-qty]').forEach(button => {
                 button.disabled = !enabled;
                 button.style.pointerEvents = enabled ? '' : 'none';
                 button.style.opacity = enabled ? '' : '0.4';
@@ -459,22 +481,19 @@
     </script>
     @endif
     <script type="text/javascript">
-        // Quantità: rispetta sempre la disponibilità della variante selezionata.
-        // Gestione esclusiva della quantità nella scheda prodotto.
-        // La fase capture evita che gli handler +/- del tema eseguano un secondo incremento.
+        // Controlli dedicati: non usano le classi +/- gestite dal tema.
         document.addEventListener('click', function (event) {
-            const button = event.target.closest('.shop-single .shop-cart-qty .plus-btn, .shop-single .shop-cart-qty .minus-btn');
+            const button = event.target.closest('.f19-quantity-control [data-f19-qty]');
             if (!button) return;
             event.preventDefault();
-            event.stopPropagation();
             event.stopImmediatePropagation();
-            const field = document.getElementById('quantity');
+            const field = button.closest('.f19-quantity-control').querySelector('#quantity');
             if (!field || field.disabled || button.disabled) return;
             const max = Math.max(0, parseInt(field.max, 10) || 0);
             if (max < 1) return;
-            const current = Math.max(1, parseInt(field.value, 10) || 1);
-            field.value = button.classList.contains('plus-btn') ? Math.min(max, current + 1) : Math.max(1, current - 1);
-            field.dispatchEvent(new Event('change', { bubbles: true }));
+            const current = Math.min(max, Math.max(1, parseInt(field.value, 10) || 1));
+            const delta = Number(button.dataset.f19Qty);
+            field.value = Math.max(1, Math.min(max, current + delta));
         }, true);
         $(document).on('change blur', '#quantity', function () {
             const max = Math.max(0, parseInt(this.max, 10) || 0);
