@@ -229,38 +229,62 @@
 
 @section('js')
     <style>
+        .shop-single .f19-quantity-control {
+            gap: 0;
+            padding: 0;
+            border: 1px solid #d6dce3;
+            border-radius: 24px;
+            background: #fff;
+            overflow: hidden;
+            vertical-align: middle;
+        }
         .shop-single .f19-quantity-control [data-f19-qty] {
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            width: 40px;
-            height: 40px;
-            flex: 0 0 40px;
-            border: 1px solid #e5e7eb;
-            border-radius: 6px;
-            background: #fff;
-            color: inherit;
+            width: 44px;
+            height: 44px;
+            flex: 0 0 44px;
+            margin: 0;
+            padding: 0;
+            border: 0;
+            border-radius: 0;
+            background: transparent;
+            color: #075d93;
+            font-size: 15px;
             cursor: pointer;
             touch-action: manipulation;
+            transition: background-color .15s ease;
+        }
+        .shop-single .f19-quantity-control [data-f19-qty]:hover:not(:disabled) {
+            background: #edf5fa;
+        }
+        .shop-single .f19-quantity-control [data-f19-qty]:focus-visible,
+        .shop-single .f19-quantity-control #quantity:focus-visible {
+            outline: 2px solid #075d93;
+            outline-offset: -3px;
         }
         .shop-single .f19-quantity-control [data-f19-qty]:disabled {
             opacity: .4;
             cursor: not-allowed;
         }
-        .shop-single .f19-quantity-control { gap: 5px; }
-        /* Il valore della quantità rimane leggibile anche a due o più cifre. */
         .shop-single .shop-cart-qty #quantity {
             box-sizing: border-box;
-            height: 40px;
-            border: 1px solid #e5e7eb;
-            border-radius: 6px;
-            width: 76px !important;
-            min-width: 76px !important;
+            height: 44px;
+            border: 0;
+            border-radius: 0;
+            background: transparent;
+            color: #172c3e;
+            margin: 0;
+            width: 60px !important;
+            min-width: 60px !important;
             max-width: none;
-            padding: 0 5px !important;
+            padding: 0 4px !important;
             text-align: center;
+            font-size: 16px;
+            font-weight: 600;
             font-variant-numeric: tabular-nums;
-            flex: 0 0 76px;
+            flex: 0 0 60px;
             -moz-appearance: textfield;
         }
         .shop-single .shop-cart-qty #quantity::-webkit-inner-spin-button,
