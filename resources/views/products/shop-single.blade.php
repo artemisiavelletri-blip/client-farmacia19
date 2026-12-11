@@ -65,9 +65,9 @@
                                         <div class="shop-single-size">
                                             <h6>Quantità</h6>
                                             <div class="shop-cart-qty f19-quantity-control" style="display: inline-flex; align-items: center;">
-                                                <button type="button" class="f19-qty-minus" data-f19-qty="-1" aria-label="Riduci quantità" {{ $isGrouped || $product->stock <= 0 ? 'disabled' : '' }}><i class="fal fa-minus"></i></button>
+                                                <button type="button" class="f19-qty-minus" data-f19-qty="-1" aria-label="Riduci quantità" {{ $isGrouped || $product->stock <= 0 ? 'disabled' : '' }}><span aria-hidden="true">−</span></button>
                                                 <input class="f19-quantity-input" id="quantity" type="number" min="1" step="1" value="1" max="{{ $isGrouped ? 0 : max(0, (int) $product->stock) }}" {{ $isGrouped || $product->stock <= 0 ? 'disabled' : '' }}>
-                                                <button type="button" class="f19-qty-plus" data-f19-qty="1" aria-label="Aumenta quantità" {{ $isGrouped || $product->stock <= 0 ? 'disabled' : '' }}><i class="fal fa-plus"></i></button>
+                                                <button type="button" class="f19-qty-plus" data-f19-qty="1" aria-label="Aumenta quantità" {{ $isGrouped || $product->stock <= 0 ? 'disabled' : '' }}><span aria-hidden="true">+</span></button>
                                             </div>
                                         </div>
                                     </div>
@@ -230,28 +230,41 @@
 @section('js')
     <style>
         .shop-single .f19-quantity-control {
+            box-sizing: border-box !important;
+            width: 184px !important;
+            min-width: 184px !important;
+            max-width: none !important;
+            height: 50px !important;
+            flex: 0 0 184px !important;
             gap: 0;
-            padding: 0;
+            padding: 0 !important;
             border: 1px solid #d6dce3;
             border-radius: 24px;
             background: #fff;
-            overflow: hidden;
+            overflow: visible !important;
             vertical-align: middle;
         }
         .shop-single .f19-quantity-control [data-f19-qty] {
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            width: 44px;
-            height: 44px;
-            flex: 0 0 44px;
+            box-sizing: border-box !important;
+            position: static !important;
+            transform: none !important;
+            width: 50px !important;
+            min-width: 50px !important;
+            max-width: 50px !important;
+            height: 48px !important;
+            flex: 0 0 50px !important;
             margin: 0;
             padding: 0;
             border: 0;
-            border-radius: 0;
+            border-radius: 24px;
             background: transparent;
             color: #075d93;
-            font-size: 15px;
+            font-size: 22px;
+            font-weight: 600;
+            line-height: 1;
             cursor: pointer;
             touch-action: manipulation;
             transition: background-color .15s ease;
@@ -270,21 +283,22 @@
         }
         .shop-single .shop-cart-qty #quantity {
             box-sizing: border-box;
-            height: 44px;
+            height: 48px !important;
             border: 0;
             border-radius: 0;
             background: transparent;
             color: #172c3e;
             margin: 0;
-            width: 60px !important;
-            min-width: 60px !important;
-            max-width: none;
+            width: 82px !important;
+            min-width: 82px !important;
+            max-width: 82px !important;
+            position: static !important;
             padding: 0 4px !important;
             text-align: center;
             font-size: 16px;
             font-weight: 600;
             font-variant-numeric: tabular-nums;
-            flex: 0 0 60px;
+            flex: 0 0 82px !important;
             -moz-appearance: textfield;
         }
         .shop-single .shop-cart-qty #quantity::-webkit-inner-spin-button,
