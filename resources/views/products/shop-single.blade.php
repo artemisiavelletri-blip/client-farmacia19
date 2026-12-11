@@ -66,7 +66,7 @@
                                             <h6>Quantità</h6>
                                             <div class="shop-cart-qty f19-quantity-control" style="display: inline-flex; align-items: center;">
                                                 <button type="button" class="f19-qty-minus" data-f19-qty="-1" aria-label="Riduci quantità" {{ $isGrouped || $product->stock <= 0 ? 'disabled' : '' }}><span aria-hidden="true">−</span></button>
-                                                <input class="f19-quantity-input" id="quantity" type="number" min="1" step="1" value="1" max="{{ $isGrouped ? 0 : max(0, (int) $product->stock) }}" {{ $isGrouped || $product->stock <= 0 ? 'disabled' : '' }}>
+                                                <input class="f19-quantity-input" id="quantity" type="number" readonly tabindex="-1" aria-label="Quantità selezionata" min="1" step="1" value="1" max="{{ $isGrouped ? 0 : max(0, (int) $product->stock) }}" {{ $isGrouped || $product->stock <= 0 ? 'disabled' : '' }}>
                                                 <button type="button" class="f19-qty-plus" data-f19-qty="1" aria-label="Aumenta quantità" {{ $isGrouped || $product->stock <= 0 ? 'disabled' : '' }}><span aria-hidden="true">+</span></button>
                                             </div>
                                         </div>
@@ -243,6 +243,8 @@
             background: #fff;
             overflow: visible !important;
             vertical-align: middle;
+            -webkit-user-select: none;
+            user-select: none;
         }
         .shop-single .f19-quantity-control [data-f19-qty] {
             display: inline-flex;
@@ -303,6 +305,11 @@
             font-variant-numeric: tabular-nums;
             flex: 0 0 82px !important;
             -moz-appearance: textfield;
+            -webkit-user-select: none !important;
+            user-select: none !important;
+            pointer-events: none !important;
+            caret-color: transparent;
+            cursor: default;
         }
         .shop-single .shop-cart-qty #quantity::-webkit-inner-spin-button,
         .shop-single .shop-cart-qty #quantity::-webkit-outer-spin-button {
