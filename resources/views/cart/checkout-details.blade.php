@@ -25,7 +25,20 @@
 .f19-details .form-check-label { color: #07364c; font-weight: 500; cursor: pointer; }
 .f19-details #shipping-fields { margin-top: 22px; border: 0; padding: 0; min-width: 0; }
 .f19-details [hidden] { display: none !important; }
-.f19-details .city-results { max-height: 220px; overflow-y: auto; margin-top: 4px; }
+.f19-details .city-picker { position: relative; }
+.f19-details .city-results { position: absolute; top: 100%; left: 0; right: 0; z-index: 1050; max-height: 260px; overflow-y: auto; overscroll-behavior: contain; margin-top: 6px; background: white; border: 1px solid #d4dfe3; border-radius: 12px; box-shadow: 0 10px 28px rgba(7,54,76,.15); }
+.f19-details .city-option { display: flex; gap: 12px; align-items: center; padding: 11px 15px; width: 100%; text-align: left; background: white; border: 0; border-bottom: 1px solid #edf2f3; color: #07364c; cursor: pointer; }
+.f19-details .city-option:hover, .f19-details .city-option[aria-selected="true"] { background: #e0f3ef; }
+.f19-details .city-option i { color: #00866e; }
+.f19-details .city-option strong, .f19-details .city-option small { display: block; }
+.f19-details .city-option small, .f19-details .city-hint { color: #526371; font-size: 13px; }
+.f19-details .city-status { padding: 12px 15px; color: #526371; font-size: 14px; }
+.f19-details .city-hint { display: block; margin-top: 5px; }
+.f19-details .city-hint.is-error { color: #b42318; }
+.f19-details .city-picker .form-control { padding-right: 45px !important; }
+.f19-details .city-clear { position: absolute; right: 5px; top: 5px; width: 38px; height: 38px; border: 0; background: transparent; color: #526371; font-size: 22px; cursor: pointer; }
+.f19-details .city-picker.is-selected .form-control { border-color: #00866e; }
+.f19-details .details-card { overflow: visible; }
 .f19-details .details-actions { text-align: center; margin-top: 26px; }
 .f19-details .details-actions .theme-btn { background: #00866e; border-radius: 12px; width: 100%; max-width: 420px; min-height: 50px; font-size: 15px; font-weight: 700; text-transform: none; box-shadow: 0 5px 15px rgba(0,134,110,.15); }
 .f19-details .details-actions .theme-btn i { margin-left: 10px; }
@@ -90,24 +103,60 @@ document.addEventListener('DOMContentLoaded', () => {
  if (!same) return;
  const toggle = () => { shipping.hidden = same.checked; shipping.disabled = same.checked; same.setAttribute('aria-expanded', String(!same.checked)); };
  same.addEventListener('change', toggle); toggle();
+ const endpoint = @json(route('cities.search'));
  document.querySelectorAll('[data-city-search]').forEach(input => {
-  const hidden = document.getElementById(input.dataset.citySearch), results = document.getElementById(hidden.id+'-results');
-  let seq = 0;
-  input.addEventListener('input', async () => {
-   const current = ++seq; hidden.value = ''; results.replaceChildren();
-   if (input.value.trim().length < 2) return;
-   try {
-    const response = await fetch(@json(route('cities.search'))+'?q='+encodeURIComponent(input.value));
-    if (!response.ok) return;
-    const cities = await response.json(); if (current !== seq) return;
-    cities.forEach(city => { const button = document.createElement('button'); button.type='button'; button.className='list-group-item list-group-item-action'; button.textContent=city.name+' ('+city.province+')'; button.addEventListener('click',()=>{input.value=button.textContent; hidden.value=city.id; results.replaceChildren();}); results.append(button); });
-   } catch(e) { if(current===seq) results.textContent='Ricerca non disponibile. Riprova.'; }
+  const hidden = document.getElementById(input.dataset.citySearch), picker = input.closest('.city-picker');
+  const results = document.getElementById(hidden.id+'-results'), hint = document.getElementById(hidden.id+'-hint'), clear = picker.querySelector('.city-clear');
+  let seq = 0, timer, controller, options = [], active = -1;
+  const cancel = () => { ++seq; clearTimeout(timer); if(controller) controller.abort(); };
+  const close = () => { cancel(); results.hidden = true; results.replaceChildren(); options=[]; active=-1; input.setAttribute('aria-expanded','false'); input.removeAttribute('aria-activedescendant'); };
+  const update = () => { picker.classList.toggle('is-selected',!!hidden.value); clear.hidden = !input.value; hint.classList.remove('is-error'); hint.textContent = hidden.value ? 'Comune selezionato' : 'Digita almeno 2 caratteri e seleziona un comune.'; input.setCustomValidity(''); };
+  const show = () => { results.hidden=false; input.setAttribute('aria-expanded','true'); };
+  const status = text => { results.replaceChildren(); options=[]; active=-1; input.removeAttribute('aria-activedescendant'); const el=document.createElement('div'); el.className='city-status'; el.setAttribute('role','status'); el.textContent=text; results.append(el); show(); };
+  const choose = city => { input.value=city.name+(city.province?' ('+city.province+')':''); hidden.value=city.id; close(); update(); input.focus(); };
+  const search = () => {
+   close(); update(); const query=input.value.trim(); if(query.length<2 || hidden.value) return;
+   const current=seq; status('Ricerca dei comuni…');
+   timer=setTimeout(async()=>{
+    controller=new AbortController();
+    try {
+     const response=await fetch(endpoint+'?checkout=1&q='+encodeURIComponent(query),{signal:controller.signal,headers:{Accept:'application/json'}});
+     if(!response.ok) throw new Error('HTTP '+response.status);
+     const cities=await response.json(); if(current!==seq || input.matches(':disabled')) return;
+     if(!Array.isArray(cities)) throw new Error('Risposta non valida');
+     if(!cities.length){status('Nessun comune trovato. Prova con un altro nome.');return;}
+     results.replaceChildren(); options=[];
+     cities.forEach((city,i)=>{
+      const button=document.createElement('div'); button.className='city-option'; button.id=hidden.id+'-option-'+i; button.setAttribute('role','option'); button.setAttribute('aria-selected','false');
+      const icon=document.createElement('i'); icon.className='fas fa-map-marker-alt'; icon.setAttribute('aria-hidden','true');
+      const content=document.createElement('span'), name=document.createElement('strong'), detail=document.createElement('small');
+      name.textContent=city.name+(city.province?' ('+city.province+')':''); detail.textContent=city.region||city.province||''; content.append(name,detail); button.append(icon,content);
+      button.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse') e.preventDefault();}); button.addEventListener('click',()=>choose(city)); results.append(button); options.push({button,city});
+     }); show();
+    } catch(e){if(current===seq && e.name!=='AbortError') status('Ricerca non disponibile. Modifica il testo per riprovare.');}
+   },250);
+  };
+  input.addEventListener('input',()=>{hidden.value=''; search();});
+  input.addEventListener('focus',()=>{if(!hidden.value && results.hidden) search();});
+  input.addEventListener('keydown',e=>{
+   if(e.key==='Escape'){close();return;}
+   if(!options.length || results.hidden)return;
+   if(e.key==='ArrowDown'||e.key==='ArrowUp'){
+    e.preventDefault(); active=e.key==='ArrowDown'?(active+1)%options.length:(active<=0?options.length-1:active-1);
+    options.forEach((o,i)=>o.button.setAttribute('aria-selected',String(i===active))); input.setAttribute('aria-activedescendant',options[active].button.id); options[active].button.scrollIntoView({block:'nearest'});
+   } else if(e.key==='Enter'){e.preventDefault(); if(active>=0)choose(options[active].city);}
+   else if(e.key==='Tab')close();
   });
+  clear.addEventListener('click',()=>{input.value='';hidden.value='';close();update();input.focus();});
+  document.addEventListener('pointerdown',e=>{if(!picker.contains(e.target))close();});
+  same.addEventListener('change',()=>{if(input.matches(':disabled'))close();});
+  input.addEventListener('invalid',()=>{hint.classList.add('is-error');});
+  update();
  });
  document.getElementById('checkout-details').addEventListener('submit', event => {
   for(const input of document.querySelectorAll('[data-city-search]')) {
    if(input.matches(':disabled')) continue;
-   if(!document.getElementById(input.dataset.citySearch).value){event.preventDefault(); input.focus(); alert('Seleziona un comune dai risultati della ricerca.'); break;}
+   if(!document.getElementById(input.dataset.citySearch).value){event.preventDefault(); input.focus(); input.setCustomValidity('Seleziona un comune dai suggerimenti.'); input.reportValidity(); break;}
   }
  });
 });
