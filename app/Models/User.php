@@ -57,9 +57,16 @@ class User extends Authenticatable
     }
 
     // Solo indirizzi di spedizione
+    // Restrizione temporanea per il solo ordine web, non persistita nel database.
+    public ?int $webOrderShippingId = null;
+
     public function shippingAddresses()
     {
-        return $this->hasMany(Address::class)->where('type', 'shipping');
+        $relation = $this->hasMany(Address::class)->where('type', 'shipping');
+        if ($this->webOrderShippingId !== null) {
+            $relation->where('addresses.id', $this->webOrderShippingId);
+        }
+        return $relation;
     }
 
     // Solo indirizzi di fatturazione

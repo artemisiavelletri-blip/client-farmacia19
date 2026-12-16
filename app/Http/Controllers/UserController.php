@@ -41,23 +41,7 @@ class UserController extends Controller
             $rules = array_merge($rules, [
                 'private_name'       => 'required|string|max:255',
                 'private_surname'    => 'required|string|max:255',
-                'private_cf'         => 'required|string|size:16|regex:/^[A-Z]{6}[0-9]{2}[A-Z][0-9]{2}[A-Z][0-9]{3}[A-Z]$/i',
-                'private_address'    => 'required|string|max:255',
-                'private_city_id'    => 'required|integer',
-                'private_cap'        => 'required|digits:5',
-                'private_phone'      => 'required|string|max:20',
             ]);
-
-            // indirizzo di spedizione diverso
-            if (!$request->boolean('private_check_second_address')) {
-                $rules = array_merge($rules, [
-                    'private_delivery'        => 'required|string|max:255',
-                    'private_second_address'  => 'required|string|max:255',
-                    'private_second_city_id'  => 'required|integer',
-                    'private_second_cap'      => 'required|digits:5',
-                    'private_second_phone'    => 'required|string|max:20',
-                ]);
-            }
         }
 
         // AZIENDA
@@ -105,7 +89,6 @@ class UserController extends Controller
             // Privato
             $user->name = $request->private_name;
             $user->surname = $request->private_surname;
-            $user->cf = $request->private_cf;
         } else {
             // Azienda
             $user->company_society = $request->company_society;
@@ -118,38 +101,10 @@ class UserController extends Controller
 
         $user->save();
 
-        $addressBilling = new Address();
-        $addressBilling->user_id = $user->id;
-        $addressBilling->type = 'billing';
-
-        if ($request->user_type == 0) {
-            $addressBilling->address = $request->private_address;
-            $addressBilling->cap = $request->private_cap;
-            $addressBilling->city_id = $request->private_city_id;
-            $addressBilling->note = !empty($request->private_note) ? $request->private_note : null;
-            $addressBilling->phone = $request->private_phone;
-            $addressBilling->save();
-
-            if (!$request->boolean('private_check_second_address')) {
-                $addressShipping = new Address();
-                $addressShipping->user_id = $user->id;
-                $addressShipping->type = 'shipping';
-                $addressShipping->address = $request->private_second_address;
-                $addressShipping->cap = $request->private_second_cap;
-                $addressShipping->city_id = $request->private_second_city_id;
-                $addressShipping->recipient_name = $request->private_delivery;
-                $addressShipping->phone = $request->private_second_phone;
-                $addressShipping->note = !empty($request->private_second_note) ? $request->private_second_note : null;
-                $addressShipping->default = 1;
-                $addressShipping->save();
-            } else {
-                $newItem = $addressBilling->replicate();
-                $newItem->type = 'shipping';
-                $newItem->recipient_name = ($user->name . ' '. $user->surname);
-                $newItem->save();
-            }
-
-        } else {
+        if ($request->user_type == 1) {
+            $addressBilling = new Address();
+            $addressBilling->user_id = $user->id;
+            $addressBilling->type = 'billing';
             $addressBilling->address = $request->company_address;
             $addressBilling->cap = $request->company_cap;
             $addressBilling->city_id = $request->company_city_id;
@@ -380,7 +335,7 @@ class UserController extends Controller
 
             $updateUser->save();
 
-            $updateBilling = Address::findOrFail(Auth::user()->billingAddresses()->first()->id);
+            $updateBilling = Auth::user()->billingAddresses()->firstOrNew(['type' => 'billing']);
             $updateBilling->address = $request->private_address;
             $updateBilling->city_id = $request->private_city_id;
             $updateBilling->cap = $request->private_cap;
@@ -400,7 +355,7 @@ class UserController extends Controller
 
             $updateUser->save();
 
-            $updateBilling = Address::findOrFail(Auth::user()->billingAddresses()->first()->id);
+            $updateBilling = Auth::user()->billingAddresses()->firstOrNew(['type' => 'billing']);
             $updateBilling->address = $request->company_address;
             $updateBilling->city_id = $request->company_city_id;
             $updateBilling->cap = $request->company_cap;

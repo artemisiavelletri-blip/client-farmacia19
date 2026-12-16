@@ -211,6 +211,8 @@ Route::middleware('doctor')->group(function () {
 
         Route::get('/shop-cart', [CartController::class, 'shop_cart'])->name('cart.shop_cart');
         Route::get('/shop-checkout', [CartController::class, 'shop_checkout'])->name('cart.shop_checkout');
+        Route::post('/shop-checkout/prepare-nexi', [\App\Http\Controllers\CheckoutDetailsController::class, 'prepareNexi'])->name('cart.prepare_nexi');
+        Route::post('/shop-checkout/details', [\App\Http\Controllers\CheckoutDetailsController::class, 'store'])->name('cart.checkout_details');
         Route::get('/shop-checkout-complete', [CartController::class, 'shop_checkout_complete'])->name('cart.shop_checkout_complete');
 
         Route::post('/cart/update-quantity/{cartItem}', [CartController::class, 'updateQuantity'])->name('cart.updateQuantity');

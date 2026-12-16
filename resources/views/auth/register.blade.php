@@ -68,71 +68,14 @@
                                 </div>
                             </div>
                             <div class="privateUser">                                
-                                <p>Indirizzo di fatturazione</p>                                
+                                <p>Dati personali</p>                                
                                 <div class="form-group">
                                     <input type="text" class="form-control required-private" placeholder="Nome" name="private_name" value="{{ old('private_name') }}">
                                 </div>
                                 <div class="form-group">
                                     <input type="text" class="form-control required-private" placeholder="Cognome" name="private_surname" value="{{ old('private_surname') }}">
                                 </div>
-                                <div class="form-group">
-                                    <input type="text" class="form-control required-private" placeholder="Codice Fiscale" name="private_cf" value="{{ old('private_cf') }}">
-                                </div>
-                                <div class="form-group">
-                                    <input type="text" class="form-control required-private" placeholder="Indirizzo e Numero Civico" name="private_address" value="{{ old('private_address') }}">
-                                </div>
-                                <div class="form-group">
-                                    <input type="text" class="form-control" placeholder="Note Indirizzo" name="private_note" value="{{ old('private_note') }}">
-                                </div>
-                                <div class="form-group row">
-                                    <div class="col-8">
-                                        <div class="form-group position-relative width-100">
-                                            <input type="text" id="cityInput1" name="cityInput1" class="form-control city-autocomplete" placeholder="Scrivi la città..." value="{{ old('cityInput1') }}">
-                                            <input type="hidden" name="private_city_id" class="required-private" id="birthCityId" value="{{ old('private_city_id') }}">
-                                            <ul class="dropdown-menu"></ul>
-                                        </div>
-                                    </div>
-                                    <div class="col-4">
-                                        <input type="text" class="form-control required-private" placeholder="CAP" name="private_cap" value="{{ old('private_cap') }}">
-                                    </div>
-                                </div>
-                                <div class="form-group">
-                                    <input type="text" class="form-control required-private" placeholder="Telefono" name="private_phone" value="{{ old('private_phone') }}">
-                                </div>
-                                <p>Indirizzo di spedizione</p>
-                                <div class="form-check">
-                                    <input type="hidden" name="private_check_second_address" value="0">
-                                    <input class="form-check-input" type="checkbox" value="1" id="addressChek" name="private_check_second_address" {{ old('private_check_second_address', '1') == '1' ? 'checked' : '' }}>
-                                    <label class="form-check-label" for="addressChek">
-                                        Uguale a indirizzo di fatturazione
-                                    </label>
-                                </div>
-                                <div class="notSame hidden">
-                                    <div class="form-group">
-                                        <input type="text" class="form-control required-private" placeholder="Destinatario" name="private_delivery" value="{{ old('private_delivery') }}">
-                                    </div>
-                                    <div class="form-group">
-                                        <input type="text" class="form-control required-private" placeholder="Indirizzo e Numero Civico" name="private_second_address" value="{{ old('private_second_address') }}">
-                                    </div>
-                                    <div class="form-group">
-                                        <input type="text" class="form-control" placeholder="Note Indirizzo" name="private_second_note" value="{{ old('private_second_note') }}">
-                                    </div>
-                                    <div class="form-group row">
-                                        <div class="col-8">
-                                            <div class="form-group position-relative width-100">
-                                                <input type="text" id="cityInput2" name="cityInput2" class="form-control city-autocomplete" placeholder="Scrivi la città..." value="{{ old('cityInput2') }}">
-                                                <input type="hidden" name="private_second_city_id" class="required-private" id="residenceCityId" value="{{ old('private_second_city_id') }}">
-                                                <ul class="dropdown-menu"></ul>
-                                            </div>
-                                        </div>
-                                        <div class="col-4">
-                                            <input type="text" class="form-control required-private" placeholder="CAP" name="private_second_cap" value="{{ old('private_second_cap') }}">
-                                        </div>
-                                    </div>
-                                    <div class="form-group">
-                                        <input type="text" class="form-control required-private" placeholder="Telefono" name="private_second_phone" value="{{ old('private_second_phone') }}">
-                                    </div>
-                                </div>                             
+                                <p class="text-muted">Inserirai i dati di fatturazione e spedizione al primo ordine.</p>
                             </div>
                             <div class="companyUser hidden">                                
                                 <p>Indirizzo di fatturazione</p>
@@ -214,7 +157,7 @@
                                 </div>
                             </div>
                             <div class="form-check form-group">
-                                <input class="form-check-input required-company" type="checkbox" value="1" id="agree" name="terms_service">
+                                <input class="form-check-input required-company" type="checkbox" value="1" id="agree" name="terms_service" required>
                                 <label class="form-check-label" for="agree">
                                    Accetto i <a href="#">Terms Of Service.</a>
                                 </label>

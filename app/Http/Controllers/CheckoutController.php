@@ -30,6 +30,14 @@ class CheckoutController extends Controller
     {
         $user = Auth::user();
 
+        if (!\App\Services\CheckoutDetails::ready($user)) {
+            return redirect()->route('cart.shop_checkout')->with('error', 'Completa i dati di fatturazione e spedizione.');
+        }
+        $request->validate(['shipping_address' => 'required|integer']);
+        if (!\App\Services\CheckoutDetails::addressReady($user->shippingAddresses()->find($request->shipping_address), true)) {
+            return redirect()->route('cart.shop_checkout')->with('error', 'Seleziona un indirizzo di spedizione valido.');
+        }
+
         if(!$request->paypal){
             $request->validate([
                 'payment_method' => 'required|in:stripe,paypal,bank_transfer,cod',
@@ -66,6 +74,8 @@ class CheckoutController extends Controller
             ->where('type', 'shipping')
             ->whereKey($request->shipping_address)
             ->update(['default' => 1]);
+
+        $user->webOrderShippingId = (int) $request->shipping_address;
 
         switch ($paymentMethod) {
             case 'stripe':
@@ -104,7 +114,11 @@ class CheckoutController extends Controller
         $merchantServerUrlBack = "http://" . $_SERVER['HTTP_HOST'] . "/shop-checkout";
 
         //PARAMETRI PER CALCOLO MAC
-        $codTrans = "PS" . date('YmdHis');
+        $codTrans = "PS" . strtoupper(bin2hex(random_bytes(10)));
+        Cache::put('nexi_payment_' . $codTrans, [
+            'user_id' => $user->id, 'importo' => $importo,
+            'tipo_richiesta' => 'PR', 'shipping_id' => $user->webOrderShippingId,
+        ], now()->addHours(2));
         $chiaveSegreta = env('XPAY_SECRET');
         $divisa = "EUR"; 
 
@@ -249,6 +263,14 @@ class CheckoutController extends Controller
                 $payment = Cache::get(
                     'nexi_payment_' . $request->input('codTrans')
                 );
+
+                if (!$payment || (int) $payment['user_id'] !== (int) $user->id
+                    || (int) $payment['importo'] !== (int) $request->input('importo')
+                    || !\App\Services\CheckoutDetails::ready($user)
+                    || !\App\Services\CheckoutDetails::addressReady($user->shippingAddresses()->find($payment['shipping_id'] ?? 0), true)) {
+                    return redirect()->route('cart.shop_checkout')->with('error', 'Impossibile associare il pagamento ai dati dell’ordine. Se hai ricevuto un addebito, contatta l’assistenza prima di riprovare.');
+                }
+                $user->webOrderShippingId = (int) $payment['shipping_id'];
 
                 // Se è una nuova carta (PP), registrala.
                 if (

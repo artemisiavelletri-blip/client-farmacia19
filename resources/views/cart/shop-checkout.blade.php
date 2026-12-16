@@ -1354,9 +1354,11 @@
 
                                                         <div class="vertical-list f19-address-list">
 
-                                                            @foreach(Auth::user()->shippingAddresses as $address)
+                                                            @php($validShipping = Auth::user()->shippingAddresses->filter(fn($a) => \App\Services\CheckoutDetails::addressReady($a, true)))
+                                                            @php($selectedShipping = $validShipping->firstWhere('default', 1) ?? $validShipping->first())
+                                                            @foreach($validShipping as $address)
 
-                                                                <div class="vertical-list-item f19-address-card {{ $address->default ? 'is-selected' : '' }}">
+                                                                <div class="vertical-list-item f19-address-card {{ $address->id === $selectedShipping->id ? 'is-selected' : '' }}">
 
                                                                     <input
                                                                         type="radio"
@@ -1364,7 +1366,7 @@
                                                                         id="shipping_address_{{ $address->id }}"
                                                                         name="shipping_address"
                                                                         value="{{ $address->id }}"
-                                                                        @checked($address->default)
+                                                                        @checked($address->id === $selectedShipping->id)
                                                                     >
 
                                                                     <label for="shipping_address_{{ $address->id }}"
@@ -1409,7 +1411,7 @@
 
                                                                     <button
                                                                         type="button"
-                                                                        class="edit-address f19-edit-address {{ $address->default ? '' : 'hidden' }}"
+                                                                        class="edit-address f19-edit-address {{ $address->id === $selectedShipping->id ? '' : 'hidden' }}"
                                                                         onclick="window.location.href='/settings/edit-address/shipping/{{ $address->id }}'">
 
                                                                         <i class="far fa-edit"></i>
@@ -1810,6 +1812,21 @@
 
 
         
+        let preparingNexi = false;
+        async function submitNexi(formId) {
+            if (preparingNexi) return;
+            const shipping = document.querySelector('input[name="shipping_address"]:checked');
+            if (!shipping) { alert('Seleziona un indirizzo di spedizione.'); return; }
+            preparingNexi = true;
+            try {
+                const response = await fetch(@json(route('cart.prepare_nexi')), {
+                    method: 'POST', headers: {'Content-Type':'application/json','Accept':'application/json','X-CSRF-TOKEN':@json(csrf_token())},
+                    body: JSON.stringify({codTrans:@json($codTrans),shipping_address:shipping.value})
+                });
+                if (!response.ok) throw new Error('Dati ordine non validi');
+                document.getElementById(formId).submit();
+            } catch (e) { alert('Impossibile avviare il pagamento. Verifica gli indirizzi e ricarica il checkout.'); preparingNexi = false; }
+        }
         document.getElementById('pills-tab-1')
             .addEventListener('show.bs.tab', function (e) {
 
@@ -1821,7 +1838,7 @@
                 if (numeroCarte === 0) {
                     e.preventDefault();
 
-                    document.getElementById('addCardForm').submit();
+                    submitNexi('addCardForm');
                 } else {
                     const element = document.getElementById('pills-tabContent');
                     const navbarHeight = 150; // altezza navbar in px
@@ -1894,15 +1911,15 @@
         });
 
         $('.addCard').on('click',function(){
-            $('#addCardForm').submit();
+            submitNexi('addCardForm');
         });
 
         $('#applePayBtn').on('click',function(){
-            $('#applePayForm').submit();
+            submitNexi('applePayForm');
         });
 
         $('#googlePayBtn').on('click',function(){
-            $('#gpayForm').submit();
+            submitNexi('gpayForm');
         });
 
         /*paypal.Buttons({

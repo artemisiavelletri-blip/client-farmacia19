@@ -21,7 +21,11 @@
                                             <h4 class="user-card-title">Indirizzo di Fatturazione</h4>
                                         </div>
                                         
-                                        {{-- VERSIONE DESKTOP: tabella originale --}}
+                                        @if(!$billing_address)
+<p>Non hai ancora inserito un indirizzo di fatturazione.</p>
+<a class="theme-btn" href="/settings/edit-address/billing">Aggiungi indirizzo</a>
+@else
+{{-- VERSIONE DESKTOP: tabella originale --}}
                                         <div class="f19-billing-desktop">
                                             <div class="mobile-table-custom">
                                                 <table class="table table-borderless text-nowrap">
@@ -55,7 +59,7 @@
                                                             @endif
 
                                                             <td data-label="Indirizzo">{{ $billing_address->address }}</td>
-                                                            <td data-label="Città">{{ Auth::user()->billingAddressesCity()->name }}</td>
+                                                            <td data-label="Città">{{ Auth::user()->billingAddressesCity()?->name }}</td>
                                                             <td data-label="CAP">{{ $billing_address->cap }}</td>
                                                             <td data-label="Azione">
                                                                 <a href="/settings/edit-address/billing"
@@ -115,7 +119,7 @@
 
                                                     <div class="f19-billing-info">
                                                         <small>CITTÀ</small>
-                                                        <strong>{{ Auth::user()->billingAddressesCity()->name }}</strong>
+                                                        <strong>{{ Auth::user()->billingAddressesCity()?->name }}</strong>
                                                     </div>
                                                 </div>
 
@@ -142,6 +146,7 @@
                                             </div>
                                         </div>
 
+                                    @endif
                                     </div>
                                 </div>
                             </div>

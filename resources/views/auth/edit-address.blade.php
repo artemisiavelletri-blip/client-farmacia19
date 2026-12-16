@@ -49,26 +49,26 @@
                                                         <div class="col-md-6">
                                                             <div class="form-group">
                                                                 <label>Indirizzo</label>
-                                                                <input type="text" name="private_address" class="form-control" placeholder="Indirizzo" value="{{Auth::user()->billingAddresses()->first()->address}}">
+                                                                <input type="text" name="private_address" class="form-control" placeholder="Indirizzo" value="{{Auth::user()->billingAddresses()->first()?->address}}">
                                                             </div>
                                                         </div>
                                                         <div class="col-md-6">
                                                             <div class="form-group">
                                                                 <label>Note</label>
-                                                                <input type="text" name="private_note" class="form-control" placeholder="Note" value="{{Auth::user()->billingAddresses()->first()->note}}">
+                                                                <input type="text" name="private_note" class="form-control" placeholder="Note" value="{{Auth::user()->billingAddresses()->first()?->note}}">
                                                             </div>
                                                         </div>
                                                         <div class="col-md-6">
                                                             <div class="form-group">
                                                                 <label>CAP</label>
-                                                                <input type="text" name="private_cap" class="form-control" placeholder="CAP" value="{{Auth::user()->billingAddresses()->first()->cap}}">
+                                                                <input type="text" name="private_cap" class="form-control" placeholder="CAP" value="{{Auth::user()->billingAddresses()->first()?->cap}}">
                                                             </div>
                                                         </div>
                                                         <div class="col-md-6">
                                                             <div class="form-group">
                                                                 <label>Città</label>
-                                                                <input type="text" id="cityInput2" class="form-control city-autocomplete" placeholder="Scrivi la città..." value="{{Auth::user()->billingAddressesCity()->name}}">
-                                                                <input type="hidden" name="private_city_id" class="required-private" id="residenceCityId" value="{{Auth::user()->billingAddresses()->first()->city_id}}">
+                                                                <input type="text" id="cityInput2" class="form-control city-autocomplete" placeholder="Scrivi la città..." value="{{Auth::user()->billingAddressesCity()?->name}}">
+                                                                <input type="hidden" name="private_city_id" class="required-private" id="residenceCityId" value="{{Auth::user()->billingAddresses()->first()?->city_id}}">
                                                                 <ul class="dropdown-menu"></ul>
                                                             </div>
                                                         </div>
@@ -81,7 +81,7 @@
                                                         <div class="col-md-6">
                                                             <div class="form-group">
                                                                 <label>Telefono</label>
-                                                                <input type="text" class="form-control" name="private_phone" placeholder="Telefono"value="{{Auth::user()->billingAddresses()->first()->phone}}">
+                                                                <input type="text" class="form-control" name="private_phone" placeholder="Telefono"value="{{Auth::user()->billingAddresses()->first()?->phone}}">
                                                             </div>
                                                         </div>   
                                                     @else
@@ -106,26 +106,26 @@
                                                         <div class="col-md-12">
                                                             <div class="form-group">
                                                                 <label>Indirizzo</label>
-                                                                <input type="text" name="company_address" class="form-control" placeholder="Indirizzo" value="{{Auth::user()->billingAddresses()->first()->address}}">
+                                                                <input type="text" name="company_address" class="form-control" placeholder="Indirizzo" value="{{Auth::user()->billingAddresses()->first()?->address}}">
                                                             </div>
                                                         </div>
                                                         <div class="col-md-6">
                                                             <div class="form-group">
                                                                 <label>Note</label>
-                                                                <input type="text" name="company_note" class="form-control" placeholder="Note" value="{{Auth::user()->billingAddresses()->first()->note}}">
+                                                                <input type="text" name="company_note" class="form-control" placeholder="Note" value="{{Auth::user()->billingAddresses()->first()?->note}}">
                                                             </div>
                                                         </div>
                                                         <div class="col-md-6">
                                                             <div class="form-group">
                                                                 <label>CAP</label>
-                                                                <input type="text" name="company_cap" class="form-control" placeholder="CAP" value="{{Auth::user()->billingAddresses()->first()->cap}}">
+                                                                <input type="text" name="company_cap" class="form-control" placeholder="CAP" value="{{Auth::user()->billingAddresses()->first()?->cap}}">
                                                             </div>
                                                         </div>
                                                         <div class="col-md-6">
                                                             <div class="form-group">
                                                                 <label>Città</label>
-                                                                <input type="text" id="cityInput2" class="form-control city-autocomplete" placeholder="Scrivi la città..." value="{{Auth::user()->billingAddressesCity()->name}}">
-                                                                <input type="hidden" name="company_city_id" class="required-private" id="residenceCityId" value="{{Auth::user()->billingAddresses()->first()->city_id}}">
+                                                                <input type="text" id="cityInput2" class="form-control city-autocomplete" placeholder="Scrivi la città..." value="{{Auth::user()->billingAddressesCity()?->name}}">
+                                                                <input type="hidden" name="company_city_id" class="required-private" id="residenceCityId" value="{{Auth::user()->billingAddresses()->first()?->city_id}}">
                                                                 <ul class="dropdown-menu"></ul>
                                                             </div>
                                                         </div>
@@ -156,7 +156,7 @@
                                                         <div class="col-md-6">
                                                             <div class="form-group">
                                                                 <label>Telefono</label>
-                                                                <input type="text" class="form-control" name="company_phone" placeholder="Telefono"value="{{Auth::user()->billingAddresses()->first()->phone}}">
+                                                                <input type="text" class="form-control" name="company_phone" placeholder="Telefono"value="{{Auth::user()->billingAddresses()->first()?->phone}}">
                                                             </div>
                                                         </div> 
                                                     @endif                                                 

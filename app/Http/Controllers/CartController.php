@@ -85,6 +85,14 @@ class CartController extends Controller
             return view('cart.shop-cart');
         }
 
+        if (!\App\Services\CheckoutDetails::ready($user)) {
+            return view('cart.checkout-details', [
+                'user' => $user,
+                'billing' => $user->billingAddresses()->first(),
+                'shipping' => $user->shippingAddresses()->orderByDesc('default')->first(),
+            ]);
+        }
+
         return view('cart.shop-checkout', [
             'user' => $user
         ]);
