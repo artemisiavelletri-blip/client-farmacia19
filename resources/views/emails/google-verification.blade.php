@@ -1,0 +1,1 @@
+<!doctype html><html lang="it"><body style="font-family:Arial,sans-serif;color:#173b4c"><h2>Farmacia19</h2><p>Il tuo codice di verifica per accedere con Google è:</p><p style="font-size:30px;font-weight:bold;letter-spacing:5px">{{ $code }}</p><p>Scade dopo 10 minuti. Non condividere il codice con nessuno. Se non hai richiesto l’accesso, ignora questa email.</p></body></html>

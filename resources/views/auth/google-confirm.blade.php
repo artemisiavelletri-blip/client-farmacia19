@@ -9,11 +9,11 @@
         <form method="POST" action="{{ route('google.complete') }}">
             @csrf
             <div class="form-group"><label>Email Google verificata</label><input class="form-control" value="{{ $pending['email'] }}" readonly></div>
-            @if($pending['existing_id'])
-                <p class="mb-3">Hai già un account Farmacia19. Conferma la tua password per collegarlo a Google. Ti verrà richiesta soltanto questa volta.</p>
-                <div class="form-group"><label>Password Farmacia19</label><div style="position:relative"><input id="google-link-password" name="password" type="password" autocomplete="current-password" class="form-control" required style="padding-right:48px"><button type="button" aria-label="Mostra password" aria-pressed="false" style="position:absolute;right:10px;top:50%;transform:translateY(-50%);border:0;background:transparent;color:#7186a3;" onclick="var p=document.getElementById('google-link-password');var visible=p.type==='password';p.type=visible?'text':'password';this.setAttribute('aria-pressed',String(visible));this.setAttribute('aria-label',visible?'Nascondi password':'Mostra password');this.querySelector('i').className=visible?'fas fa-eye-slash':'fas fa-eye';"><i class="fas fa-eye" aria-hidden="true"></i></button></div></div>
-                <a href="/forgot-password" class="forgot-pass">Ho dimenticato la password</a>
-            @else
+            @if(!empty($pending['code_hash']))
+                <p class="mb-3">Ti abbiamo inviato un codice di verifica via email. Il codice scade dopo 10 minuti.</p>
+                <div class="form-group"><label for="google-code">Codice di verifica</label><input id="google-code" name="code" class="form-control" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required></div>
+            @endif
+            @if(!$pending['existing_id'])
                 <div class="form-group"><label>Nome</label><input name="name" class="form-control" value="{{ old('name', $pending['name']) }}" required maxlength="255" autocomplete="given-name"></div>
                 <div class="form-group"><label>Cognome</label><input name="surname" class="form-control" value="{{ old('surname', $pending['surname']) }}" required maxlength="255" autocomplete="family-name"></div>
                 <div class="form-check mb-3"><input type="checkbox" class="form-check-input" id="google-terms" name="terms_service" value="1" required><label class="form-check-label" for="google-terms">Accetto i <a href="/terms-of-service" target="_blank" rel="noopener">termini di servizio</a> e ho letto la <a href="/privacy-policy" target="_blank" rel="noopener">privacy policy</a>.</label></div>

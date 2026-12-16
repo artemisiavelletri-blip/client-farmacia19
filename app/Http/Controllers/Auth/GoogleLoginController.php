@@ -43,7 +43,23 @@ class GoogleLoginController extends Controller
             }
             $existing = User::withTrashed()->where('email', $email)->first();
             if ($existing && (!$this->eligible($existing) || $existing->google_id !== null)) return $this->failure();
+            $authoritative = str_ends_with(strtolower($email), '@gmail.com') || (is_string($raw['hd'] ?? null) && trim($raw['hd']) !== '');
+            if ($existing && $authoritative) {
+                $linked = DB::transaction(function () use ($existing, $subject, $email) {
+                    $user = User::withTrashed()->whereKey($existing->id)->lockForUpdate()->first();
+                    if (!$user || !$this->eligible($user) || $user->email !== $email || $user->google_id !== null) return null;
+                    $user->google_id = $subject;
+                    $user->save();
+                    return $user;
+                });
+                return $linked ? $this->signIn($request, $linked) : $this->failure();
+            }
+            $code = !$authoritative ? (string) random_int(100000, 999999) : null;
+            if ($code !== null) {
+                if (!app(GmailService::class)->sendEmail($email, 'Codice di verifica Farmacia19', 'emails.google-verification', ['code' => $code])) return $this->failure();
+            }
             $request->session()->put('f19_google_pending', [
+                'code_hash' => $code === null ? null : Hash::make($code), 'attempts' => 0,
                 'subject' => $subject, 'email' => $email,
                 'name' => Str::limit((string) ($raw['given_name'] ?? ''), 255, ''),
                 'surname' => Str::limit((string) ($raw['family_name'] ?? ''), 255, ''),
@@ -69,17 +85,29 @@ class GoogleLoginController extends Controller
         if (Auth::check()) return redirect('/');
         $pending = $this->pending($request);
         if (!$pending) return $this->failure();
-        if ($pending['existing_id']) {
-            $request->validate(['password' => 'required|string|max:255']);
-        } else {
+        if (!$pending['existing_id']) {
             $request->validate(['name' => 'required|string|max:255', 'surname' => 'required|string|max:255', 'terms_service' => 'accepted']);
+        }
+        if (!empty($pending['code_hash'])) {
+            $request->validate(['code' => 'required|digits:6']);
+            $pending['attempts'] = ($pending['attempts'] ?? 0) + 1;
+            $request->session()->put('f19_google_pending', $pending);
+            if ($pending['attempts'] > 5 || !Hash::check((string) $request->input('code'), $pending['code_hash'])) {
+                if ($pending['attempts'] >= 5) {
+                    $request->session()->forget('f19_google_pending');
+                    return $this->failure();
+                }
+                return back()->withErrors(['google' => 'Codice non valido. Riprova.']);
+            }
+        } elseif ($pending['existing_id']) {
+            return $this->failure();
         }
         try {
             $user = DB::transaction(function () use ($request, $pending) {
                 if (User::withTrashed()->where('google_id', $pending['subject'])->exists()) return null;
                 $existing = User::withTrashed()->where('email', $pending['email'])->lockForUpdate()->first();
                 if ($pending['existing_id']) {
-                    if (!$existing || (int) $existing->id !== (int) $pending['existing_id'] || !$this->eligible($existing) || $existing->google_id !== null || !Hash::check($request->input('password'), $existing->password)) return null;
+                    if (!$existing || (int) $existing->id !== (int) $pending['existing_id'] || !$this->eligible($existing) || $existing->google_id !== null) return null;
                     $user = $existing;
                 } else {
                     if ($existing) return null;
@@ -99,7 +127,7 @@ class GoogleLoginController extends Controller
             $request->session()->forget('f19_google_pending');
             return $this->failure();
         }
-        if (!$user) return back()->withErrors(['google' => 'Collegamento non riuscito. Controlla la password oppure accedi con il metodo abituale.']);
+        if (!$user) return back()->withErrors(['google' => 'Collegamento non riuscito. Riprova l’accesso con Google.']);
         $request->session()->forget('f19_google_pending');
         if (!$pending['existing_id']) {
             try {
