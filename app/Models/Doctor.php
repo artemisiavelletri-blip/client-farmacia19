@@ -19,12 +19,12 @@ class Doctor extends Model
     // Solo associazioni esplicite; non materializzare qui i prodotti dei brand.
     public function products()
     {
-        return $this->belongsToMany(Product::class)->withTimestamps();
+        return $this->belongsToMany(Product::class)->withPivot('commission_rate')->withTimestamps();
     }
 
     public function brands()
     {
-        return $this->belongsToMany(Brand::class)->withTimestamps();
+        return $this->belongsToMany(Brand::class)->withPivot('commission_rate')->withTimestamps();
     }
 
     public function managedCoupon()
@@ -56,6 +56,21 @@ class Doctor extends Model
         return $this->eligibleProductsQuery()->whereKey($product->id)->exists();
     }
 
+    /** Null = non associato; zero = commissione esplicitamente azzerata.
+     * Le associazioni esplicite restano valide anche in modalità tutto il catalogo.
+     */
+    public function commissionRateForProduct(Product $product): ?float
+    {
+        $this->loadMissing(['products', 'brands']);
+        $specific = $this->products->find($product->id);
+        $brand = $product->brand_id === null ? null : $this->brands->find($product->brand_id);
+        if (!$this->commission_all_products && !$specific && !$brand) return null;
+
+        return (float) ($specific?->pivot?->commission_rate
+            ?? $brand?->pivot?->commission_rate
+            ?? $this->percentage);
+    }
+
     /** Per le vendite, prevale la fotografia salvata nell'ordine. */
     public function applyEligibleItems($query)
     {
@@ -84,10 +99,11 @@ class Doctor extends Model
     /** Il checkout deve passare il totale riga reale, netto di tutti gli sconti, IVA inclusa come oggi. */
     public function snapshotForProduct(Product $product, float $netLineAmount): array
     {
-        $eligible = $this->isProductEligible($product);
+        $rate = $this->commissionRateForProduct($product);
+        $eligible = $rate !== null;
         return [
             'doctor_eligible' => $eligible,
-            'doctor_commission_rate' => $eligible ? $this->percentage : 0,
+            'doctor_commission_rate' => $rate ?? 0,
             'doctor_net_amount' => $eligible ? round(max(0, $netLineAmount), 2) : 0,
         ];
     }
