@@ -1,5 +1,16 @@
 @extends('master')
 
+@section('css')
+<style>
+.f19-password-wrap { position: relative; }
+.f19-password-wrap input { padding-right: 52px !important; }
+.f19-password-wrap.f19-password-register input { padding-right: 94px !important; }
+.f19-password-toggle { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; border: 0; background: transparent; color: #7186a3; cursor: pointer; z-index: 11; }
+.f19-password-register .f19-password-toggle { right: 48px; }
+.f19-password-toggle:focus-visible { outline: 2px solid #03a297; border-radius: 4px; }
+</style>
+@endsection
+
 @section('content')
 
     <main class="main">
@@ -35,7 +46,12 @@
                             </div>
                             <div class="form-group">
                                 <label>Password</label>
-                                <input type="password" class="form-control" placeholder="Password" name="password">
+                                <div class="f19-password-wrap">
+                                <input type="password" class="form-control" placeholder="Password" name="password" id="f19-password" autocomplete="current-password">
+                                <button type="button" class="f19-password-toggle" aria-label="Mostra password" aria-controls="f19-password" aria-pressed="false" onclick="var p=document.getElementById('f19-password'); var visible=p.type==='password'; p.type=visible?'text':'password'; this.setAttribute('aria-pressed',String(visible)); this.setAttribute('aria-label',visible?'Nascondi password':'Mostra password'); this.querySelector('i').className=visible?'fas fa-eye-slash':'fas fa-eye';">
+                                    <i class="fas fa-eye" aria-hidden="true"></i>
+                                </button>
+                                </div>
                             </div>
                             <div class="d-flex justify-content-between mb-4 align-right">
                                 <a href="/forgot-password" class="forgot-pass">Ho dimenticato la password</a>

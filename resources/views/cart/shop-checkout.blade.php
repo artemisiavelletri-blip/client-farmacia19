@@ -1354,8 +1354,12 @@
 
                                                         <div class="vertical-list f19-address-list">
 
-                                                            @php($validShipping = Auth::user()->shippingAddresses->filter(fn($a) => \App\Services\CheckoutDetails::addressReady($a, true)))
-                                                            @php($selectedShipping = $validShipping->firstWhere('default', 1) ?? $validShipping->first())
+                                                            <?php
+                                                                $validShipping = Auth::user()->shippingAddresses->filter(function ($address) {
+                                                                    return \App\Services\CheckoutDetails::addressReady($address, true);
+                                                                });
+                                                                $selectedShipping = $validShipping->firstWhere('default', 1) ?? $validShipping->first();
+                                                            ?>
                                                             @foreach($validShipping as $address)
 
                                                                 <div class="vertical-list-item f19-address-card {{ $address->id === $selectedShipping->id ? 'is-selected' : '' }}">
