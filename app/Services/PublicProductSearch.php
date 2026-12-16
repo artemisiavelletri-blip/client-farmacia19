@@ -63,9 +63,9 @@ class PublicProductSearch
         $query->whereRaw("LOWER({$column}) LIKE LOWER(?) ESCAPE '!'", [$this->pattern($value)], $boolean);
     }
 
-    private function exact(Builder $query, string $search, array $terms): void
+    private function exact(Builder $query, string $search, array $terms, bool $includeMetadata = true): void
     {
-        $query->where(function ($q) use ($search, $terms) {
+        $query->where(function ($q) use ($search, $terms, $includeMetadata) {
             $q->whereRaw('CAST(products.ean AS CHAR) = ?', [$search])->orWhereRaw('CAST(products.minsan AS CHAR) = ?', [$search]);
             $q->orWhere(function ($sub) use ($search, $terms) {
                 foreach ($terms ?: [$search] as $term) $this->contains($sub, 'products.name', $term);
@@ -73,13 +73,15 @@ class PublicProductSearch
             $q->orWhereHas('productGroup', function ($sub) use ($search, $terms) {
                 foreach ($terms ?: [$search] as $term) $this->contains($sub, 'name', $term);
             });
-            $q->orWhereHas('tags', function ($sub) use ($search) {
-                $sub->where(function ($tag) use ($search) {
-                    $this->contains($tag, 'tags.name', $search);
-                    $this->contains($tag, 'tags.slug', $search, 'or');
+            if ($includeMetadata) {
+                $q->orWhereHas('tags', function ($sub) use ($search) {
+                    $sub->where(function ($tag) use ($search) {
+                        $this->contains($tag, 'tags.name', $search);
+                        $this->contains($tag, 'tags.slug', $search, 'or');
+                    });
                 });
-            });
-            $q->orWhereHas('brandRelation', fn ($sub) => $this->contains($sub, 'name', $search));
+                $q->orWhereHas('brandRelation', fn ($sub) => $this->contains($sub, 'name', $search));
+            }
         });
     }
 
@@ -108,7 +110,7 @@ class PublicProductSearch
             $patterns = array_map(fn ($term) => $this->pattern($term), $terms);
             $bindings = array_merge($bindings, $patterns, $patterns);
         }
-        // Se un nome è simile ma non uguale, segue SEMPRE nomi, tag e brand esatti.
+        // Il nome simile segue i nomi esatti, ma precede le corrispondenze soltanto per tag/brand.
         if ($fuzzy) {
             $sql .= ' WHEN products.id IN ('.implode(',', array_fill(0, count($fuzzy), '?')).') THEN CASE products.id';
             $bindings = array_merge($bindings, array_keys($fuzzy));
@@ -118,7 +120,7 @@ class PublicProductSearch
             }
             $sql .= ' ELSE 999 END';
         }
-        return [$sql.' ELSE 50 END', $bindings];
+        return [$sql.' ELSE 10000 END', $bindings];
     }
 
     private function fuzzyMatches(Builder $base, string $search, array $terms): array
@@ -135,7 +137,9 @@ class PublicProductSearch
                 continue;
             }
             $prefix = substr($normalized, 0, min(8, max(4, (int) ceil($length * 0.6))));
-            $strong[] = $prefix;
+            $longPrefix = substr($normalized, 0, min(12, max(strlen($prefix), (int) ceil($length * 0.85))));
+            $strong[] = $longPrefix;
+            if ($longPrefix !== $prefix) $strong[] = $prefix;
             $size = max(2, min(5, (int) floor($length / 3)));
             $anchors[] = array_values(array_unique([
                 $term, $prefix, substr($normalized, 0, $size),
@@ -145,7 +149,9 @@ class PublicProductSearch
         }
         if (!$strong) return [];
 
-        $exactIds = (clone $base)->where(fn ($q) => $this->exact($q, $search, $terms))
+        // Un tag esatto non deve impedire di valutare la somiglianza del nome.
+        // Escludiamo solamente codici e nomi già coperti dai punteggi 0–40.
+        $exactIds = (clone $base)->where(fn ($q) => $this->exact($q, $search, $terms, false))
             ->select('products.id')->toBase();
         $candidates = (clone $base)->where(function ($q) use ($anchors) {
             $q->where(fn ($sub) => $this->anchorConditions($sub, 'products.name', $anchors))
@@ -218,19 +224,23 @@ class PublicProductSearch
 
         $distance = levenshtein($term, $word);
         $allowed = $length < 8 ? 1 : ($length < 12 ? 2 : 3);
-        if ($distance <= $allowed) return 2 + $distance;
 
-        // Radice lunga comune: mycollagene e mycollaglab, per esempio.
+        // Una radice IDENTICA all'inizio è più significativa di una distanza
+        // di edit bassa su una parola generica. Es.:
+        // MYCOLLAGENE -> MYCOLLAGENLAB prima di COLLAGENE.
         $common = 0;
         $minLength = min($length, strlen($word));
         while ($common < $minLength && $term[$common] === $word[$common]) $common++;
         if ($common >= max(5, (int) ceil($length * 0.6)) && $common >= (int) ceil(strlen($word) * 0.5)) {
-            return 10 + ($length - $common) + min(8, strlen($word) - $common);
+            // Fascia 1–17: privilegia la maggiore porzione iniziale in comune.
+            return 1 + min(8, $length - $common) + min(8, strlen($word) - $common);
         }
-        // Consente una piccola svista all'interno di un nome composto/collassato.
+        // Fascia 25+: errori di digitazione anche nelle lettere iniziali.
+        // Rimane valida, ma sempre dopo la corrispondenza della radice lunga.
+        if ($distance <= $allowed) return 25 + $distance;
         if (strlen($word) > $length && $length >= 6) {
             $distance = levenshtein($term, substr($word, 0, $length));
-            if ($distance <= $allowed) return 20 + $distance;
+            if ($distance <= $allowed) return 35 + $distance;
         }
         return null;
     }

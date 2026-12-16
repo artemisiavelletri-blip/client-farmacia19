@@ -16,6 +16,18 @@ class PublicProductSearchTest extends TestCase
         $this->assertNull($service->similarityScore(['mycollagene'], 'Crema idratante avene'));
     }
 
+    public function test_brand_root_beats_generic_word(): void
+    {
+        $service = new PublicProductSearch();
+        $needle = ['mycollagene'];
+        $brand = $service->similarityScore($needle, 'MYCOLLAGENLAB');
+        $generic = $service->similarityScore($needle, 'Alfasigma Amedial Plus Integratore Collagene Ossa e Cartilagini, 20 Bustine');
+        $this->assertNotNull($brand);
+        $this->assertNotNull($generic);
+        $this->assertLessThan($generic, $brand);
+        $this->assertLessThan($brand, $service->similarityScore($needle, 'MYCOLLAGENE'));
+    }
+
     public function test_typo_and_multiple_words(): void
     {
         $service = new PublicProductSearch();
