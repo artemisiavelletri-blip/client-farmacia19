@@ -1,5 +1,14 @@
 <!-- header area -->
 <header class="header">
+    @php
+        $navbarUser = Auth::user();
+        $navbarCartItems = $navbarUser
+            ? $navbarUser->cartItems()->with(['product', 'discounts.doctor'])->get()
+            : collect();
+        $navbarCartItems = $navbarCartItems->filter(fn ($item) => $item->product !== null)->values();
+        $navbarCartQuantity = $navbarCartItems->sum('quantity');
+        $navbarCartTotal = $navbarCartItems->sum->subtotal;
+    @endphp
 
     <!-- header middle -->
     <div class="header-middle">
@@ -70,9 +79,9 @@
                             </li>
                             <li id="cart-wrapper" class="dropdown-cart">
                                 <a href="#" class="shop-cart list-item">
-                                    @if(Auth::user() && auth()->user()->cartItems()->exists())
+                                    @if($navbarCartItems->isNotEmpty())
                                         <div class="list-item-icon">
-                                            <i class="mt-15 far fa-shopping-bag"></i><span>{{Auth::user()->cartItems->sum('quantity') ?? ''}}</span>
+                                            <i class="mt-15 far fa-shopping-bag"></i><span>{{$navbarCartQuantity}}</span>
                                         </div>
                                     @else
                                         <div class="list-item-icon">
@@ -80,8 +89,8 @@
                                         </div>
                                     @endif
                                     <div class="list-item-info">
-                                        @if(Auth::user() && auth()->user()->cartItems()->exists())
-                                            <h6>€{{number_format((float)auth()->user()->cartItems()->with('product')->get()->sum->subtotal, 2, '.', '')}}</h6>                                            
+                                        @if($navbarCartItems->isNotEmpty())
+                                            <h6>€{{number_format((float)$navbarCartTotal, 2, '.', '')}}</h6>                                            
                                         @else
                                             <h6>€0,00</h6>
                                         @endif
@@ -90,28 +99,28 @@
                                 </a>
                                 <div class="dropdown-cart-menu">
                                     <div class="dropdown-cart-header">
-                                        @if(Auth::user() && Auth::user()->cartItems)
-                                            <span>{{Auth::user()->cartItems->count()}} Prodotto/i</span>
+                                        @if($navbarUser)
+                                            <span>{{$navbarCartItems->count()}} Prodotto/i</span>
                                         @endif
                                         <!-- <a href="#">View Cart</a> -->
                                     </div>
                                     <ul class="dropdown-cart-list">
-                                        @if(Auth::user() && auth()->user()->cartItems()->exists())
-                                            @foreach(Auth::user()->cartItems as $item)
+                                        @if($navbarCartItems->isNotEmpty())
+                                            @foreach($navbarCartItems as $item)
                                                 <li>
                                                     <div class="dropdown-cart-item">
                                                         <div class="cart-img">
-                                                            <a href="#"><img src="{{ asset('/storage-admin/' . $item->product()->first()->image ) }}" alt="#" onerror="this.onerror=null;this.src='{{ addslashes(asset('/storage-admin/products/file-non-disponibile.jpg')) }}';"></a>
+                                                            <a href="#"><img src="{{ asset('/storage-admin/' . $item->product->image ) }}" alt="#" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='{{ addslashes(asset('/storage-admin/products/file-non-disponibile.jpg')) }}';"></a>
                                                         </div>
                                                         
                                                         <div class="cart-info">
-                                                            <h4><a href="/shop-single/{{ !empty($item->product()->first()->minsan) ? $item->product()->first()->minsan : $item->product()->first()->ean }}">{{$item->product()->first()->name}}</a></h4>
+                                                            <h4><a href="/shop-single/{{ !empty($item->product->minsan) ? $item->product->minsan : $item->product->ean }}">{{$item->product->name}}</a></h4>
                                                             <p class="cart-qty">{{$item->quantity}}x - 
                                                                 <span class="cart-amount">
-                                                                    @if($item->product()->first()->discountPrice)
-                                                                        €{{number_format((float)$item->product()->first()->discountPrice, 2, '.', '')}}
+                                                                    @if($item->product->discountPrice)
+                                                                        €{{number_format((float)$item->product->discountPrice, 2, '.', '')}}
                                                                     @else
-                                                                        €{{number_format((float)$item->product()->first()->price, 2, '.', '')}}
+                                                                        €{{number_format((float)$item->product->price, 2, '.', '')}}
                                                                     @endif
                                                                 </span>
                                                             </p>
@@ -129,11 +138,11 @@
                                             </li>
                                         @endif                                  
                                     </ul>
-                                    @if(Auth::user() && auth()->user()->cartItems()->exists())
+                                    @if($navbarCartItems->isNotEmpty())
                                         <div class="dropdown-cart-bottom">
                                             <div class="dropdown-cart-total">
                                                 <span>Totale</span>
-                                                <span class="total-amount">€{{number_format((float)auth()->user()->cartItems()->with('product')->get()->sum->subtotal, 2, '.', '')}}</span>
+                                                <span class="total-amount">€{{number_format((float)$navbarCartTotal, 2, '.', '')}}</span>
                                             </div>
                                             <a href="/shop-cart" class="theme-btn">Checkout</a>
                                         </div>
@@ -161,7 +170,7 @@
                     </button>
                     <ul class="main-category">
                         @foreach($navbarCategories as $category)
-                            <li><a href="/shop-grid/{{$category->token}}"><img src="{{asset('/storage-admin/' . $category->image) }}" alt=""><span>{{$category->name}}</span></a></li>
+                            <li><a href="/shop-grid/{{$category->token}}"><img src="{{asset('/storage-admin/' . $category->image) }}" alt="" loading="lazy" decoding="async"><span>{{$category->name}}</span></a></li>
                         @endforeach
                     </ul>
                 </div>
@@ -198,8 +207,8 @@
                     <div class="mobile-menu-btn">
                         <a href="/shop-cart" class="nav-right-link" id="cart-mobile-counter">
                             <i class="far fa-shopping-bag"></i>
-                            @if(Auth::user() && Auth::user()->cartItems)
-                                <span>{{Auth::user()->cartItems->sum('quantity') ?? 0}}</span>
+                            @if($navbarUser)
+                                <span>{{$navbarCartQuantity}}</span>
                             @endif
                         </a>
                     </div>

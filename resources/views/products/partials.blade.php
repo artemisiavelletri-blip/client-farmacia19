@@ -48,6 +48,8 @@
                         <img
                             src="{{ asset('/storage-admin/' . ($product->productGroup?->image ?: $product->image)) }}"
                             alt="{{ $product->productGroup?->name ?? $product->name }}"
+                            @if($loop->index >= 3) loading="lazy" @endif
+                            decoding="async"
                             onerror="this.onerror=null;this.src='{{ asset('/storage-admin/products/file-non-disponibile.jpg') }}';"
                         >
                     </a>

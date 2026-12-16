@@ -46,7 +46,7 @@
         <!-- End Google Tag Manager (noscript) -->
 
         <!-- preloader -->
-        <div class="preloader">
+        <div class="preloader" style="display:none;">
             <div class="loader-ripple">
                 <div></div>
                 <div></div>

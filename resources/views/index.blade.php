@@ -14,7 +14,7 @@
             <div class="carousel-inner">
                 @foreach($sliders as $slider)
                     <div class="carousel-item {{ $loop->first ? 'active' : '' }}">
-                        <a href="{{$slider->link}}"><img src="{{asset('/storage-admin/' . $slider->path) }}" class="d-block w-100" alt="..."></a>
+                        <a href="{{$slider->link}}"><img src="{{asset('/storage-admin/' . $slider->path) }}" class="d-block w-100" alt="..." decoding="async" @if($loop->first) fetchpriority="high" @else loading="lazy" @endif></a>
                     </div>
                 @endforeach
             </div>
@@ -41,11 +41,11 @@
                             <a href="/shop-grid/{{$category->token}}">
                                 <div class="category-info">
                                     <div class="icon">
-                                        <img src="{{asset('/storage-admin/' . $category->image)}}" alt="">
+                                        <img src="{{asset('/storage-admin/' . $category->image)}}" alt="" loading="lazy" decoding="async">
                                     </div>
                                     <div class="content">
                                         <h4 class="category-title">{{$category->name}}</h4>
-                                        <p>{{$category->products()->count()}} Prodotti</p>
+                                        <p>{{$category->products_count}} Prodotti</p>
                                     </div>
                                 </div>
                             </a>
@@ -350,7 +350,7 @@
                                                             <span class="type discount">-{{round((($prodBest->price - $prodBest->discountPrice) / $prodBest->price) * 100)}}%</span>
                                                         @endif
                                                         <a href="/shop-single/{{ $prodBest->ean ?? $prodBest->minsan }}">
-                                                            <img src="{{asset('/storage-admin/' . $prodBest->image) }}" alt="">
+                                                            <img src="{{asset('/storage-admin/' . $prodBest->image) }}" alt="" loading="lazy" decoding="async">
                                                         </a>
                                                     </div>
                                                     <div class="product-content">
@@ -510,7 +510,7 @@
                                         <span class="type discount">-{{round((($prodDisc->price - $prodDisc->discountPrice) / $prodDisc->price) * 100)}}%</span>
                                     @endif
                                     <a href="/shop-single/{{ $prodDisc->ean ?? $prodDisc->minsan }}">
-                                        <img src="{{asset('/storage-admin/' . $prodDisc->image) }}" alt="">
+                                        <img src="{{asset('/storage-admin/' . $prodDisc->image) }}" alt="" loading="lazy" decoding="async">
                                     </a>
                                 </div>
                                 <div class="product-content">

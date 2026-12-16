@@ -19,7 +19,7 @@
                                     <div class="form-group">
                                         <input type="text" class="form-control mobile-hidden" id="search" placeholder="Cerca" value="{{ $search ?? '' }}">
                                         <div class="search-content">
-                                            <input type="text" class="form-control mobile-show" id="searchMobile" name="search" placeholder="Cerca">
+                                            <input type="text" class="form-control mobile-show" id="searchMobile" name="search" placeholder="Cerca" value="{{ $search ?? '' }}">
                                             <button class="search-btn" id="search-btn-mobile"><i class="far fa-search" style="margin-top: 5px;"></i></button>
                                         </div>
                                     </div>
@@ -29,14 +29,14 @@
                                 <h4 class="shop-widget-title">Sotto Categorie</h4>
                                 <ul class="shop-category-list">
                                     <li>
-                                        <a data-id="0">Tutte<span>({{$category->products()->count()}})</span></a>
+                                        <a data-id="0" @class(['active' => (int) request('sub_category', 0) === 0])>Tutte<span>({{ $categoryProductCount }})</span></a>
                                     </li>
                                     @foreach($subcategory as $sub)
                                         <li>
                                             <a
-                                                data-id="{{$sub->id}}">
+                                                data-id="{{$sub->id}}" @class(['active' => (int) request('sub_category', 0) === (int) $sub->id])>
                                                 {{ $sub->name }}
-                                                <span>({{ $sub->products_number() }})</span>
+                                                <span>({{ $subcategoryCounts->get($sub->id, 0) }})</span>
                                             </a>
                                         </li>
                                     @endforeach
@@ -45,7 +45,7 @@
                             <div class="shop-widget filters mobile-hidden">
                                 <h4 class="shop-widget-title">Brands</h4>
                                 <ul class="shop-checkbox-list">
-                                    @foreach($category->brands() as $brand)
+                                    @foreach($categoryBrands as $brand)
                                         <div class="form-check">
                                             <input class="form-check-input brand-checkbox"
                                                    type="checkbox"
@@ -53,7 +53,7 @@
                                                    id="brand{{ $brand->id }}"
                                                    {{ in_array($brand->id, request('brands', [])) ? 'checked' : '' }}>
                                             <label for="brand{{ $brand->id }}">
-                                                {{ $brand->name }} ({{ $brand->products()->where('category_id', $category->id)->count() }})
+                                                {{ $brand->name }} ({{ $brandCounts->get($brand->id, 0) }})
                                             </label>
                                         </div>
                                     @endforeach                                 
@@ -76,6 +76,7 @@
                     <div class="col-lg-9">
                         <div class="shop-item-wrap item-4">
                             <div class="row g-4">
+                                <div id="products-filter-error" class="alert alert-warning d-none" role="alert">Non è stato possibile aggiornare i prodotti. Riprova.</div>
                                 <div id="products-wrapper">
                                     @include('products.partials', ['products' => $products])
                                 </div>
@@ -105,90 +106,77 @@
 @section('js')
 
     <script type="text/javascript">
-       function updateProducts() {
-            // Prendi valori filtri
-            let search = $('#search').val();
-            let searchMobile = $('#searchMobile').val();
+        let searchTimer = null;
+        let pendingProducts = null;
+        let productRequestVersion = 0;
 
-            let subCategory = $('.shop-category-list a.active').data('id');
+        function updateProducts(scrollToTop = false) {
+            clearTimeout(searchTimer);
+            const version = ++productRequestVersion;
+            if (pendingProducts) pendingProducts.abort();
 
-            let brands = [];
-            $('.brand-checkbox:checked').each(function () {
-                brands.push($(this).val());
-            });
-
-
-            console.log(subCategory);
-            // Costruisci query string
-            let params = new URLSearchParams();
+            const params = new URLSearchParams();
+            const search = $('#search').val().trim();
+            const subCategory = $('.shop-category-list a.active').data('id');
             if (search) params.set('search', search);
-            if (searchMobile) params.set('search', searchMobile);
             if (subCategory) params.set('sub_category', subCategory);
-            if (brands.length > 0) brands.forEach(b => params.append('brands[]', b));
+            $('.brand-checkbox:checked').each(function () { params.append('brands[]', $(this).val()); });
 
-            // Aggiorna la barra dell’indirizzo
-            let newUrl = window.location.pathname + '?' + params.toString();
-            history.replaceState(null, '', newUrl);
-
-            // Richiesta AJAX
-            $.get(window.location.pathname, params.toString(), function (data) {
-                $('#products-wrapper').html($(data).find('#products-wrapper').html());
-
-                $('html, body').animate({
-                    scrollTop: $('#products-wrapper').offset().top  - 250
-                }, 300);
+            const queryString = params.toString();
+            const requestParams = new URLSearchParams(queryString);
+            requestParams.set('_partial', '1');
+            $('#products-filter-error').addClass('d-none');
+            $('#products-wrapper').attr('aria-busy', 'true');
+            pendingProducts = $.ajax({
+                url: window.location.pathname,
+                data: requestParams.toString(),
+                dataType: 'html'
+            }).done(function (html, status, xhr) {
+                if (version !== productRequestVersion) return;
+                if (xhr.getResponseHeader('X-Farmacia19-Partial') !== 'products') {
+                    $('#products-filter-error').removeClass('d-none');
+                    return;
+                }
+                $('#products-wrapper').html(html);
+                history.replaceState(null, '', window.location.pathname + (queryString ? '?' + queryString : ''));
+                if (scrollToTop) $('html, body').stop(true).animate({scrollTop: 0}, 200);
+            }).fail(function (_, status) {
+                if (version === productRequestVersion && status !== 'abort') {
+                    $('#products-filter-error').removeClass('d-none');
+                }
+            }).always(function () {
+                if (version === productRequestVersion) {
+                    pendingProducts = null;
+                    $('#products-wrapper').removeAttr('aria-busy');
+                }
             });
         }
 
-        // Ricerca al keyup
-        $('#search').on('keyup', function () {
-            updateProducts();
+        $('#search').on('input', function () {
+            $('#searchMobile').val(this.value);
+            clearTimeout(searchTimer);
+            // Ignora anche eventuali risposte di una ricerca ormai superata.
+            ++productRequestVersion;
+            if (pendingProducts) pendingProducts.abort();
+            searchTimer = setTimeout(updateProducts, 350);
         });
-
-        $('#search-btn-mobile').on('click', function () {
-            updateProducts();
+        $('#searchMobile').on('input', function () { $('#search').val(this.value); });
+        $('#search-btn-mobile').on('click', function () { updateProducts(); });
+        $('#searchMobile').on('keypress', function (e) {
+            if (e.which === 13) { e.preventDefault(); updateProducts(); }
         });
-
-        $('#searchMobile').on('keypress', function(e) {
-            if (e.which === 13) {
-                e.preventDefault();
-                $('#search-btn-mobile').click();
-            }
-        });
-
-        // Click su sotto-categorie
         $('.shop-category-list a').on('click', function (e) {
-            e.preventDefault();   
+            e.preventDefault();
             $('.shop-category-list a').removeClass('active');
-            $(this).addClass('active');      
+            $(this).addClass('active');
             updateProducts();
         });
-
-        // Cambiamento brand
-        $('.brand-checkbox').on('change', function () {
-            updateProducts();
-        });
-
+        $('.brand-checkbox').on('change', function () { updateProducts(); });
         $('#reset-filters').on('click', function () {
-            // Pulisci input e checkbox
-            $('#search').val('');
+            $('#search, #searchMobile').val('');
             $('.brand-checkbox').prop('checked', false);
-            $('.shop-category-list a').removeClass('active');
-
-            // Torna a sub_category = 0 (tutte)
-            let params = new URLSearchParams();
-            params.set('sub_category', 0);
-
-            // Aggiorna barra indirizzo
-            history.replaceState(null, '', window.location.pathname + '?' + params.toString());
-
-            // Ricarica prodotti
-            $.get(window.location.pathname, params.toString(), function (data) {
-                $('#products-wrapper').html($(data).find('#products-wrapper').html());
-                $('html, body').animate({
-                    scrollTop: 0
-                }, 300);
-            });
+            $('.shop-category-list a').removeClass('active').filter('[data-id="0"]').addClass('active');
+            updateProducts(true);
         });
 
         $('#show-filters').on('click',function(){

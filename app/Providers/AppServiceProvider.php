@@ -20,7 +20,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        // Una sola query per richiesta, condivisa da navbar e footer.
+        // Scoped, non una cache globale: categorie e visibilità restano aggiornate.
+        $this->app->scoped('farmacia19.navbar.categories', fn () => Category::orderBy('name')->get());
     }
 
     /**
@@ -57,10 +59,8 @@ class AppServiceProvider extends ServiceProvider
             $view->with('footerTrustpilotStats', $stats);
         });
 
-        View::composer('*', function ($view) {
-            $categories = Category::orderBy('name')->get();
-
-            $view->with('navbarCategories', $categories);
+        View::composer(['navbar', 'footer'], function ($view) {
+            $view->with('navbarCategories', app('farmacia19.navbar.categories'));
         });
     }
 }

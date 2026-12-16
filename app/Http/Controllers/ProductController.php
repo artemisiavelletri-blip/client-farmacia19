@@ -23,7 +23,6 @@ class ProductController extends Controller
     public function shop_grid_category(Request $request, $token)
     {
         $category = Category::where('token', $token)->firstOrFail();
-        $subcategory = $category->subCategories()->orderBy('name')->get();
         $search = null;
 
         $query = Product::where('category_id', $category->id);
@@ -50,15 +49,29 @@ class ProductController extends Controller
             $query = $this->groupFootwearProducts($query);
         }
 
-        $products = $query->with('productGroup')
-            ->paginate(12)->onEachSide(0)->withQueryString();
+        $products = $query->with('productGroup.products')
+            ->paginate(12)->onEachSide(0)->appends($request->except('_partial'));
 
-        return view('products.shop-grid', [
-            'category' => $category,
-            'subcategory' => $subcategory,
-            'products' => $products,
-            'search' => $search
-        ]);
+        if ($request->ajax() && $request->boolean('_partial')) {
+            return response()->view('products.partials', compact('products'))
+                ->header('X-Farmacia19-Partial', 'products');
+        }
+
+        $subcategory = $category->subCategories()->orderBy('name')->get();
+        // Due query aggregate al posto di una query per sottocategoria/brand.
+        $categoryProducts = Product::where('category_id', $category->id);
+        $subcategoryCounts = (clone $categoryProducts)->selectRaw('subcategory_id, COUNT(*) AS aggregate')
+            ->groupBy('subcategory_id')->get()->pluck('aggregate', 'subcategory_id');
+        $brandCounts = (clone $categoryProducts)->whereNotNull('brand_id')
+            ->selectRaw('brand_id, COUNT(*) AS aggregate')->groupBy('brand_id')
+            ->get()->pluck('aggregate', 'brand_id');
+        $categoryBrands = Brand::whereIn('id', $brandCounts->keys())->orderBy('name')->get();
+        $categoryProductCount = $subcategoryCounts->sum();
+
+        return view('products.shop-grid', compact(
+            'category', 'subcategory', 'products', 'search',
+            'subcategoryCounts', 'brandCounts', 'categoryBrands', 'categoryProductCount'
+        ));
     }
 
     public function shop_single(Request $request, $id)

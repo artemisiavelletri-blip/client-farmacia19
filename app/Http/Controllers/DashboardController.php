@@ -16,7 +16,8 @@ class DashboardController extends Controller
 {
     public function index(Request $request)
     {
-        $categories = Category::whereNotNull('position')->orderBy('position')->get();
+        $categories = Category::whereNotNull('position')->orderBy('position')
+            ->withCount('products')->with('productsBestseller')->get();
         $productsDiscounted = Product::where('discounted',1)->get();
         $sliders = Image::where('dashboard',1)->orderBy('position')->get();
         $promotions = Image::where('dashboard',2)->get();
