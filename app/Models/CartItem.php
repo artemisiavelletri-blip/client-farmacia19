@@ -23,108 +23,17 @@ class CartItem extends Model
 
     public function getSubtotalAttribute()
     {
-        if (!$this->product) {
-            return 0;
-        }
-
-        $final_price = $this->product->final_price;
-
-        if ($this->discounts->isNotEmpty()) {
-            $discount = $this->discounts->first();
-            $canApplyDiscount = true;
-
-            if ($discount && $discount->isValid()) {
-
-                if ($discount->minimum_purchase !== null) {
-                    $canApplyDiscount = $this->get()->sum->subtotalnodiscount >= $discount->minimum_purchase;
-                }
-
-                if ($canApplyDiscount) {
-                    if($discount->all_products){
-                        if($discount->percentage){
-                            $final_price -= $final_price * ($discount->percentage / 100);
-                        }
-                    } else if($discount->product_id && $this->product->id == $discount->product_id){
-                        if($discount->percentage){
-                            $final_price -= $final_price * ($discount->percentage / 100);
-                        }
-                    } else if($discount->brand_id && $this->product->brand_id == $discount->brand_id){
-                        if($discount->percentage){
-                            $final_price -= $final_price * ($discount->percentage / 100);
-                        }
-                    } else if (
-                        $discount->category_id &&
-                        $discount->subcategory_id &&
-                        $this->product->category_id == $discount->category_id &&
-                        $this->product->subcategory_id == $discount->subcategory_id
-                    ) {
-
-                        if ($discount->percentage) {
-                            $final_price -= $final_price * ($discount->percentage / 100);
-                        }
-
-                    } else if (
-                        $discount->category_id &&
-                        !$discount->subcategory_id &&
-                        $this->product->category_id == $discount->category_id
-                    ) {
-
-                        if ($discount->percentage) {
-                            $final_price -= $final_price * ($discount->percentage / 100);
-                        }
-                    }
-                }
-            }
-        }
-
-        return $final_price * $this->quantity;
+        return $this->subtotalnodiscount - $this->discount;
     }
 
     public function getDiscountAttribute()
     {
-        if (!$this->product) {
-            return 0;
-        }
-
-        $price = $this->product->final_price;
-        $discountAmount = 0;
-
-        if ($this->discounts->isNotEmpty()) {
-            $discount = $this->discounts->first();
-            $canApplyDiscount = true;
-
-            if ($discount && $discount->isValid()) {
-
-                if ($discount->minimum_purchase !== null) {
-                    $canApplyDiscount = $this->get()->sum->subtotalnodiscount >= $discount->minimum_purchase;
-                }
-
-                if ($canApplyDiscount) {
-
-                    if ($discount->all_products) {
-
-                        if ($discount->percentage) {
-                            $discountAmount = $price * ($discount->percentage / 100);
-                        }
-
-                    } elseif ($discount->product_id && $this->product->id == $discount->product_id) {
-
-                        if ($discount->percentage) {
-                            $discountAmount = $price * ($discount->percentage / 100);
-                        }
-
-                    } elseif ($discount->brand_id && $this->product->brand_id == $discount->brand_id) {
-
-                        if ($discount->percentage) {
-                            $discountAmount = $price * ($discount->percentage / 100);
-                        } 
-
-                    }
-                }
-            }
-        }
-
-        return $discountAmount * $this->quantity;
+        if (!$this->product) return 0;
+        $coupon = $this->discounts->first();
+        if (!$coupon || !$coupon->isValid() || !$coupon->appliesToProduct($this->product)) return 0;
+        if ($coupon->minimum_purchase !== null &&
+            static::where('user_id', $this->user_id)->with('product')->get()->sum->subtotalnodiscount < $coupon->minimum_purchase) return 0;
+        return $this->subtotalnodiscount * (float) $coupon->percentage / 100;
     }
 
     public function getSubtotalNoIvaAttribute()

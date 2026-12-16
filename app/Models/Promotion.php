@@ -19,6 +19,7 @@ class Promotion extends Model
      * Campi assegnabili.
      */
     protected $fillable = [
+        'doctor_id',
         'token',
         'name',
         'description',
@@ -181,8 +182,17 @@ class Promotion extends Model
      * Controlla se questo coupon è applicabile
      * a un determinato prodotto.
      */
-    public function appliesToProduct(Product $product): bool
+    public function doctor()
     {
+        return $this->belongsTo(Doctor::class);
+    }
+
+    public function appliesToProduct(?Product $product): bool
+    {
+        if (!$product) return false;
+        if ($this->doctor_id !== null) {
+            return $this->doctor?->isProductEligible($product) ?? false;
+        }
         /*
          * Tutti i prodotti.
          */
@@ -273,6 +283,7 @@ class Promotion extends Model
      */
     public function getApplicationTypeAttribute(): ?string
     {
+        if ($this->doctor_id && !$this->all_products) return "doctor";
         /*
          * Tutti i prodotti.
          */
@@ -329,6 +340,7 @@ class Promotion extends Model
      */
     public function getApplicationLabelAttribute(): ?string
     {
+        if ($this->doctor_id && !$this->all_products) return "Prodotti e brand associati al medico";
         /*
          * =====================================================
          * TUTTI I PRODOTTI

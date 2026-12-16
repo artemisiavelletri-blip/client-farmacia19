@@ -20,7 +20,10 @@ class Farmacia19CouponProductsController extends Controller
             ->firstOrFail();
 
         // Usa la stessa relazione categoria/prodotti dell'API categorie esistente.
-        if ($coupon->product_id) {
+        if ($coupon->doctor_id) {
+            abort_unless($coupon->doctor && $coupon->isValid(), 404);
+            $query = $coupon->doctor->eligibleProductsQuery();
+        } elseif ($coupon->product_id) {
             $query = Product::query()->where('products.id', $coupon->product_id);
         } elseif ($coupon->brand_id) {
             $query = Product::query()->where('products.brand_id', $coupon->brand_id);

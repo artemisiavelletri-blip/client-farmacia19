@@ -18,6 +18,9 @@ class OrderItem extends Model
         'quantity',
         'subtotal',
         'vat_amount',
+        'doctor_eligible',
+        'doctor_commission_rate',
+        'doctor_net_amount',
     ];
 
     /**

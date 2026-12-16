@@ -555,6 +555,15 @@ class CheckoutController extends Controller
             ->first();
 
         $couponDiscount = (float)$user->cart_discount;
+        if ($coupon?->doctor_id) {
+            // Il codice inserito prevale sul vecchio referral; nessuna attribuzione se non applicabile.
+            $prescriberId = $couponDiscount > 0 ? $coupon->doctor?->token : null;
+        }
+        $doctor = $prescriberId ? \App\Models\Doctor::where('token', $prescriberId)->first() : null;
+        $fixedCoupon = $coupon && $couponDiscount > 0 && $coupon->fixDiscount ? $coupon : null;
+        $fixedBase = $fixedCoupon ? $cartItems->filter(fn ($line) => $fixedCoupon->appliesToProduct($line->product))->sum->subtotal : 0;
+        $fixedRemaining = $fixedCoupon ? min($fixedBase, $couponDiscount) : 0;
+        $fixedLines = $fixedCoupon ? $cartItems->filter(fn ($line) => $fixedCoupon->appliesToProduct($line->product))->count() : 0;
 
         if ($couponDiscount <= 0) {
             $coupon = null;
@@ -594,13 +603,21 @@ class CheckoutController extends Controller
         ]);
 
         // Aggiungi items
-        foreach($user->cartItems as $item) {
+        foreach($cartItems as $item) {
             $product = $item->product()->first();
             $price = $product->price;
             if($product->discountPrice){
                 $price = $product->discountPrice;
             }
-            OrderItem::create([
+            $netLine = (float) $item->subtotal;
+            if ($fixedCoupon && $fixedBase > 0 && $fixedCoupon->appliesToProduct($product)) {
+                $fixedLines--;
+                $allocated = $fixedLines === 0 ? $fixedRemaining : min($fixedRemaining, round(min($fixedBase, $couponDiscount) * $netLine / $fixedBase, 2));
+                $fixedRemaining -= $allocated;
+                $netLine = max(0, $netLine - $allocated);
+            }
+            $snapshot = $doctor ? $doctor->snapshotForProduct($product, $netLine) : [];
+            OrderItem::create(array_merge([
                 'order_id' => $order->id,
                 'product_id' => $product->id,
                 'product_name' => $product->name,
@@ -609,7 +626,7 @@ class CheckoutController extends Controller
                 'quantity' => $item->quantity,
                 'subtotal' => $item->subtotalnoiva,
                 'vat_amount' => $item->totalvat,
-            ]);
+            ], $snapshot));
         }
 
         $user->cartItems()->delete();
