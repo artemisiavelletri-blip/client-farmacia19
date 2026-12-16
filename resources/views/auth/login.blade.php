@@ -60,6 +60,7 @@
                                 <button type="submit" class="theme-btn"><i class="far fa-sign-in"></i> Accedi</button>
                             </div>
                         </form>
+                        @include('auth.google-button', ['registration' => false])
                         <div class="login-footer">
                             <p>Non hai un account? <a href="/register">Registrati.</a></p>
                         </div>

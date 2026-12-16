@@ -1,6 +1,12 @@
 <?php
 
 return [
+    'google' => [
+        'client_id' => env('GOOGLE_LOGIN_CLIENT_ID'),
+        'client_secret' => env('GOOGLE_LOGIN_CLIENT_SECRET'),
+        'redirect' => env('GOOGLE_LOGIN_REDIRECT_URI'),
+    ],
+
 
     /*
     |--------------------------------------------------------------------------

@@ -179,6 +179,7 @@
                                 <button type="submit" class="theme-btn"><i class="far fa-paper-plane"></i> Registrati</button>
                             </div>
                         </form>
+                        @include('auth.google-button', ['registration' => true])
                         <div class="login-footer">
                             <p>Hai già un account? <a href="/login">Accedi.</a></p>
                         </div>

@@ -66,6 +66,11 @@ Route::middleware('doctor')->group(function () {
         return view('auth.login');
     });
     Route::post('/login', [UserController::class, 'login'])->name('login');
+    Route::get('/auth/google', [\App\Http\Controllers\Auth\GoogleLoginController::class, 'redirect'])->middleware('throttle:20,1')->name('google.redirect');
+    Route::get('/auth/google/callback', [\App\Http\Controllers\Auth\GoogleLoginController::class, 'callback'])->middleware('throttle:30,1')->name('google.callback');
+    Route::get('/auth/google/confirm', [\App\Http\Controllers\Auth\GoogleLoginController::class, 'confirm'])->name('google.confirm');
+    Route::post('/auth/google/confirm', [\App\Http\Controllers\Auth\GoogleLoginController::class, 'complete'])->middleware('throttle:5,1')->name('google.complete');
+
 
     Route::get('/paypal/app/return', function (Request $request) {
         return response(
