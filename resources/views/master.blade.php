@@ -13,7 +13,7 @@
         <title>Farmacia19</title>
 
         <!-- favicon -->
-        <link rel="icon" type="image/png" sizes="32x32" href="{{ asset('/img/logo/favicon.png') }}?v=2">
+        @include('partials.favicon')
 
         <!-- css -->
         <link rel="stylesheet" href="{{ asset('/css/bootstrap.min.css') }}">

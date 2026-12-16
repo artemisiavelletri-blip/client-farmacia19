@@ -44,7 +44,9 @@ $requestParams = array_merge($obbligatori, $facoltativi);
 ?>
 
 <html>
-    <head></head>
+    <head>
+        @include('partials.favicon')
+</head>
     <body>
         <form method='POST' action='<?php echo $requestUrl ?>'>
             <?php foreach ($requestParams as $name => $value) { ?>
