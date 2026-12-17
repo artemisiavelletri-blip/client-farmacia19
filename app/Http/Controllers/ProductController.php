@@ -16,13 +16,13 @@ use App\Models\Promotion;
 use App\Models\CartItem;
 use App\Models\Order;
 use App\Models\Doctor;
-use App\Services\PublicProductSearch;
 
 class ProductController extends Controller
 {
     public function shop_grid_category(Request $request, $token)
     {
         $category = Category::where('token', $token)->firstOrFail();
+        $subcategory = $category->subCategories()->orderBy('name')->get();
         $search = null;
 
         $query = Product::where('category_id', $category->id);
@@ -49,35 +49,19 @@ class ProductController extends Controller
             $query = $this->groupFootwearProducts($query);
         }
 
-        $products = $query->with('productGroup.products')
-            ->paginate(12)->onEachSide(0)->appends($request->except('_partial'));
+        $products = $query->with('productGroup')
+            ->paginate(12)->onEachSide(0)->withQueryString();
 
-        if ($request->ajax() && $request->boolean('_partial')) {
-            return response()->view('products.partials', compact('products'))
-                ->header('X-Farmacia19-Partial', 'products');
-        }
-
-        $subcategory = $category->subCategories()->orderBy('name')->get();
-        // Due query aggregate al posto di una query per sottocategoria/brand.
-        $categoryProducts = Product::where('category_id', $category->id);
-        $subcategoryCounts = (clone $categoryProducts)->selectRaw('subcategory_id, COUNT(*) AS aggregate')
-            ->groupBy('subcategory_id')->get()->pluck('aggregate', 'subcategory_id');
-        $brandCounts = (clone $categoryProducts)->whereNotNull('brand_id')
-            ->selectRaw('brand_id, COUNT(*) AS aggregate')->groupBy('brand_id')
-            ->get()->pluck('aggregate', 'brand_id');
-        $categoryBrands = Brand::whereIn('id', $brandCounts->keys())->orderBy('name')->get();
-        $categoryProductCount = $subcategoryCounts->sum();
-
-        return view('products.shop-grid', compact(
-            'category', 'subcategory', 'products', 'search',
-            'subcategoryCounts', 'brandCounts', 'categoryBrands', 'categoryProductCount'
-        ));
+        return view('products.shop-grid', [
+            'category' => $category,
+            'subcategory' => $subcategory,
+            'products' => $products,
+            'search' => $search
+        ]);
     }
 
     public function shop_single(Request $request, $id)
     {
-        $userId = auth()->id();
-        $sessionId = session()->getId();
 
         $product = Product::where('ean', $id)
             ->orWhere('minsan', $id)
@@ -97,28 +81,10 @@ class ProductController extends Controller
                 ->get();
         }
 
-        $alreadyViewed = DB::table('product_views')
-            ->where('product_id', $product->id)
-            ->where(function ($query) use ($userId, $sessionId) {
-                if ($userId) {
-                    $query->where('user_id', $userId);
-                } else {
-                    $query->where('session_id', $sessionId);
-                }
-            })
-            ->whereDate('viewed_at', today())
-            ->exists();
+        // F19: conteggio aggregato, senza associare la consultazione a utente o sessione.
+        $product->increment('views_count');
 
-        if (!$alreadyViewed) {
-            DB::table('product_views')->insert([
-                'product_id' => $product->id,
-                'user_id' => $userId,
-                'session_id' => $sessionId,
-                'viewed_at' => now(),
-            ]);
 
-            $product->increment('views_count');
-        }
 
         return view('products.shop-single', [
             'product' => $product,
@@ -130,15 +96,71 @@ class ProductController extends Controller
 
     public function shop_search($type = null)
     {
-        $rawSearch = request('search', '');
-        $search = is_string($rawSearch) ? trim(mb_substr($rawSearch, 0, 160)) : '';
-        $search = preg_replace('/\s+/u', ' ', $search) ?? '';
-        // Mantiene il testo originariamente digitato anche quando il filtro
-        // brand imposta il titolo della pagina al nome del brand.
-        $searchTerm = $search;
-        $searchFilters = [];
+        $search = trim((string) request('search', ''));
+
+        $searchTerms = collect(preg_split('/\s+/', $search))
+            ->filter()
+            ->values();
 
         $query = Product::query();
+
+        /*
+        |--------------------------------------------------------------------------
+        | RICERCA
+        |--------------------------------------------------------------------------
+        */
+
+        if ($search !== '') {
+
+            $query->where(function ($q) use ($search, $searchTerms) {
+
+                // Nome prodotto
+                $q->where(function ($subQuery) use ($searchTerms) {
+                    foreach ($searchTerms as $term) {
+                        $subQuery->where(
+                            'products.name',
+                            'LIKE',
+                            '%' . $term . '%'
+                        );
+                    }
+                });
+
+                // EAN
+                $q->orWhere('products.ean', $search);
+
+                // MINSAN
+                $q->orWhere('products.minsan', $search);
+
+                // Tag
+                $q->orWhereHas('tags', function ($subQuery) use ($search) {
+                    $subQuery->where(function ($tagQuery) use ($search) {
+                        $tagQuery
+                            ->where('name', 'LIKE', '%' . $search . '%')
+                            ->orWhere('slug', 'LIKE', '%' . $search . '%');
+                    });
+                });
+
+                // Brand
+                $q->orWhereHas('brandRelation', function ($subQuery) use ($search) {
+                    $subQuery->where(
+                        'name',
+                        'LIKE',
+                        '%' . $search . '%'
+                    );
+                });
+
+                // Nome gruppo
+                $q->orWhereHas('productGroup', function ($subQuery) use ($searchTerms) {
+                    foreach ($searchTerms as $term) {
+                        $subQuery->where(
+                            'name',
+                            'LIKE',
+                            '%' . $term . '%'
+                        );
+                    }
+                });
+            });
+        }
 
         /*
         |--------------------------------------------------------------------------
@@ -163,7 +185,6 @@ class ProductController extends Controller
                 );
 
                 $category = $categoryModel->name;
-                $searchFilters['category_id'] = $categoryModel->id;
             }
         }
 
@@ -184,7 +205,6 @@ class ProductController extends Controller
 
             if ($brand) {
                 $search = $brand->name;
-                $searchFilters['brand_id'] = $brand->id;
             }
         }
 
@@ -210,7 +230,6 @@ class ProductController extends Controller
                 });
 
                 $tag = $tagModel->name;
-                $searchFilters['tag_ids'] = $tagModel->id;
             }
         }
 
@@ -255,22 +274,34 @@ class ProductController extends Controller
         |
         */
 
-        if ($searchTerm !== '') {
-            $products = app(PublicProductSearch::class)->paginate($query, $searchTerm, 12, $searchFilters);
-        } else {
-            // Le pagine senza testo (brand, offerte, novità) conservano
-            // il comportamento e l'ordinamento precedenti.
-            $representativeIds = (clone $query)->reorder()
-                ->selectRaw('MIN(products.id) AS id')
-                ->groupByRaw('products.product_group_id, CASE WHEN products.product_group_id IS NULL THEN products.id ELSE NULL END');
+        $matchingQuery = clone $query;
 
-            $products = Product::query()
-                ->whereIn('products.id', $representativeIds->toBase())
-                ->with('productGroup.products')
-                ->orderBy('products.id')
-                ->paginate(12)
-                ->withQueryString();
-        }
+        $representativeIds = $matchingQuery
+            ->reorder()
+            ->selectRaw('MIN(products.id) AS id')
+            ->groupByRaw('
+                products.product_group_id,
+                CASE
+                    WHEN products.product_group_id IS NULL
+                        THEN products.id
+                    ELSE NULL
+                END
+            ');
+
+        /*
+        |--------------------------------------------------------------------------
+        | PAGINAZIONE
+        |--------------------------------------------------------------------------
+        */
+
+        $products = Product::query()
+            ->whereIn('products.id', $representativeIds->toBase())
+            ->with([
+                'productGroup.products'
+            ])
+            ->orderBy('products.id')
+            ->paginate(12)
+            ->withQueryString();
 
         /*
         |--------------------------------------------------------------------------
@@ -334,7 +365,7 @@ class ProductController extends Controller
 
         $today = Carbon::today();
 
-        $promotion = Promotion::whereRaw('LOWER(name) = ?', [strtolower($code)])
+        $promotion = Promotion::where('name', strtolower($code))
             ->where('active', 1)
             ->where(function ($query) use ($today) {
                 $query->whereNull('start_date')
@@ -360,26 +391,15 @@ class ProductController extends Controller
             return;
         }
 
-        if ($promotion->doctor_id && !$user->cartItems()->with('product')->get()->contains(fn ($item) => $promotion->appliesToProduct($item->product))) {
-            return response()->json(['success' => false, 'message' => 'Nessun prodotto associato al medico nel carrello.'], 422);
-        }
-        $previous = $user->cartItems()->with('discounts')->get()->pluck('discounts')->flatten()->first();
-        if ($previous && $user->prescriber_id && strcasecmp($previous->name, $user->prescriber_id) === 0) {
-            $user->prescriber_id = null;
-            $user->save();
-            if ($request->hasSession()) $request->session()->forget('prescriber_id');
-        }
-
         foreach ($user->cartItems as $cartItem) {
             $cartItem->discounts()->sync([$promotion->id]);
         }
 
-        $doctor = $promotion->doctor_id ? $promotion->doctor : Doctor::whereRaw('LOWER(token) = ?', [strtolower($code)])->first();
+        $doctor = Doctor::where('token', $code)->first();
 
         if ($doctor) {
             $user->prescriber_id = $doctor->token;
             $user->save();
-            if ($request->hasSession()) $request->session()->put('prescriber_id', $doctor->token);
         }
     }
 
@@ -401,7 +421,6 @@ class ProductController extends Controller
                 ) {
                     $user->prescriber_id = null;
                     $user->save();
-                    if ($request->hasSession()) $request->session()->forget('prescriber_id');
                 }
             }
 

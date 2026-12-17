@@ -21,6 +21,8 @@
                             <h4 class="footer-widget-title">Quick Links</h4>
                             <ul class="footer-list">
                                 <li><a href="/privacy-policy">Privacy policy</a></li>
+                                <li><a href="/privacy-policy#cookie-policy">Cookie Policy</a></li>
+                                <li><a href="/privacy-policy#cookie-policy" data-f19-cookie-open>Preferenze cookie</a></li>
                                 <li><a href="/terms-of-service">Condizioni d'uso</a></li>
                                 <li><a href="/terms-of-sell">Condizioni di vendita</a></li>
                                 <li><a href="/modalita-costi-spedizione">Modalità e costi di spedizione</a></li>

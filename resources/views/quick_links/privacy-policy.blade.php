@@ -21,6 +21,7 @@
                         <p>Potranno altresì essere comunicati a società controllate e/o collegate, anche indirettamente, a Farmacia19. Un elenco dettagliato dei soggetti ai quali i dati possono essere comunicati è disponibile presso gli uffici di Farmacia19. I Dati potranno essere trasferiti all'estero.</p>
                         <p>Farmacia19 la informa altresì che, in relazione al predetto Trattamento, lei potrà esercitare i diritti previsti dalla legge, tra cui, in particolare, il diritto di conoscere i Suoi dati personali registrati, ottenerne l'aggiornamento, la rettifica o l'integrazione, opporsi a trattamenti di dati illegittimi o effettuati per fini di informazione commerciale, invio di materiale pubblicitario, vendite dirette, comunicazione commerciale interattiva.</p>
                         <p>Parte di queste modifiche potranno essere effettuate attraverso questa stessa scheda di registrazione on line. Per modifiche non consentite on line potrà rivolgersi a Farmacia19.</p>
+                        @include('partials.f19-cookie-policy')
                     </div>
                 </div>
             </div>
