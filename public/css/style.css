@@ -279,16 +279,15 @@ label {
 ======================*/
 
 .preloader {
-  position: fixed;
-  width: 100%;
-  height: 100%;
-  background: var(--color-white);
-  top: 0;
-  left: 0;
-  z-index: 1060;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+    position: fixed !important;
+    inset: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    z-index: 2147483647 !important;
+    align-items: center;
+    justify-content: center;
+    pointer-events: auto;
+    isolation: isolate;
 }
 
 .loader-ripple {
