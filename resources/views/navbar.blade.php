@@ -6,8 +6,19 @@
             ? $navbarUser->cartItems()->with(['product', 'discounts.doctor'])->get()
             : collect();
         $navbarCartItems = $navbarCartItems->filter(fn ($item) => $item->product !== null)->values();
-        $navbarCartQuantity = $navbarCartItems->sum('quantity');
+        $navbarCartQuantity = (int) $navbarCartItems->sum('quantity');
         $navbarCartTotal = $navbarCartItems->sum->subtotal;
+        $navbarFixedDiscount = 0;
+        $navbarCoupon = $navbarCartItems->pluck('discounts')->flatten()->first();
+        if ($navbarUser && $navbarCoupon && $navbarCoupon->fixDiscount) {
+            $navbarNetTotal = max(0, (float) $navbarUser->cart_total - (float) $navbarUser->cart_shipping_cost);
+            $navbarFixedDiscount = max(0, $navbarCartTotal - $navbarNetTotal);
+            $navbarCartTotal = $navbarNetTotal;
+        }
+        $navbarCartTotal = max(0, (float) $navbarCartTotal);
+        $navbarShippingThreshold = 49.90; // Soglia attuale del modello User.
+        $navbarMissingShipping = $navbarCartTotal >= $navbarShippingThreshold ? 0 : ceil(($navbarShippingThreshold - $navbarCartTotal) * 100 - 0.00000001) / 100;
+        $navbarShippingProgress = min(100, max(0, $navbarCartTotal / $navbarShippingThreshold * 100));
     @endphp
 
     <!-- header middle -->
@@ -41,113 +52,25 @@
                     <div class="header-middle-right">
                         <ul class="header-middle-list">
                             <li class="dropdown-cart">
-                                @php
-                                    if(Auth::user()){
-                                        $view = '#';
-                                    } else {
-                                        $view = '/login';
-                                    }
-                                @endphp
-                                <a href="{{$view}}" class="list-item">
-                                    <div class="list-item-icon">
-                                        <i class="mt-15 far fa-user-circle"></i>
-                                    </div>
+                                <a href="{{ $navbarUser ? '/settings/user-profile' : '/login' }}" class="list-item" @if($navbarUser) data-f19-panel="account" aria-controls="f19-panel-account" aria-expanded="false" @endif>
+                                    <div class="list-item-icon"><i class="mt-15 far fa-user-circle" aria-hidden="true"></i></div>
                                     <div class="list-item-info">
-                                        @if(Auth::user())
-                                            <h6>Ciao</h6>
-                                            <h5>{{Auth::user()->name}}</h5>
-                                        @else
-                                            <h6>Accedi</h6>
-                                            <h5>Account</h5>
-                                        @endif
-                                    </div>
-                                </a>
-                                @if(Auth::user())
-                                    <div class="dropdown-cart-menu">
-                                        <span>Ciao {{Auth::user()->name}}</span>
-                                        <div class="dropdown-cart-bottom">
-                                            <div class="dropdown-cart-total">
-                                                <span class="pointer" onclick="window.location.href = '/order-list';">I Miei Ordini</span><br>
-                                            </div>
-                                            <div class="dropdown-cart-total">
-                                                <span class="pointer" onclick="window.location.href = '/settings/user-profile';">Impostazioni Account</span>
-                                            </div>
-                                            <a href="/logout" class="theme-btn">Esci</a>
-                                        </div>
-                                    </div>
-                                @endif
-                            </li>
-                            <li id="cart-wrapper" class="dropdown-cart">
-                                <a href="#" class="shop-cart list-item">
-                                    @if($navbarCartItems->isNotEmpty())
-                                        <div class="list-item-icon">
-                                            <i class="mt-15 far fa-shopping-bag"></i><span>{{$navbarCartQuantity}}</span>
-                                        </div>
-                                    @else
-                                        <div class="list-item-icon">
-                                            <i class="mt-15 far fa-shopping-bag"></i>
-                                        </div>
-                                    @endif
-                                    <div class="list-item-info">
-                                        @if($navbarCartItems->isNotEmpty())
-                                            <h6>€{{number_format((float)$navbarCartTotal, 2, '.', '')}}</h6>                                            
-                                        @else
-                                            <h6>€0,00</h6>
-                                        @endif
-                                        <h5>Carrello</h5>
-                                    </div>
-                                </a>
-                                <div class="dropdown-cart-menu">
-                                    <div class="dropdown-cart-header">
                                         @if($navbarUser)
-                                            <span>{{$navbarCartItems->count()}} Prodotto/i</span>
-                                        @endif
-                                        <!-- <a href="#">View Cart</a> -->
-                                    </div>
-                                    <ul class="dropdown-cart-list">
-                                        @if($navbarCartItems->isNotEmpty())
-                                            @foreach($navbarCartItems as $item)
-                                                <li>
-                                                    <div class="dropdown-cart-item">
-                                                        <div class="cart-img">
-                                                            <a href="#"><img src="{{ asset('/storage-admin/' . $item->product->image ) }}" alt="#" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='{{ addslashes(asset('/storage-admin/products/file-non-disponibile.jpg')) }}';"></a>
-                                                        </div>
-                                                        
-                                                        <div class="cart-info">
-                                                            <h4><a href="/shop-single/{{ !empty($item->product->minsan) ? $item->product->minsan : $item->product->ean }}">{{$item->product->name}}</a></h4>
-                                                            <p class="cart-qty">{{$item->quantity}}x - 
-                                                                <span class="cart-amount">
-                                                                    @if($item->product->discountPrice)
-                                                                        €{{number_format((float)$item->product->discountPrice, 2, '.', '')}}
-                                                                    @else
-                                                                        €{{number_format((float)$item->product->price, 2, '.', '')}}
-                                                                    @endif
-                                                                </span>
-                                                            </p>
-                                                        </div>
-                                                        <a href="#" class="cart-remove" title="Rimuovi questo prodotto" data-id="{{$item->id}}"><i
-                                                                class="far fa-times-circle"></i></a>
-                                                    </div>
-                                                </li>   
-                                            @endforeach
+                                            <h6>Ciao</h6><h5>{{ $navbarUser->name }}</h5>
                                         @else
-                                            <li>
-                                                <div class="dropdown-cart-item">
-                                                    <span>Nessun Prodotto nel Carrello</span>
-                                                </div>
-                                            </li>
-                                        @endif                                  
-                                    </ul>
-                                    @if($navbarCartItems->isNotEmpty())
-                                        <div class="dropdown-cart-bottom">
-                                            <div class="dropdown-cart-total">
-                                                <span>Totale</span>
-                                                <span class="total-amount">€{{number_format((float)$navbarCartTotal, 2, '.', '')}}</span>
-                                            </div>
-                                            <a href="/shop-cart" class="theme-btn">Checkout</a>
-                                        </div>
-                                    @endif
-                                </div>
+                                            <h6>Accedi</h6><h5>Account</h5>
+                                        @endif
+                                    </div>
+                                </a>
+                            </li>
+                            <li class="dropdown-cart">
+                                <a href="{{ route('cart.shop_cart') }}" class="shop-cart list-item" data-f19-panel="cart" aria-controls="f19-panel-cart" aria-expanded="false" aria-label="Carrello">
+                                    <div class="list-item-icon">
+                                        <i class="mt-15 far fa-shopping-bag" aria-hidden="true"></i>
+                                        <span data-f19-cart-badge @if(!$navbarCartQuantity) hidden @endif>{{ $navbarCartQuantity }}</span>
+                                    </div>
+                                    <div class="list-item-info"><h6 data-f19-cart-price>€{{ number_format($navbarCartTotal, 2, ',', '.') }}</h6><h5>Carrello</h5></div>
+                                </a>
                             </li>
                         </ul>
                     </div>
@@ -165,51 +88,23 @@
                     <img src="{{ asset('/img/logo/logo.png') }}" class="logo-scrolled" alt="logo">
                 </a>
                 <div class="category-all">
-                    <button class="category-btn" type="button">
-                        <i class="fas fa-list-ul"></i><span>Tutte le Categorie</span>
+                    <button class="f19-category-btn" type="button" data-f19-panel="categories" aria-controls="f19-panel-categories" aria-expanded="false" aria-label="Tutte le categorie">
+                        <i class="fas fa-list-ul" aria-hidden="true"></i><span>Tutte le Categorie</span>
                     </button>
-                    <ul class="main-category">
-                        @foreach($navbarCategories as $category)
-                            <li><a href="/shop-grid/{{$category->token}}"><img src="{{asset('/storage-admin/' . $category->image) }}" alt="" loading="lazy" decoding="async"><span>{{$category->name}}</span></a></li>
-                        @endforeach
-                    </ul>
                 </div>
                 <div class="mobile-menu-right">
                     <div class="mobile-menu-btn">
                         <a href="#" class="nav-right-link search-box-outer"><i class="far fa-search"></i></a>
                     </div>
                     <div class="mobile-menu-btn dropdown-cart">
-                        @php
-                            if(Auth::user()){
-                                $view = '#';
-                            } else {
-                                $view = '/login';
-                            }
-                        @endphp
-                        <a href="{{$view}}" class="nav-right-link list-item">
-                            <i class="far fa-user-circle"></i>
+                        <a href="{{ $navbarUser ? '/settings/user-profile' : '/login' }}" class="nav-right-link list-item" aria-label="{{ $navbarUser ? 'Il mio account' : 'Accedi' }}" @if($navbarUser) data-f19-panel="account" aria-controls="f19-panel-account" aria-expanded="false" @endif>
+                            <i class="far fa-user-circle" aria-hidden="true"></i>
                         </a>
-                        @if(Auth::user())
-                            <div class="dropdown-cart-menu">
-                                <span>Ciao {{Auth::user()->name}}</span>
-                                <div class="dropdown-cart-bottom">
-                                    <div class="dropdown-cart-total">
-                                        <span class="pointer" onclick="window.location.href = '/order-list';">I Miei Ordini</span><br>
-                                    </div>
-                                    <div class="dropdown-cart-total">
-                                        <span class="pointer" onclick="window.location.href = '/settings/user-profile';">Impostazioni Account</span>
-                                    </div>
-                                    <a href="/logout" class="theme-btn">Esci</a>
-                                </div>
-                            </div>
-                        @endif
                     </div>
                     <div class="mobile-menu-btn">
-                        <a href="/shop-cart" class="nav-right-link" id="cart-mobile-counter">
-                            <i class="far fa-shopping-bag"></i>
-                            @if($navbarUser)
-                                <span>{{$navbarCartQuantity}}</span>
-                            @endif
+                        <a href="{{ route('cart.shop_cart') }}" class="nav-right-link" id="cart-mobile-counter" data-f19-panel="cart" aria-controls="f19-panel-cart" aria-expanded="false" aria-label="Carrello">
+                            <i class="far fa-shopping-bag" aria-hidden="true"></i>
+                            <span data-f19-cart-badge @if(!$navbarCartQuantity) hidden @endif>{{ $navbarCartQuantity }}</span>
                         </a>
                     </div>
                     <button class="navbar-toggler" type="button" data-bs-toggle="offcanvas"
@@ -231,6 +126,7 @@
                     </div>
                     <div class="offcanvas-body">
                         <ul class="navbar-nav flex-grow-1">
+                            <li class="nav-item d-lg-none"><button type="button" class="nav-link f19-mobile-category-link" data-f19-panel="categories" aria-controls="f19-panel-categories" aria-expanded="false"><i class="fas fa-list-ul" aria-hidden="true"></i> Tutte le Categorie</button></li>
                             <li class="nav-item"><a class="nav-link {{ request()->routeIs('index') ? 'active' : '' }}" href="/">Home</a></li>
                             <li class="nav-item"><a class="nav-link {{ request()->route('type') === 'offerts' ? 'active' : '' }}" href="/shop-search/offerts">Offerte</a></li>
                             <li class="nav-item"><a class="nav-link {{ request()->route('type') === 'new' ? 'active' : '' }}" href="/shop-search/new">Novità</a></li>
@@ -250,6 +146,9 @@
 
 </header>
 <!-- header area end -->
+@include('partials.f19-header-panels')
+<link rel="stylesheet" href="{{ asset('css/f19-header-panels.css') }}?v={{ filemtime(public_path('css/f19-header-panels.css')) }}">
+<script defer src="{{ asset('js/f19-header-panels.js') }}?v={{ filemtime(public_path('js/f19-header-panels.js')) }}"></script>
 <!-- mobile popup search -->
     <div class="search-popup">
         <button class="close-search"><span class="far fa-times"></span></button>
