@@ -9,14 +9,14 @@
     @else
         <p id="f19-cookie-description">Utilizziamo cookie necessari per la sicurezza, l'accesso e il carrello. Al momento gli strumenti di tracciamento facoltativi non sono attivi.</p>
     @endif
-    <p>Se rifiuti, restano attivi soltanto i cookie necessari.</p>
+    <p>Puoi scegliere di mantenere attivi soltanto i cookie necessari.</p>
     <div class="f19-cookie-policy-links">
         <a class="f19-cookie-policy" data-f19-cookie-policy-link href="{{ url('/privacy-policy') }}">Privacy Policy</a>
         <a class="f19-cookie-policy" data-f19-cookie-policy-link href="{{ url('/privacy-policy') }}#cookie-policy">Cookie Policy</a>
     </div>
     <div class="f19-cookie-actions" id="f19-cookie-actions">
         <button class="f19-cookie-button" type="button" data-f19-cookie-action="accept">Accetta tutti</button>
-        <button class="f19-cookie-button" type="button" data-f19-cookie-action="reject">Rifiuta tutti</button>
+        <button class="f19-cookie-button" type="button" data-f19-cookie-action="reject">Accetta solo necessari</button>
     </div>
     <button class="f19-cookie-link" type="button" data-f19-cookie-action="customize" aria-expanded="false" aria-controls="f19-cookie-options">Personalizza preferenze</button>
     <div id="f19-cookie-options" class="f19-cookie-options" hidden>

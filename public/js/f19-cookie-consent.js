@@ -267,7 +267,7 @@
             console.warn('[Farmacia19 cookie] Salvataggio non riuscito:', code);
             status.textContent = code === 'HTTP-409' || code === 'DISABLED'
                 ? 'Le preferenze sono state aggiornate. Ricarica la pagina e riprova.'
-                : 'Impossibile salvare il consenso (' + code + '). Riprova oppure scegli Rifiuta tutti.';
+                : 'Impossibile salvare il consenso (' + code + '). Riprova oppure scegli Accetta solo necessari.';
             status.hidden = false;
         } finally {
             pending = false;
