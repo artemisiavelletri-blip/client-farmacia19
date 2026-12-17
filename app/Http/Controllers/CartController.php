@@ -81,21 +81,22 @@ class CartController extends Controller
     {
         $user = User::findOrFail(Auth::user()->id);
 
-        if($user->cartItems->isEmpty()){
-            return view('cart.shop-cart');
+        if (!$user->cartItems()->exists()) {
+            return redirect()->route('cart.shop_cart')
+                ->header('Cache-Control', 'private, no-store, max-age=0');
         }
 
         if (!\App\Services\CheckoutDetails::ready($user)) {
-            return view('cart.checkout-details', [
+            return response()->view('cart.checkout-details', [
                 'user' => $user,
                 'billing' => $user->billingAddresses()->first(),
                 'shipping' => $user->shippingAddresses()->orderByDesc('default')->first(),
-            ]);
+            ])->header('Cache-Control', 'private, no-store, max-age=0');
         }
 
-        return view('cart.shop-checkout', [
+        return response()->view('cart.shop-checkout', [
             'user' => $user
-        ]);
+        ])->header('Cache-Control', 'private, no-store, max-age=0');
     }
 
     public function remove($id)
@@ -122,6 +123,7 @@ class CartController extends Controller
         return response()->json([
             'message' => 'Prodotto rimosso dal carrello',
             'cart_count' => $cartItems->sum('quantity'),
+            'cart_empty' => $cartItems->isEmpty(),
             'cart_total' => number_format($total, 2)
         ]);
 

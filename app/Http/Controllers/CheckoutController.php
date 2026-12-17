@@ -30,6 +30,11 @@ class CheckoutController extends Controller
     {
         $user = Auth::user();
 
+        // Controllo prima della validazione indirizzi e dell'avvio del gateway.
+        if (!$user->cartItems()->exists()) {
+            return redirect()->route('cart.shop_cart')->with('error', 'Il carrello è vuoto.');
+        }
+
         if (!\App\Services\CheckoutDetails::ready($user)) {
             return redirect()->route('cart.shop_checkout')->with('error', 'Completa i dati di fatturazione e spedizione.');
         }
@@ -59,7 +64,7 @@ class CheckoutController extends Controller
         $cartItems = $user->cartItems()->with('product')->get();
 
         if ($cartItems->isEmpty()) {
-            return back()->with('error', 'Il carrello è vuoto.');
+            return redirect()->route('cart.shop_cart')->with('error', 'Il carrello è vuoto.');
         }
 
         // Calcola totale

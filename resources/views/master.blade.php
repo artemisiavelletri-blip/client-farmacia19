@@ -186,6 +186,18 @@
         <script src="{{ asset('/js/mainNoQty.js') }}"></script>
     @endif
     <script type="text/javascript">
+       // Solo pagine carrello/checkout: non intervenire sulle callback di pagamento.
+       const f19CartPage = @json(request()->routeIs('cart.shop_cart'));
+       const f19CheckoutPage = @json(request()->routeIs('cart.shop_checkout'));
+       const f19CartUrl = @json(route('cart.shop_cart'));
+
+       // Evita una pagina di pagamento ripristinata dal back/forward cache.
+       if (f19CheckoutPage) {
+           window.addEventListener('pageshow', function (event) {
+               if (event.persisted) window.location.reload();
+           });
+       }
+
        $(document).on('click', '.cart-remove', function (e) {
             e.preventDefault();
 
@@ -203,7 +215,24 @@
                 data: {
                     _token: $('meta[name="csrf-token"]').attr('content')
                 },
-                success: function () {
+                success: function (response) {
+                    const empty = response && (response.cart_empty === true ||
+                        (response.cart_count !== undefined && response.cart_count !== null &&
+                         Number(response.cart_count) === 0));
+
+                    // Il carrello vuoto non può restare nella pagina di checkout.
+                    // Un checkout ancora non vuoto va comunque ricaricato per
+                    // ricalcolare indirizzi, spedizione, coupon e importo Nexi.
+                    if (f19CheckoutPage) {
+                        if (empty) window.location.replace(f19CartUrl);
+                        else window.location.reload();
+                        return;
+                    }
+
+                    if (f19CartPage && empty) {
+                        window.location.reload();
+                        return;
+                    }
 
                     $('#cart-item-' + itemId).remove();
 

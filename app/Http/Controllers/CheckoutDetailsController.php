@@ -27,6 +27,9 @@ class CheckoutDetailsController extends Controller
     public function store(Request $request)
     {
         $user = $request->user();
+        if (!$user->cartItems()->exists()) {
+            return redirect()->route('cart.shop_cart')->with('error', 'Il carrello è vuoto.');
+        }
         abort_unless($user->user_type == 0, 403);
         $rules = [
             'name' => 'required|string|max:255', 'surname' => 'required|string|max:255',
