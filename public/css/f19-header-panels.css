@@ -110,3 +110,14 @@ body.f19-panel-lock {overflow:hidden!important;overscroll-behavior:none;}
 }
 @media (max-width:380px){.f19-header-panel{padding-left:12px;padding-right:12px;}.f19-mini-cart-item {grid-template-columns:48px minmax(0,1fr) 32px;gap:7px;}.f19-mini-cart-image {width:48px;height:56px;}.f19-mini-cart-info>a{font-size:12px;}.f19-panel-count{font-size:11px;}}
 @media (max-height:490px) {.f19-header-panel {overflow-y:auto;} .f19-cart-panel .f19-panel-cart-list {min-height:90px;}}
+
+/* Desktop: pannelli al passaggio, senza pulsante di chiusura. */
+@media (min-width:992px) {
+    .f19-header-panel .f19-panel-close {display:none!important;}
+}
+/* Il campo ricerca categorie mantiene il bordo neutro, anche durante la digitazione. */
+.f19-header-panel .f19-category-search input:focus,
+.f19-header-panel .f19-category-search input:focus-visible {
+    outline:none!important;border:0!important;box-shadow:none!important;
+}
+.f19-header-panel .f19-category-search:focus-within {border-color:#dce5e9;box-shadow:none!important;}

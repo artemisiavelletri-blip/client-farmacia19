@@ -50,19 +50,20 @@
         active=null;trigger=null;pinned=false;
         if(restoreFocus&&visible(previous)) previous.focus({preventScroll:true});
     }
-    function open(key, anchor, click) {
+    function open(key, anchor, click, keyboard=false) {
         const panel=panelFor(key);
         if(!panel)return;
         cancelTimer();
-        if(active!==key)close(false);
-        active=key;trigger=anchor;pinned=Boolean(click);
+        const changed=active!==key;
+        if(changed)close(false);
+        active=key;trigger=anchor;pinned=Boolean(click && (mq.matches || !hoverMq.matches || keyboard));
         triggers().forEach(t=>t.setAttribute('aria-expanded',String(t===anchor)));
-        if(key==='categories'){
+        if(key==='categories' && changed){
             const input=document.getElementById('f19-category-filter');
             if(input){input.value='';filterCategories('');}
         }
         layout();
-        if(active && click) panel.focus({preventScroll:true});
+        if(active && pinned) panel.focus({preventScroll:true});
     }
     function scheduleClose() {
         if(!active||pinned||mq.matches)return;
@@ -91,8 +92,15 @@
                 window.bootstrap.Offcanvas.getOrCreateInstance(offcanvas).hide();
                 return;
             }
+            // Mouse desktop: al passaggio si apre, lasciando il menu si chiude.
+            // Click/tastiera rimangono disponibili per touch e accessibilità.
+            const keyboard=e.detail===0;
+            if(!mq.matches && hoverMq.matches && !keyboard){
+                if(active!==key)open(key,anchor,false);
+                return;
+            }
             if(active===key&&pinned)close(true);
-            else open(key,anchor,true);
+            else open(key,anchor,true,keyboard);
             return;
         }
         if(e.target.closest('[data-f19-close]')||e.target===backdrop){close(true);return;}
@@ -101,7 +109,7 @@
     document.addEventListener('pointerover',e=>{
         if(mq.matches||!hoverMq.matches||e.pointerType!=='mouse')return;
         const anchor=e.target.closest('[data-f19-panel]');
-        if(anchor && anchor.dataset.f19Panel!=='categories' && panelFor(anchor.dataset.f19Panel)){
+        if(anchor && panelFor(anchor.dataset.f19Panel)){
             if(!anchor.contains(e.relatedTarget)){
                 cancelTimer();if(active!==anchor.dataset.f19Panel)open(anchor.dataset.f19Panel,anchor,false);
             }
