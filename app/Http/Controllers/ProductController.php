@@ -24,8 +24,10 @@ class ProductController extends Controller
         $category = Category::where('token', $token)->firstOrFail();
         $subcategory = $category->subCategories()->orderBy('name')->get();
         $search = null;
+        $isFootwear = mb_strtolower($category->name) === 'calzature';
 
-        $query = Product::where('category_id', $category->id);
+        $categoryQuery = Product::where('category_id', $category->id);
+        $query = clone $categoryQuery;
 
         if (request('sub_category')) {
             $query->where('subcategory_id', request('sub_category'));
@@ -45,19 +47,61 @@ class ProductController extends Controller
             $query->whereIn('brand_id', request('brands'));
         }
 
-        if (mb_strtolower($category->name) === 'calzature') {
+        if ($isFootwear) {
             $query = $this->groupFootwearProducts($query);
         }
 
         $products = $query->with('productGroup')
-            ->paginate(12)->onEachSide(0)->withQueryString();
+            ->paginate(12)->onEachSide(0)
+            ->appends($request->except(['_partial', 'page']));
 
-        return view('products.shop-grid', [
+        $viewData = [
             'category' => $category,
             'subcategory' => $subcategory,
             'products' => $products,
-            'search' => $search
-        ]);
+            'search' => $search,
+        ];
+
+        // La sidebar mostra i conteggi della categoria intera, indipendenti
+        // dai filtri AJAX. Per le calzature conta una scheda per gruppo.
+        // COUNT(DISTINCT ...) ignora i NULL; COUNT(CASE ...) conta i singoli.
+        $countExpression = $isFootwear
+            ? 'COUNT(DISTINCT products.product_group_id) + COUNT(CASE WHEN products.product_group_id IS NULL THEN 1 END)'
+            : 'COUNT(*)';
+
+        $viewData['categoryProductCount'] = (int) (clone $categoryQuery)
+            ->reorder()
+            ->selectRaw($countExpression . ' AS product_count')
+            ->toBase()
+            ->first()->product_count;
+
+        $viewData['subcategoryCounts'] = (clone $categoryQuery)
+            ->reorder()
+            ->whereNotNull('products.subcategory_id')
+            ->select('products.subcategory_id')
+            ->selectRaw($countExpression . ' AS product_count')
+            ->groupBy('products.subcategory_id')
+            ->pluck('product_count', 'subcategory_id');
+
+        $viewData['brandCounts'] = (clone $categoryQuery)
+            ->reorder()
+            ->whereNotNull('products.brand_id')
+            ->select('products.brand_id')
+            ->selectRaw($countExpression . ' AS product_count')
+            ->groupBy('products.brand_id')
+            ->pluck('product_count', 'brand_id');
+
+        $viewData['categoryBrands'] = Brand::whereIn('id', $viewData['brandCounts']->keys())
+            ->orderBy('name')
+            ->get();
+
+        // La Blade richiede espressamente il frammento HTML e questo header.
+        if ($request->query('_partial') === '1') {
+            return response()->view('products.partials', $viewData)
+                ->header('X-Farmacia19-Partial', 'products');
+        }
+
+        return view('products.shop-grid', $viewData);
     }
 
     public function shop_single(Request $request, $id)
