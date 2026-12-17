@@ -5,6 +5,8 @@ namespace App\Services;
 use App\Models\Product;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 
 class PublicProductSearch
@@ -13,8 +15,24 @@ class PublicProductSearch
     // approssimativi sono limitati per non eseguire Levenshtein su tutto il catalogo.
     private const FUZZY_LIMIT = 700;
 
-    public function paginate(Builder $base, string $search, int $perPage = 12)
+    public function paginate(Builder $base, string $search, int $perPage = 12, array $filters = [])
     {
+        if (config('f19-search.enabled', false)) {
+            $breaker = 'f19-meili-fallback-'.sha1((string) config('f19-search.index'));
+            try {
+                if (!Cache::store('file')->has($breaker)) {
+                    return app(MeiliPublicProductSearch::class)->paginate($base, $search, $perPage, $this, $filters);
+                }
+            } catch (\Throwable $e) {
+                // Il sito resta utilizzabile; niente chiavi, payload o URL nei log.
+                try {
+                    if (Cache::store('file')->add($breaker, true, 30)) {
+                        Log::warning('Farmacia19: Meilisearch non disponibile, fallback SQL', ['type' => get_class($e)]);
+                    }
+                } catch (\Throwable $ignore) {}
+            }
+        }
+
         $terms = $this->terms($search);
         $fuzzy = $this->fuzzyMatches($base, $search, $terms);
 

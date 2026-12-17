@@ -136,6 +136,7 @@ class ProductController extends Controller
         // Mantiene il testo originariamente digitato anche quando il filtro
         // brand imposta il titolo della pagina al nome del brand.
         $searchTerm = $search;
+        $searchFilters = [];
 
         $query = Product::query();
 
@@ -162,6 +163,7 @@ class ProductController extends Controller
                 );
 
                 $category = $categoryModel->name;
+                $searchFilters['category_id'] = $categoryModel->id;
             }
         }
 
@@ -182,6 +184,7 @@ class ProductController extends Controller
 
             if ($brand) {
                 $search = $brand->name;
+                $searchFilters['brand_id'] = $brand->id;
             }
         }
 
@@ -207,6 +210,7 @@ class ProductController extends Controller
                 });
 
                 $tag = $tagModel->name;
+                $searchFilters['tag_ids'] = $tagModel->id;
             }
         }
 
@@ -252,7 +256,7 @@ class ProductController extends Controller
         */
 
         if ($searchTerm !== '') {
-            $products = app(PublicProductSearch::class)->paginate($query, $searchTerm, 12);
+            $products = app(PublicProductSearch::class)->paginate($query, $searchTerm, 12, $searchFilters);
         } else {
             // Le pagine senza testo (brand, offerte, novità) conservano
             // il comportamento e l'ordinamento precedenti.
