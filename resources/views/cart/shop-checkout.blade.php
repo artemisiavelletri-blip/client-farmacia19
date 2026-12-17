@@ -1537,7 +1537,7 @@
                                                                style="text-align: left!important;">
 
                                                                 <div class="checkout-payment-img" style="display: inline;">
-                                                                    <i class="fas fa-building-columns f19-pay-generic-icon" aria-hidden="true"></i>
+                                                                    <img class="f19-pay-logo-bank" src="{{ asset('/img/payment/bonifico.png') }}" alt="">
                                                                 </div>
 
                                                                 <span>Paga con Bonifico</span>
@@ -1554,7 +1554,7 @@
                                                                style="text-align: left!important;">
 
                                                                 <div class="checkout-payment-img cod" style="display: inline;">
-                                                                    <span class="f19-pay-generic-icon" aria-hidden="true"><i class="fas fa-truck"></i><i class="fas fa-coins"></i></span>
+                                                                    <img class="f19-pay-logo-cash" src="{{ asset('/img/payment/cash.png') }}" alt="">
                                                                 </div>
 
                                                                 <span>Paga alla Consegna</span>
@@ -1703,7 +1703,13 @@
                                                         <div class="tab-pane fade" id="pills-3" role="tabpanel"
                                                             aria-labelledby="pills-tab-3" tabindex="0">
                                                             <div class="shop-checkout-form">
-                                                                <p><b>NB:</b> questo metodo di pagamento richiede 24h in più per la spedizione.</p>
+                                                                <div class="f19-bank-notice">
+                                                                    <span class="f19-bank-notice-icon" aria-hidden="true"><i class="far fa-clock"></i></span>
+                                                                    <div class="f19-bank-notice-content">
+                                                                        <strong>Tempi di spedizione</strong>
+                                                                        <p>Il pagamento con bonifico richiede 24 ore in più per la spedizione.</p>
+                                                                    </div>
+                                                                </div>
                                                             </div>
                                                         </div>
                                                         <div class="tab-pane fade" id="pills-4" role="tabpanel"
