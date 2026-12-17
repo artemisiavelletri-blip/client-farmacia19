@@ -33,7 +33,36 @@
                     </div>
                 </div>
                 <div class="d-none d-lg-block col-lg-6 col-xl-5">
-                    <div class="header-middle-search">
+                    <style>
+/* Mantiene la stessa larghezza prima e dopo l'avvio di Nice Select. */
+.header-middle-search .search-content > :is(select[name="category"], .nice-select) {
+    flex:0 0 min(174px,48%);
+    width:min(174px,48%);
+    min-width:0;
+    height:42px;
+    box-sizing:border-box;
+}
+.header-middle-search .search-content > select[name="category"] {
+    -webkit-appearance:none;
+    appearance:none;
+    padding:0 30px 0 15px;
+    font:inherit;
+    font-size:16px;
+    line-height:42px;
+    color:var(--body-text-color,#687581);
+    border:0;
+    border-right:1px solid var(--border-info-color,#e4e8ec);
+    border-radius:50px 0 0 50px;
+    background:white url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1L6 6L11 1' fill='none' stroke='%23999' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 12px center;
+    cursor:pointer;
+    text-overflow:ellipsis;
+}
+.header-middle-search .search-content > .nice-select .current {
+    display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.header-middle-search .search-content > .form-control {min-width:0;flex:1 1 0%}
+</style>
+                        <div class="header-middle-search">
                         <form action="/shop-search">
                             <div class="search-content">
                                 <select class="select" name="category">
