@@ -13,9 +13,7 @@
     <a class="f19-cookie-policy" href="{{ url('/privacy-policy#cookie-policy') }}">Leggi la Cookie Policy</a>
     <div class="f19-cookie-actions" id="f19-cookie-actions">
         <button class="f19-cookie-button" type="button" data-f19-cookie-action="reject">Rifiuta tutti</button>
-        @if(config('f19-cookies.analytics_enabled', false))
-            <button class="f19-cookie-button" type="button" data-f19-cookie-action="accept">Accetta tutti</button>
-        @endif
+        <button class="f19-cookie-button" type="button" data-f19-cookie-action="accept">Accetta tutti</button>
     </div>
     <button class="f19-cookie-link" type="button" data-f19-cookie-action="customize" aria-expanded="false" aria-controls="f19-cookie-options">Personalizza preferenze</button>
     <div id="f19-cookie-options" class="f19-cookie-options" hidden>
