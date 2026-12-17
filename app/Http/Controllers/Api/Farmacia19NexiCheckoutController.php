@@ -54,10 +54,9 @@ class Farmacia19NexiCheckoutController extends CheckoutController
     {
         $chosen = Address::where('user_id', $user->id)
             ->where('type', 'shipping')->find($addressId);
-        $actual = $user->shippingAddresses()->first();
-        if (!$chosen || !$actual || (int) $chosen->id !== (int) $actual->id) {
+        if (!\App\Services\CheckoutDetails::addressReady($chosen, true)) {
             throw ValidationException::withMessages([
-                'shipping_address' => ['Indirizzo non compatibile con il checkout attuale.'],
+                'shipping_address' => ['Indirizzo di spedizione non valido.'],
             ]);
         }
     }
@@ -130,6 +129,13 @@ class Farmacia19NexiCheckoutController extends CheckoutController
             if (!$user->cartItems()->exists()) {
                 return response()->json(['message' => 'Carrello vuoto.'], 422);
             }
+            if (!\App\Services\CheckoutDetails::ready($user)
+                || !\App\Services\CheckoutDetails::addressReady($user->shippingAddresses()->find($data['shipping_address']), true)) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'checkout_details' => ['Completa i dati di fatturazione e spedizione prima di procedere.'],
+                ]);
+            }
+
             $this->validateShipping($user, (int) $data['shipping_address']);
             $amount = (int) round((float) $user->cart_total * 100);
             if ($amount <= 0) return response()->json(['message' => 'Totale non valido.'], 422);
@@ -503,6 +509,8 @@ class Farmacia19NexiCheckoutController extends CheckoutController
                         $card->restore();
                     }
                 }
+                // Limita la relazione al solo indirizzo verificato del tentativo.
+                $user->webOrderShippingId = (int) $attempt->shipping_address_id;
                 $number = $this->createOrder($user, $attempt->amount_cents / 100,
                     'stripe', $attempt->cod_trans, $attempt->order_number,
                     $attempt->num_contratto);

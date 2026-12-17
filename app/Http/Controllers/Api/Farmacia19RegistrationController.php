@@ -26,7 +26,13 @@ class Farmacia19RegistrationController extends Controller
         ];
 
         $type = (string) $request->input('user_type');
-        if ($type === '0') {
+        $simple = $type === '0' && $request->input('registration_mode') === 'simple';
+        if ($simple) {
+            $rules += [
+                'private_name' => ['required', 'string', 'max:255'],
+                'private_surname' => ['required', 'string', 'max:255'],
+            ];
+        } elseif ($type === '0') {
             $rules += [
                 'private_name' => ['required', 'string', 'max:255'],
                 'private_surname' => ['required', 'string', 'max:255'],
@@ -55,6 +61,7 @@ class Farmacia19RegistrationController extends Controller
                 'company_cf' => ['required', 'string'],
                 'company_pi' => ['required', 'string', 'max:11'],
                 'company_sdi' => ['nullable', 'string', 'max:255'],
+                'company_pec' => ['nullable', 'email', 'max:255'],
                 'company_address' => ['required', 'string', 'max:255'],
                 'company_city_id' => ['required', 'integer', 'exists:cities,id'],
                 'company_cap' => ['required', 'digits:5'],
@@ -75,7 +82,7 @@ class Farmacia19RegistrationController extends Controller
 
         $validated = Validator::make($request->all(), $rules)->validate();
 
-        $user = DB::transaction(function () use ($request, $validated, $type) {
+        $user = DB::transaction(function () use ($request, $validated, $type, $simple) {
             $prefix = $type === '0' ? 'private' : 'company';
             $user = new User();
             $user->user_type = (int) $type;
@@ -85,14 +92,18 @@ class Farmacia19RegistrationController extends Controller
             $user->name = $validated[$prefix.'_name'];
             $user->surname = $validated[$prefix.'_surname'];
             if ($type === '0') {
-                $user->cf = $validated['private_cf'];
+                $user->cf = $validated['private_cf'] ?? null;
             } else {
                 $user->company_society = $validated['company_society'];
                 $user->company_cf = $validated['company_cf'];
                 $user->company_pi = $validated['company_pi'];
                 $user->company_sdi = $validated['company_sdi'] ?? null;
+                $user->company_pec = $validated['company_pec'] ?? null;
             }
             $user->save();
+
+            // La nuova registrazione privata non crea indirizzi fittizi.
+            if ($simple) return $user;
 
             $billing = new Address();
             $billing->user_id = $user->id;

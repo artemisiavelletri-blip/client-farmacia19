@@ -49,18 +49,15 @@ class Farmacia19CheckoutApiController extends CheckoutController
                 'shipping_address' => ['Indirizzo di spedizione non valido.'],
             ]);
 
-            // IMPORTANTE: createOrder() usa shippingAddresses()->first().
-            // Finché quel metodo deve restare invariato, impediamo che un
-            // ordine sia registrato con un indirizzo diverso dal prescelto.
-            $actual = $user->shippingAddresses()->first();
-            if (!$actual || (int) $actual->id !== (int) $chosen->id) {
-                throw ValidationException::withMessages([
-                    'shipping_address' => [
-                        'Per questo indirizzo è necessario completare l’ordine dal sito. '
-                        . 'L’API non può ancora garantirne il corretto salvataggio.'
-                    ],
+            if (!\App\Services\CheckoutDetails::ready($user)
+                || !\App\Services\CheckoutDetails::addressReady($user->shippingAddresses()->find($input['shipping_address']), true)) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'checkout_details' => ['Completa i dati di fatturazione e spedizione prima di procedere.'],
                 ]);
             }
+
+            // Usa l'indirizzo verificato, come nel checkout web; non modifica il default.
+            $user->webOrderShippingId = (int) $chosen->id;
 
             // Nessun totale arriva dal client.
             $total = (float) $user->cart_total;

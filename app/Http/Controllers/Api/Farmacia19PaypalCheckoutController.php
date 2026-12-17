@@ -118,25 +118,10 @@ class Farmacia19PaypalCheckoutController extends CheckoutController
     private function validateShipping($user, int $addressId): void
     {
         $chosen = Address::where('user_id', $user->id)
-            ->where('type', 'shipping')
-            ->find($addressId);
-
-        if (!$chosen) {
+            ->where('type', 'shipping')->find($addressId);
+        if (!\App\Services\CheckoutDetails::addressReady($chosen, true)) {
             throw ValidationException::withMessages([
-                'shipping_address' => [
-                    'Indirizzo di spedizione non valido.'
-                ],
-            ]);
-        }
-
-        // createOrder() usa shippingAddresses()->first().
-        $actual = $user->shippingAddresses()->first();
-
-        if (!$actual || (int) $actual->id !== (int) $chosen->id) {
-            throw ValidationException::withMessages([
-                'shipping_address' => [
-                    'Per questo indirizzo completa l’ordine dal sito.'
-                ],
+                'shipping_address' => ['Indirizzo di spedizione non valido.'],
             ]);
         }
     }
@@ -412,6 +397,13 @@ class Farmacia19PaypalCheckoutController extends CheckoutController
                 return response()->json([
                     'message' => 'Carrello vuoto.'
                 ], 422);
+            }
+
+            if (!\App\Services\CheckoutDetails::ready($user)
+                || !\App\Services\CheckoutDetails::addressReady($user->shippingAddresses()->find($input['shipping_address']), true)) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'checkout_details' => ['Completa i dati di fatturazione e spedizione prima di procedere.'],
+                ]);
             }
 
             $this->validateShipping(
@@ -878,6 +870,8 @@ class Farmacia19PaypalCheckoutController extends CheckoutController
                  * transaction_id = ID ordine PayPal,
                  * coerente con il checkout web esistente.
                  */
+                // Limita la relazione al solo indirizzo verificato del tentativo.
+                $user->webOrderShippingId = (int) $attempt->shipping_address_id;
                 $orderNumber = $this->createOrder(
                     $user,
                     (float) $attempt->total,

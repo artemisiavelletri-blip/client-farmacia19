@@ -186,6 +186,8 @@ Route::prefix('v1')->group(function () {
         Route::get('/cart/summary', [Farmacia19CartCouponController::class, 'summary']);
         Route::post('/cart/coupon', [Farmacia19CartCouponController::class, 'addCoupon']);
         Route::post('/cart/coupon/remove', [Farmacia19CartCouponController::class, 'removeCoupon']);
+        Route::get('/checkout/details', [\App\Http\Controllers\Api\Farmacia19CheckoutDetailsController::class, 'show']);
+        Route::post('/checkout/details', [\App\Http\Controllers\Api\Farmacia19CheckoutDetailsController::class, 'store']);
         Route::post('/checkout/confirm', [Farmacia19CheckoutApiController::class, 'confirm']);
 
         Route::get('/account/orders', [\App\Http\Controllers\Api\Farmacia19OrdersApiController::class, 'index']);
