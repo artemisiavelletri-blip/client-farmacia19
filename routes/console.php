@@ -30,3 +30,17 @@ Schedule::command('merchant:generate-feed')
 Schedule::command('farmacia19:paypal:reconcile --limit=100')
     ->everyFiveMinutes()
     ->withoutOverlapping();
+// Riconciliazione generale del catalogo, come sicurezza.
+Schedule::command('farmacia19:search-sync')
+    ->everyThirtyMinutes()
+    ->withoutOverlapping(180)
+    ->runInBackground()
+    ->when(fn () => (bool) config('f19-search.enabled', false));
+
+// Sincronizzazione incrementale dei prodotti modificati nel database.
+Schedule::command('farmacia19:search-sync --changes')
+    ->everyFiveSeconds()
+    ->withoutOverlapping(180)
+    ->runInBackground()
+    ->when(fn () => (bool) config('f19-search.enabled', false)
+        && (bool) config('f19-search.live_enabled', false));
