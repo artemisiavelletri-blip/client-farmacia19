@@ -16,6 +16,7 @@ use App\Models\Promotion;
 use App\Models\CartItem;
 use App\Models\Order;
 use App\Models\Doctor;
+use App\Services\PublicProductSearch;
 
 class ProductController extends Controller
 {
@@ -140,71 +141,15 @@ class ProductController extends Controller
 
     public function shop_search($type = null)
     {
-        $search = trim((string) request('search', ''));
-
-        $searchTerms = collect(preg_split('/\s+/', $search))
-            ->filter()
-            ->values();
+        $rawSearch = request('search', '');
+        $search = is_string($rawSearch) ? trim(mb_substr($rawSearch, 0, 160)) : '';
+        $search = preg_replace('/\s+/u', ' ', $search) ?? '';
+        // Mantiene il testo originariamente digitato anche quando il filtro
+        // brand imposta il titolo della pagina al nome del brand.
+        $searchTerm = $search;
+        $searchFilters = [];
 
         $query = Product::query();
-
-        /*
-        |--------------------------------------------------------------------------
-        | RICERCA
-        |--------------------------------------------------------------------------
-        */
-
-        if ($search !== '') {
-
-            $query->where(function ($q) use ($search, $searchTerms) {
-
-                // Nome prodotto
-                $q->where(function ($subQuery) use ($searchTerms) {
-                    foreach ($searchTerms as $term) {
-                        $subQuery->where(
-                            'products.name',
-                            'LIKE',
-                            '%' . $term . '%'
-                        );
-                    }
-                });
-
-                // EAN
-                $q->orWhere('products.ean', $search);
-
-                // MINSAN
-                $q->orWhere('products.minsan', $search);
-
-                // Tag
-                $q->orWhereHas('tags', function ($subQuery) use ($search) {
-                    $subQuery->where(function ($tagQuery) use ($search) {
-                        $tagQuery
-                            ->where('name', 'LIKE', '%' . $search . '%')
-                            ->orWhere('slug', 'LIKE', '%' . $search . '%');
-                    });
-                });
-
-                // Brand
-                $q->orWhereHas('brandRelation', function ($subQuery) use ($search) {
-                    $subQuery->where(
-                        'name',
-                        'LIKE',
-                        '%' . $search . '%'
-                    );
-                });
-
-                // Nome gruppo
-                $q->orWhereHas('productGroup', function ($subQuery) use ($searchTerms) {
-                    foreach ($searchTerms as $term) {
-                        $subQuery->where(
-                            'name',
-                            'LIKE',
-                            '%' . $term . '%'
-                        );
-                    }
-                });
-            });
-        }
 
         /*
         |--------------------------------------------------------------------------
@@ -229,6 +174,7 @@ class ProductController extends Controller
                 );
 
                 $category = $categoryModel->name;
+                $searchFilters['category_id'] = $categoryModel->id;
             }
         }
 
@@ -249,6 +195,7 @@ class ProductController extends Controller
 
             if ($brand) {
                 $search = $brand->name;
+                $searchFilters['brand_id'] = $brand->id;
             }
         }
 
@@ -274,6 +221,7 @@ class ProductController extends Controller
                 });
 
                 $tag = $tagModel->name;
+                $searchFilters['tag_ids'] = $tagModel->id;
             }
         }
 
@@ -318,34 +266,22 @@ class ProductController extends Controller
         |
         */
 
-        $matchingQuery = clone $query;
+        if ($searchTerm !== '') {
+            $products = app(PublicProductSearch::class)->paginate($query, $searchTerm, 12, $searchFilters);
+        } else {
+            // Le pagine senza testo (brand, offerte, novità) conservano
+            // il comportamento e l'ordinamento precedenti.
+            $representativeIds = (clone $query)->reorder()
+                ->selectRaw('MIN(products.id) AS id')
+                ->groupByRaw('products.product_group_id, CASE WHEN products.product_group_id IS NULL THEN products.id ELSE NULL END');
 
-        $representativeIds = $matchingQuery
-            ->reorder()
-            ->selectRaw('MIN(products.id) AS id')
-            ->groupByRaw('
-                products.product_group_id,
-                CASE
-                    WHEN products.product_group_id IS NULL
-                        THEN products.id
-                    ELSE NULL
-                END
-            ');
-
-        /*
-        |--------------------------------------------------------------------------
-        | PAGINAZIONE
-        |--------------------------------------------------------------------------
-        */
-
-        $products = Product::query()
-            ->whereIn('products.id', $representativeIds->toBase())
-            ->with([
-                'productGroup.products'
-            ])
-            ->orderBy('products.id')
-            ->paginate(12)
-            ->withQueryString();
+            $products = Product::query()
+                ->whereIn('products.id', $representativeIds->toBase())
+                ->with('productGroup.products')
+                ->orderBy('products.id')
+                ->paginate(12)
+                ->withQueryString();
+        }
 
         /*
         |--------------------------------------------------------------------------
