@@ -1,0 +1,25 @@
+.f19-cookie[hidden],.f19-cookie [hidden]{display:none!important}
+.f19-cookie{position:fixed;bottom:20px;left:20px;width:min(460px,calc(100% - 40px));max-height:calc(100dvh - 40px);overflow:auto;overscroll-behavior:contain;z-index:2147482000;background:#fff;color:#10384c;border:1px solid #dfe9e8;border-radius:20px;padding:24px;box-shadow:0 12px 48px rgba(3,43,60,.19);font-family:inherit;font-size:14px;line-height:1.55;box-sizing:border-box;text-align:left}
+.f19-cookie *{box-sizing:border-box}
+.f19-cookie-top{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.f19-cookie-icon{background:#e5f5f2;color:#008678;display:grid;place-items:center;width:44px;height:44px;flex-shrink:0;border-radius:13px;font-size:21px}
+.f19-cookie h2{color:#07344b;font-size:20px;line-height:1.25;font-weight:750;margin:0}
+.f19-cookie-close{margin-left:auto;align-self:flex-start;border:0;background:transparent;color:#365362;font-size:26px;line-height:1;padding:3px 6px;cursor:pointer}
+.f19-cookie p{margin:0 0 12px;font-size:14px;color:#465e6a}
+.f19-cookie-policy,.f19-cookie-link{color:#007e77;text-decoration:underline;font-weight:600;cursor:pointer}
+.f19-cookie-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-top:18px}
+.f19-cookie-button{border:1px solid #007e77;background:#007e77;color:#fff;border-radius:10px;padding:12px 8px;min-height:44px;font-weight:700;font-size:14px;cursor:pointer;line-height:1.25;transition:background .15s}
+.f19-cookie-button:hover{background:#05635e;color:#fff}
+.f19-cookie button:disabled{opacity:.55;cursor:wait}
+.f19-cookie-link{border:0;background:transparent;padding:12px 0 0;display:block;width:100%;text-align:center;font-size:13px}
+.f19-cookie-options{margin-top:15px;border-top:1px solid #dfe9e8}
+.f19-cookie-option{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 0;border-bottom:1px solid #dfe9e8;color:#07344b}
+.f19-cookie-option small{display:block;color:#546c76;font-size:12px;line-height:1.4;margin-top:4px}
+.f19-cookie-option input{width:24px;height:24px;accent-color:#007e77;flex-shrink:0}
+.f19-cookie-badge{white-space:nowrap;font-size:11px;color:#007e77;background:#e5f5f2;padding:4px 7px;border-radius:7px}
+.f19-cookie-save{width:100%;margin-top:14px}
+.f19-cookie button:focus-visible,.f19-cookie a:focus-visible,.f19-cookie input:focus-visible{outline:2px solid #07344b;outline-offset:3px}
+#f19-cookie-status{margin:12px 0 0;color:#9c2534}
+.f19-cookie-noscript{padding:10px;text-align:center;background:#e5f5f2}
+@media(max-width:600px){.f19-cookie{bottom:max(10px,env(safe-area-inset-bottom));left:10px;width:calc(100% - 20px);padding:18px;max-height:calc(100dvh - 20px);border-radius:16px}.f19-cookie h2{font-size:18px}.f19-cookie-actions{gap:8px;grid-template-columns:repeat(auto-fit,minmax(110px,1fr))}}
+@media(max-width:320px){.f19-cookie-badge{white-space:normal}.f19-cookie-actions{grid-template-columns:1fr}}

@@ -49,6 +49,27 @@
                             </div>
                             <div class="login-footer">                         
                             </div>
+                            <div class="privateUser{{ old('user_type', '0') == '1' ? ' hidden' : '' }}">                                
+                                <p>Dati personali</p>                                
+                                <div class="form-group">
+                                    <input type="text" class="form-control required-private" placeholder="Nome" name="private_name" value="{{ old('private_name') }}">
+                                </div>
+                                <div class="form-group">
+                                    <input type="text" class="form-control required-private" placeholder="Cognome" name="private_surname" value="{{ old('private_surname') }}">
+                                </div>
+                            </div>
+                            <div class="companyUser{{ old('user_type', '0') == '1' ? '' : ' hidden' }}">                                
+                                <p>Dati aziendali</p>
+                                <div class="form-group">
+                                    <input type="text" class="form-control required-company" placeholder="Ragione Sociale" name="company_society" value="{{ old('company_society') }}">
+                                </div>                                
+                                <div class="form-group">
+                                    <input type="text" class="form-control required-company" placeholder="Nome" name="company_name" value="{{ old('company_name') }}">
+                                </div>
+                                <div class="form-group">
+                                    <input type="text" class="form-control required-company" placeholder="Cognome" name="company_surname" value="{{ old('company_surname') }}">
+                                </div>
+                            </div>
                             <p>Dati account</p>
                             <div class="form-group">
                                 <input type="email" class="form-control" placeholder="Email" name="email" value="{{ old('email') }}">
@@ -81,26 +102,8 @@
                                     </div>
                                 </div>
                             </div>
-                            <div class="privateUser">                                
-                                <p>Dati personali</p>                                
-                                <div class="form-group">
-                                    <input type="text" class="form-control required-private" placeholder="Nome" name="private_name" value="{{ old('private_name') }}">
-                                </div>
-                                <div class="form-group">
-                                    <input type="text" class="form-control required-private" placeholder="Cognome" name="private_surname" value="{{ old('private_surname') }}">
-                                </div>
-                            </div>
-                            <div class="companyUser hidden">                                
+                            <div class="companyUser{{ old('user_type', '0') == '1' ? '' : ' hidden' }}">
                                 <p>Indirizzo di fatturazione</p>
-                                <div class="form-group">
-                                    <input type="text" class="form-control required-company" placeholder="Ragione Sociale" name="company_society" value="{{ old('company_society') }}">
-                                </div>                                
-                                <div class="form-group">
-                                    <input type="text" class="form-control required-company" placeholder="Nome" name="company_name" value="{{ old('company_name') }}">
-                                </div>
-                                <div class="form-group">
-                                    <input type="text" class="form-control required-company" placeholder="Cognome" name="company_surname" value="{{ old('company_surname') }}">
-                                </div>
                                 <div class="form-group">
                                     <input type="text" class="form-control required-company" placeholder="Codice Fiscale" name="company_cf" value="{{ old('company_cf') }}">
                                 </div>
@@ -306,7 +309,7 @@
             const companyRadio = document.getElementById('companyUser');
 
             const privateBox = document.querySelector('.privateUser');
-            const companyBox = document.querySelector('.companyUser');
+            const companyBoxes = document.querySelectorAll('.companyUser');
 
             const privateCheck = document.getElementById('addressChek');
             const companyCheck = document.getElementById('addressCheckCompany');
@@ -325,12 +328,12 @@
                 if (privateRadio.checked) {
 
                     privateBox.classList.remove('hidden');
-                    companyBox.classList.add('hidden');
+                    companyBoxes.forEach(box => box.classList.add('hidden'));
 
                 } else {
 
                     privateBox.classList.add('hidden');
-                    companyBox.classList.remove('hidden');
+                    companyBoxes.forEach(box => box.classList.remove('hidden'));
                 }
             }
 
