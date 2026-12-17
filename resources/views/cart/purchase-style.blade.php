@@ -169,9 +169,12 @@
 .f19-purchase #checkoutStep3 .f19-pay-logo-apple {--f19-logo-w:69px;--f19-logo-h:69px;}
 .f19-purchase #checkoutStep3 .f19-pay-logo-google {--f19-logo-w:88px;--f19-logo-h:48px;}
 .f19-purchase #checkoutStep3 .f19-pay-logo-paypal {--f19-logo-w:82px;--f19-logo-h:26px;}
-/* Icone originali Farmacia19 con dimensioni ottiche proporzionate. */
-.f19-purchase #checkoutStep3 .f19-pay-logo-bank {--f19-logo-w:68px;--f19-logo-h:68px;}
-.f19-purchase #checkoutStep3 .f19-pay-logo-cash {--f19-logo-w:38px;--f19-logo-h:38px;}
+/* Icone generiche in antracite neutro, coordinate ai marchi di pagamento. */
+.f19-purchase #checkoutStep3 .f19-pay-generic-icon {
+    color:#263241!important;font-size:28px;line-height:1;
+    display:inline-flex;align-items:center;justify-content:center;gap:4px;
+}
+.f19-purchase #checkoutStep3 .f19-pay-generic-icon .fa-coins {font-size:19px;color:inherit!important;}
 .f19-purchase #checkoutStep3 .f19-bank-notice {
     display:flex;align-items:flex-start;gap:12px;padding:13px 15px;
     margin:10px 0 0;background:#f0f7fc;border:1px solid #d6e5f1;
@@ -235,8 +238,8 @@
     .f19-purchase #checkoutStep3 .f19-pay-logo-apple {--f19-logo-w:62px;--f19-logo-h:62px;}
     .f19-purchase #checkoutStep3 .f19-pay-logo-google {--f19-logo-w:76px;--f19-logo-h:42px;}
     .f19-purchase #checkoutStep3 .f19-pay-logo-paypal {--f19-logo-w:73px;--f19-logo-h:23px;}
-    .f19-purchase #checkoutStep3 .f19-pay-logo-bank {--f19-logo-w:60px;--f19-logo-h:60px;}
-    .f19-purchase #checkoutStep3 .f19-pay-logo-cash {--f19-logo-w:34px;--f19-logo-h:34px;}
+    .f19-purchase #checkoutStep3 .f19-pay-generic-icon {font-size:25px;}
+    .f19-purchase #checkoutStep3 .f19-pay-generic-icon .fa-coins {font-size:17px;}
     .f19-purchase #checkoutStep3 .f19-bank-notice {padding:10px;gap:9px;}
     .f19-order-product {grid-template-columns:46px minmax(0,1fr) auto;gap:8px;}
     .f19-order-image {width:46px;height:58px;}

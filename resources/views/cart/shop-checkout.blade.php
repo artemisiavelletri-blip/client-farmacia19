@@ -1537,7 +1537,7 @@
                                                                style="text-align: left!important;">
 
                                                                 <div class="checkout-payment-img" style="display: inline;">
-                                                                    <img class="f19-pay-logo-bank" src="{{ asset('/img/payment/bonifico.png') }}" alt="">
+                                                                    <i class="fas fa-building-columns f19-pay-generic-icon" aria-hidden="true"></i>
                                                                 </div>
 
                                                                 <span>Paga con Bonifico</span>
@@ -1554,7 +1554,7 @@
                                                                style="text-align: left!important;">
 
                                                                 <div class="checkout-payment-img cod" style="display: inline;">
-                                                                    <img class="f19-pay-logo-cash" src="{{ asset('/img/payment/cash.png') }}" alt="">
+                                                                    <span class="f19-pay-generic-icon" aria-hidden="true"><i class="fas fa-truck"></i><i class="fas fa-coins"></i></span>
                                                                 </div>
 
                                                                 <span>Paga alla Consegna</span>
