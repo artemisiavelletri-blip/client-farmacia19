@@ -23,11 +23,66 @@ use App\Services\Google\GmailService;
 
 class OrderController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $orders = Order::where('user_id',auth()->user()->id)->orderBy('created_at','desc')->paginate(10);
+        $validator = Validator::make($request->only(['q', 'status', 'from', 'to']), [
+            'q' => ['nullable', 'string', 'max:80'],
+            'status' => ['nullable', 'in:all,active,delivered,cancelled'],
+            'from' => ['nullable', 'date_format:Y-m-d'],
+            'to' => array_merge(['nullable', 'date_format:Y-m-d'], $request->filled('from') ? ['after_or_equal:from'] : []),
+        ], [
+            'q.max' => 'Il numero ordine deve contenere al massimo 80 caratteri.',
+            'status.in' => 'Seleziona uno stato valido.',
+            'from.date_format' => 'Inserisci una data iniziale valida.',
+            'to.date_format' => 'Inserisci una data finale valida.',
+            'to.after_or_equal' => 'La data finale non può precedere la data iniziale.',
+        ]);
+
+        if ($validator->fails()) {
+            return redirect(url('/order-list'))->withErrors($validator);
+        }
+
+        $validated = $validator->validated();
+        $filters = [
+            'q' => ltrim(trim($validated['q'] ?? ''), '# '),
+            'status' => $validated['status'] ?? 'all',
+            'from' => $validated['from'] ?? '',
+            'to' => $validated['to'] ?? '',
+        ];
+
+        // Filtrare e paginare sempre gli ordini del cliente autenticato.
+        $query = Order::query()
+            ->where('user_id', $request->user()->id)
+            ->with(['items' => function ($items) {
+                $items->select('id', 'order_id', 'product_id', 'product_name', 'quantity')
+                    ->orderBy('id')
+                    ->with('product:id,name,image');
+            }]);
+
+        if ($filters['q'] !== '') {
+            $query->where('order_number', 'like', '%' . addcslashes($filters['q'], '\\%_') . '%');
+        }
+
+        if ($filters['status'] === 'active') {
+            $query->whereIn('status', ['pending', 'processing', 'shipped']);
+        } elseif (in_array($filters['status'], ['delivered', 'cancelled'], true)) {
+            $query->where('status', $filters['status']);
+        }
+
+        if ($filters['from'] !== '') {
+            $query->where('created_at', '>=', $filters['from'] . ' 00:00:00');
+        }
+
+        if ($filters['to'] !== '') {
+            $query->where('created_at', '<', Carbon::parse($filters['to'])->addDay()->startOfDay());
+        }
+
+        $orders = $query->orderByDesc('created_at')->orderByDesc('id')->paginate(10)
+            ->appends(array_filter($filters, fn ($value) => $value !== ''));
+
         return view('auth.order-list', [
-            'orders' => $orders
+            'orders' => $orders,
+            'filters' => $filters,
         ]);
     }
 
