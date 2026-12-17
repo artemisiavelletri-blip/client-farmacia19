@@ -10,11 +10,14 @@
     const options = document.getElementById('f19-cookie-options');
     const checkbox = document.getElementById('f19-cookie-analytics');
     const status = document.getElementById('f19-cookie-status');
+    const dialog = banner.querySelector('.f19-cookie-dialog');
     const customize = banner.querySelector('[data-f19-cookie-action="customize"]');
     let active = false;
     let pending = false;
     let current = null;
     let opener = null;
+    let previousFocus = null;
+    const lockedElements = new Set();
 
     function read() {
         try {
@@ -91,23 +94,85 @@
         document.head.appendChild(script);
     }
 
+    // The full privacy and cookie notice must be readable before making a choice.
+    function policyPage() {
+        return location.pathname.replace(/\/+$/, '') === '/privacy-policy';
+    }
+
+    function lockBackground() {
+        document.body.classList.add('f19-cookie-modal-open');
+        // Also works when the banner is included inside a layout wrapper.
+        let node = banner;
+        while (node && node !== document.body && node.parentElement) {
+            for (const sibling of node.parentElement.children) {
+                if (sibling === node || sibling.inert || /^(SCRIPT|STYLE|LINK|NOSCRIPT|TEMPLATE)$/.test(sibling.tagName)) continue;
+                sibling.inert = true;
+                lockedElements.add(sibling);
+            }
+            node = node.parentElement;
+        }
+    }
+
+    function unlockBackground() {
+        lockedElements.forEach(element => { element.inert = false; });
+        lockedElements.clear();
+        document.body.classList.remove('f19-cookie-modal-open');
+    }
+
+    function focusable() {
+        return Array.from(dialog.querySelectorAll('a[href], button, input, select, textarea, [tabindex]'))
+            .filter(element => !element.disabled && element.tabIndex >= 0 && element.getClientRects().length > 0);
+    }
+
     function closeBanner() {
+        const wasOpen = !banner.hidden;
         banner.hidden = true;
+        unlockBackground();
         options.hidden = true;
         customize.setAttribute('aria-expanded', 'false');
         status.hidden = true;
-        if (opener && document.contains(opener)) opener.focus();
+        const target = opener || previousFocus;
         opener = null;
+        previousFocus = null;
+        if (wasOpen && target && document.contains(target) && !target.inert) target.focus({preventScroll: true});
     }
 
     function openBanner(expand) {
         if (pending) return;
+        const wasHidden = banner.hidden;
+        if (wasHidden) previousFocus = document.activeElement;
         banner.hidden = false;
+        lockBackground();
         options.hidden = !expand;
         customize.setAttribute('aria-expanded', String(!!expand));
         checkbox.checked = Boolean(current && current.analytics && analyticsEnabled);
-        if (expand) banner.querySelector('[data-f19-cookie-action="reject"]').focus();
+        if (wasHidden) dialog.focus({preventScroll: true});
     }
+
+    document.addEventListener('keydown', function (event) {
+        if (banner.hidden) return;
+        // Outside clicks and Escape must not record a decision or dismiss the dialog.
+        if (event.key === 'Escape') {
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            return;
+        }
+        if (event.key !== 'Tab') return;
+        const items = focusable();
+        if (!items.length) { event.preventDefault(); dialog.focus(); return; }
+        const index = items.indexOf(document.activeElement);
+        if (event.shiftKey && index <= 0) {
+            event.preventDefault();
+            items[items.length - 1].focus();
+        } else if (!event.shiftKey && (index < 0 || index === items.length - 1)) {
+            event.preventDefault();
+            items[0].focus();
+        }
+    }, true);
+
+    document.addEventListener('focusin', function (event) {
+        if (!banner.hidden && !dialog.contains(event.target)) dialog.focus({preventScroll: true});
+    });
 
     async function record(analytics, previous) {
         const csrf = document.querySelector('meta[name="csrf-token"]');
@@ -175,6 +240,12 @@
     }
 
     banner.addEventListener('click', function (event) {
+        // On the information page a hash link stays in this document.
+        // Allow the user to read the notice without saving any preference.
+        if (event.target.closest('[data-f19-cookie-policy-link]')) {
+            if (policyPage() && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) closeBanner();
+            return;
+        }
         const button = event.target.closest('[data-f19-cookie-action]');
         if (!button) return;
         switch (button.dataset.f19CookieAction) {
@@ -204,8 +275,10 @@
         }
         current = next;
         if (!current || !current.analytics) clearTrackingCookies();
-        if (!current) openBanner(false);
-        else if (!opener) { closeBanner(); startAnalytics(); }
+        if (!current) {
+            if (policyPage() && !opener) closeBanner();
+            else if (banner.hidden) openBanner(false);
+        } else if (!opener) { closeBanner(); startAnalytics(); }
     }
     window.addEventListener('storage', function (event) { if (event.key === key || event.key === null) recheck(); });
     window.addEventListener('pageshow', function (event) { if (event.persisted) recheck(); });
