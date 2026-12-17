@@ -174,24 +174,55 @@
         if (!banner.hidden && !dialog.contains(event.target)) dialog.focus({preventScroll: true});
     });
 
-    async function record(analytics, previous) {
-        const csrf = document.querySelector('meta[name="csrf-token"]');
-        if (!csrf) throw new Error('CSRF token not available');
+    function consentError(code) {
+        const error = new Error('Cookie consent: ' + code);
+        error.consentCode = code;
+        return error;
+    }
+
+    async function request(url, init) {
         const controller = new AbortController();
         const timeout = setTimeout(() => controller.abort(), 8000);
-        let res;
         try {
-            res = await fetch(cfg.dataset.endpoint, {
-            signal: controller.signal,
-            method: 'POST', credentials: 'same-origin', keepalive: true,
-            headers: {'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': csrf.content},
-            body: JSON.stringify({version, analytics, previous: previous || null})
-            });
+            return await fetch(url, Object.assign({
+                signal: controller.signal, credentials: 'same-origin',
+                cache: 'no-store', redirect: 'error'
+            }, init));
         } finally { clearTimeout(timeout); }
-        if (!res.ok) throw new Error('Consent receipt unavailable');
+    }
+
+    async function refreshToken(meta) {
+        const res = await request(cfg.dataset.endpoint, {
+            method: 'GET', headers: {'Accept': 'application/json'}
+        });
+        if (!res.ok) throw consentError('CSRF-' + res.status);
         const data = await res.json();
-        if (data.version !== version || typeof data.analytics !== 'boolean' || !data.receipt
-            || !Number.isFinite(data.expires)) throw new Error('Invalid receipt');
+        if (typeof data.token !== 'string' || !data.token) throw consentError('CSRF-TOKEN');
+        if (meta) meta.setAttribute('content', data.token);
+        return data.token;
+    }
+
+    async function record(analytics, previous) {
+        const csrf = document.querySelector('meta[name="csrf-token"]');
+        let token = csrf && csrf.content ? csrf.content : await refreshToken(csrf);
+        const post = () => request(cfg.dataset.endpoint, {
+            method: 'POST', keepalive: true,
+            headers: {'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': token},
+            body: JSON.stringify({version, analytics, previous: previous || null})
+        });
+        let res = await post();
+        if (res.status === 419) {
+            token = await refreshToken(csrf);
+            res = await post();
+        }
+        if (!res.ok) throw consentError('HTTP-' + res.status);
+        let data;
+        try { data = await res.json(); } catch (_) { throw consentError('RESPONSE'); }
+        if (!data || data.version !== version || typeof data.analytics !== 'boolean'
+            || typeof data.receipt !== 'string' || !data.receipt
+            || !Number.isFinite(data.expires) || data.expires <= Date.now()) {
+            throw consentError('RECEIPT');
+        }
         return data;
     }
 
@@ -225,13 +256,18 @@
                 } catch (_) { /* denial remains effective locally */ }
             } else {
                 const data = await record(true, prior);
-                if (!data.analytics || !store(data)) throw new Error('Preferences cannot be stored');
+                if (!data.analytics) throw consentError('DISABLED');
+                if (!store(data)) throw consentError('STORAGE');
                 current = data;
                 closeBanner();
                 startAnalytics();
             }
-        } catch (_) {
-            status.textContent = 'Non è stato possibile salvare il consenso. Puoi continuare con i soli cookie necessari.';
+        } catch (error) {
+            const code = error.consentCode || 'CONNECTION';
+            console.warn('[Farmacia19 cookie] Salvataggio non riuscito:', code);
+            status.textContent = code === 'HTTP-409' || code === 'DISABLED'
+                ? 'Le preferenze sono state aggiornate. Ricarica la pagina e riprova.'
+                : 'Impossibile salvare il consenso (' + code + '). Riprova oppure scegli Rifiuta tutti.';
             status.hidden = false;
         } finally {
             pending = false;

@@ -6,6 +6,12 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 
 // Web middleware (including CSRF) is inherited from routes/web.php.
+// Refresh the session token after a 419 without bypassing CSRF protection.
+Route::get('/cookie-preferences', function () {
+    return response()->json(['token' => csrf_token()])
+        ->header('Cache-Control', 'no-store, private');
+})->middleware('throttle:30,1')->name('f19.cookie.preferences.token');
+
 Route::post('/cookie-preferences', function (Request $request) {
     $data = $request->validate([
         'version' => 'required|string|max:32',
