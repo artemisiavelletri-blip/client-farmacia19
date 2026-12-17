@@ -14,6 +14,7 @@ class HomeController extends Controller
     {
         $categories = Category::query()
             ->orderBy('position')
+            ->withCount('products')
             ->get()
             ->map(fn ($category) => [
                 'id' => $category->id,
@@ -61,7 +62,7 @@ class HomeController extends Controller
 
         $bestSellersByCategory = Category::whereNotNull('position')
         ->orderBy('position')
-        ->with('productsBestseller')
+        ->with('productsBestseller.productGroup')
         ->get()
         ->map(function ($category) {
             $seen = [];
@@ -77,8 +78,7 @@ class HomeController extends Controller
                 ->map(function ($product) {
                     $item = CategoryProductsController::productJson($product);
                     if ($product->product_group_id) {
-                        $group = DB::table('product_groups')
-                            ->where('id', $product->product_group_id)->first();
+                        $group = $product->productGroup;
                         $item['group_name'] = $group?->name;
                         $item['group_image_url'] = CategoryProductsController::groupImageUrl($group?->image);
                         $item['image_url'] = $item['group_image_url'] ?? '';

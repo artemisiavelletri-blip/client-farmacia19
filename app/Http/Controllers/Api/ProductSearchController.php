@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Product;
+use App\Services\PublicProductSearch;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -12,45 +13,26 @@ class ProductSearchController extends Controller
 {
     public function index(Request $request): JsonResponse
     {
-        $term = trim((string) $request->query('q', ''));
+        $raw = $request->query('q', '');
+        $term = is_string($raw) ? trim(mb_substr($raw, 0, 160)) : '';
+        $term = preg_replace('/\s+/u', ' ', $term) ?? '';
         if ($term === '') {
             return $this->respond(collect(), 1, 1, 0);
         }
 
         // Codici EAN/MINSAN: conserva l'esatta variante identificata dallo scanner.
         // Non raggruppare questa ricerca: Flutter deve conoscere l'ID della variante.
-        $exact = Product::query()->where('ean', $term)->orWhere('minsan', $term)->first();
+        $exact = Product::query()
+            ->where(fn ($query) => $query->where('ean', $term)->orWhere('minsan', $term))
+            ->orderBy('id')
+            ->first();
         if ($exact !== null) {
             return $this->respond(collect([$exact]), 1, 1, 1);
         }
 
-        $like = '%' . addcslashes($term, '%_\\') . '%';
-
-        // I gruppi corrispondono quando combacia il nome del gruppo O di una variante.
-        $matchingGroups = DB::table('product_groups')
-            ->select('id')
-            ->where('name', 'like', $like)
-            ->orWhereIn('id', DB::table('products')
-                ->select('product_group_id')
-                ->whereNotNull('product_group_id')
-                ->where('name', 'like', $like));
-
-        // Un solo prodotto rappresentativo per gruppo, anche se molte varianti
-        // corrispondono alla ricerca. I prodotti senza gruppo restano indipendenti.
-        $representatives = DB::table('products')
-            ->selectRaw('MIN(id)')
-            ->whereIn('product_group_id', $matchingGroups)
-            ->groupBy('product_group_id');
-
-        $page = Product::query()
-            ->where(function ($query) use ($like, $representatives) {
-                $query->where(function ($single) use ($like) {
-                    $single->whereNull('product_group_id')
-                        ->where('name', 'like', $like);
-                })->orWhereIn('id', $representatives);
-            })
-            ->orderBy('name')
-            ->paginate(20);
+        // Stesso indice Meilisearch, pertinenza e fallback SQL del sito pubblico.
+        // Il servizio seleziona il risultato migliore per ogni gruppo di varianti.
+        $page = app(PublicProductSearch::class)->paginate(Product::query(), $term, 20);
 
         return $this->respond($page->getCollection(),
             $page->currentPage(), $page->lastPage(), $page->total());
