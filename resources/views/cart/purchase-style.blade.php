@@ -125,19 +125,27 @@
 .f19-purchase #checkoutStep2 .f19-add-address-wrapper {margin-top:12px;}
 .f19-purchase #checkoutStep2 .f19-add-address {min-height:43px; font-size:13px; max-width:240px;}
 .f19-purchase #checkoutStep3 .accordion-body {padding:17px 20px;}
-.f19-purchase #checkoutStep3 .payment {gap:9px;margin:0 0 14px!important;}
-.f19-purchase #checkoutStep3 .payment > li > .nav-link {
-    position:relative; min-height:68px!important; padding:11px 15px!important; gap:12px!important;
+.f19-purchase #checkoutStep3 .payment {
+    display:grid!important;grid-template-columns:minmax(0,1fr);grid-auto-rows:1fr;
+    align-items:stretch;gap:4px!important;margin:0 0 10px!important;
+}
+.f19-purchase #checkoutStep3 .payment > li {width:100%!important;min-width:0;margin:0!important;padding:0!important;box-sizing:border-box;}
+.f19-purchase #checkoutStep3 .payment > li > .nav-link,
+.f19-purchase #checkoutStep3 .payment > li[data-id] > .nav-link,
+.f19-purchase #checkoutStep3 .payment > li.f19-wallet-item > .nav-link {
+    position:relative; width:100%!important; height:100%!important; box-sizing:border-box; min-height:53px!important; padding:6px 12px!important; gap:9px!important;
     border-radius:10px!important; font-size:15px!important; box-shadow:none!important;
 }
 .f19-purchase #checkoutStep3 .payment > li > .nav-link > span {min-width:0; flex:1; line-height:1.4;}
 .f19-purchase #checkoutStep3 .payment > li[data-id] > .nav-link.active {background:#eff8f6!important; border-color:var(--f19-accent)!important;}
-.f19-purchase #checkoutStep3 .payment > li[data-id] > .nav-link[data-bs-toggle="pill"]::after {content:"";display:block!important;order:-1;flex:0 0 17px;width:17px;height:17px;border-radius:50%;border:1.5px solid #aebcc6;background:#fff;}
-.f19-purchase #checkoutStep3 .payment > li[data-id] > .nav-link[data-bs-toggle="pill"].active::after {background:var(--f19-accent)!important;border-color:var(--f19-accent)!important;box-shadow:inset 0 0 0 3px #fff;}
+/* Nessun indicatore circolare: la selezione resta visibile sul riquadro. */
+.f19-purchase #checkoutStep3 .payment > li > .nav-link::before,
+.f19-purchase #checkoutStep3 .payment > li > .nav-link::after {content:none!important;display:none!important;}
+.f19-purchase #checkoutStep3 .payment > li[data-id] > .nav-link.active {box-shadow:0 0 0 1px var(--f19-accent)!important;}
 .f19-purchase #checkoutStep3 .payment > li > .nav-link .checkout-card-img,
-.f19-purchase #checkoutStep3 .payment > li > .nav-link .checkout-payment-img {order:2; flex:0 0 83px!important; width:83px!important; height:40px!important; border:0!important; padding:0!important; margin:0!important;}
+.f19-purchase #checkoutStep3 .payment > li > .nav-link .checkout-payment-img {order:2; flex:0 0 83px!important; width:83px!important; height:35px!important; border:0!important; padding:0!important; margin:0!important;}
 .f19-purchase #checkoutStep3 .payment > li > .nav-link .checkout-card-img img,
-.f19-purchase #checkoutStep3 .payment > li > .nav-link .checkout-payment-img img {max-width:80px!important;max-height:39px!important;padding:0!important;object-fit:contain;}
+.f19-purchase #checkoutStep3 .payment > li > .nav-link .checkout-payment-img img {max-width:80px!important;max-height:34px!important;padding:0!important;object-fit:contain;}
 .f19-cod-fee {font-size:13px; color:var(--f19-muted);font-weight:650; white-space:nowrap; order:1;}
 /* Mantiene l'overlay del pulsante PayPal originale entro la propria riga. */
 .f19-purchase #paypalButtons {position:absolute!important; top:0!important; left:0; width:100%; height:100%; z-index:1; margin:0!important;}
@@ -176,7 +184,7 @@
     .f19-purchase #checkoutStep2 .f19-address-card {padding:12px;gap:9px;}
     .f19-purchase #checkoutStep2 .f19-address-details {gap:7px;}
     .f19-purchase #checkoutStep2 .f19-address-icon {width:25px;flex-basis:25px;}
-    .f19-purchase #checkoutStep3 .payment > li > .nav-link {font-size:13px!important;min-height:63px!important;padding:8px 10px!important;gap:8px!important;}
+    .f19-purchase #checkoutStep3 .payment > li > .nav-link,.f19-purchase #checkoutStep3 .payment > li[data-id] > .nav-link,.f19-purchase #checkoutStep3 .payment > li.f19-wallet-item > .nav-link {font-size:13px!important;min-height:52px!important;padding:5px 10px!important;gap:7px!important;}
     .f19-purchase #checkoutStep3 .payment > li > .nav-link .checkout-card-img,.f19-purchase #checkoutStep3 .payment > li > .nav-link .checkout-payment-img {width:58px!important;flex-basis:58px!important;height:33px!important;}
     .f19-purchase #checkoutStep3 .payment > li > .nav-link .checkout-card-img img,.f19-purchase #checkoutStep3 .payment > li > .nav-link .checkout-payment-img img {max-width:58px!important;max-height:31px!important;}
     .f19-cod-fee {font-size:11px;}
