@@ -1265,16 +1265,19 @@
         #checkoutStep1 .f19-billing-row > i { flex-basis: 18px; font-size: 15px; }
     }
     </style>
+    @include('cart.purchase-style')
 
 @endsection
 
 @section('content')
 
-    <main class="main">
+    <main class="main f19-purchase f19-checkout-page">
 
         <!-- shop checkout -->
         <div class="shop-checkout py-90">
             <div class="container">
+                @include('cart.purchase-progress', ['stage' => 'payment'])
+                <div class="f19-purchase-heading"><h1>Completa il tuo ordine</h1><a href="{{ route('cart.shop_cart') }}"><i class="fas fa-arrow-left" aria-hidden="true"></i> Torna al carrello</a></div>
                 <div class="shop-checkout-wrap">
                     @if ($errors->any())
                         <div class="alert alert-danger">
@@ -1300,10 +1303,10 @@
                                         <div class="accordion-item">
                                           <h2 class="accordion-header">
                                             <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#checkoutStep1" aria-expanded="false" aria-controls="checkoutStep1">
-                                                Indirizzo di Fatturazione
+                                                <i class="far fa-file-alt f19-heading-icon" aria-hidden="true"></i> Dati di fatturazione
                                             </button>
                                           </h2>
-                                          <div id="checkoutStep1" class="accordion-collapse collapse" data-bs-parent="#shopCheckout">
+                                          <div id="checkoutStep1" class="accordion-collapse collapse">
                                             <div class="accordion-body">
                                                 <div class="f19-billing-card">
                                                     <div class="f19-billing-top">
@@ -1340,12 +1343,12 @@
                                         <div class="accordion-item">
                                           <h2 class="accordion-header">
                                             <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#checkoutStep2" aria-expanded="true" aria-controls="checkoutStep2">
-                                                Indirizzo di Spedizione
+                                                <i class="fas fa-map-marker-alt f19-heading-icon" aria-hidden="true"></i> Indirizzo di consegna
                                             </button>
                                           </h2>
                                           <div id="checkoutStep2"
                                              class="accordion-collapse collapse show"
-                                             data-bs-parent="#shopCheckout">
+                                            >
 
                                             <div class="accordion-body">
                                                 <div class="row shop-checkout-form">
@@ -1451,12 +1454,12 @@
                                         </div>
                                         <div class="accordion-item">
                                           <h2 class="accordion-header">
-                                            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#checkoutStep3" aria-expanded="false" aria-controls="checkoutStep3">
-                                               Metodo di Pagamento
+                                            <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#checkoutStep3" aria-expanded="true" aria-controls="checkoutStep3">
+                                               <i class="far fa-credit-card f19-heading-icon" aria-hidden="true"></i> Metodo di pagamento
                                             </button>
                                             <input type="hidden" id="paymentMethod" name="payment_method">
                                           </h2>
-                                          <div id="checkoutStep3" class="accordion-collapse collapse" data-bs-parent="#shopCheckout">
+                                          <div id="checkoutStep3" class="accordion-collapse collapse show">
                                             <div class="accordion-body">
                                                 <div class="shop-checkout-payment">
                                                     <ul class="nav nav-pills mb-3 payment" id="pills-tab" role="tablist">
@@ -1562,7 +1565,7 @@
                                                                          style="width: 80px!important;padding: 10px!important;">
                                                                 </div>
 
-                                                                <span>Paga alla Consegna</span>
+                                                                <span>Paga alla Consegna</span><small class="f19-cod-fee">+ €2,00</small>
                                                             </a>
                                                         </li>
                                                         <li class="nav-item" role="presentation"
@@ -1728,19 +1731,42 @@
                             </div>
                             <div class="col-lg-4">
                                 <div id="shop-cart-summary" class="shop-cart-summary">
-                                    <h5>Riepilogo Carrello</h5>
+                                    @php
+                                        $f19ShippingCost = (float) auth()->user()->cart_shipping_cost;
+                                        $f19CartTotal = (float) auth()->user()->cart_total;
+                                        $f19SummaryItems = auth()->user()->cartItems()->with('product')->get();
+                                    @endphp
+                                    <h5>Riepilogo ordine</h5>
+                                    <div class="f19-order-products">
+                                        @foreach($f19SummaryItems as $item)
+                                            @if($item->product)
+                                                <div class="f19-order-product">
+                                                    <a class="f19-order-image" href="/shop-single/{{ $item->product->ean ?? $item->product->minsan }}">
+                                                        <img src="{{ asset('/storage-admin/' . $item->product->image) }}" alt="" onerror="this.onerror=null;this.src='{{ asset('/storage-admin/products/file-non-disponibile.jpg') }}';">
+                                                    </a>
+                                                    <div class="f19-order-info">
+                                                        <a href="/shop-single/{{ $item->product->ean ?? $item->product->minsan }}">{{ $item->product->name }}</a>
+                                                        <small>Quantità: {{ $item->quantity }}</small>
+                                                    </div>
+                                                    <strong class="f19-order-price">€{{ number_format((float) $item->subtotalnodiscount, 2, ',', '.') }}</strong>
+                                                </div>
+                                            @endif
+                                        @endforeach
+                                    </div>
+                                    @include('cart.purchase-shipping')
+                                    <a class="f19-coupon-link" href="{{ route('cart.shop_cart') }}"><i class="fas fa-tag" aria-hidden="true"></i> Gestisci il codice sconto nel carrello <i class="fas fa-chevron-right" aria-hidden="true"></i></a>
                                     <ul>
-                                        <li><strong>Sub Totale:</strong> <span>€{{number_format((float)auth()->user()->cartItems()->with('product')->get()->sum->subtotalnoiva, 2, '.', '')}}</span></li>
+                                        <li><strong>Sub Totale:</strong> <span>€{{number_format((float)$f19SummaryItems->sum->subtotalnoiva, 2, '.', '')}}</span></li>
                                         <!-- <li><strong>Discount:</strong> <span>$5.00</span></li> -->
                                         <li><strong>Spese di Spedizione:</strong> <span>
-                                            @if(auth()->user()->cart_shipping_cost > 0)
-                                                €{{ number_format(auth()->user()->cart_shipping_cost, 2, ',', '.') }}
+                                            @if($f19ShippingCost > 0)
+                                                €{{ number_format($f19ShippingCost, 2, ',', '.') }}
                                             @else
                                                 Gratuite
                                             @endif
                                         </span></li>
                                         <li class="contrassegno hidden"><strong>Contrassegno:</strong> <span>€2.00</span></li>
-                                        <li><strong>IVA:</strong> <span>€{{number_format((float)auth()->user()->cartItems()->with('product')->get()->sum->totalvat, 2, '.', '')}}</span></li>
+                                        <li><strong>IVA:</strong> <span>€{{number_format((float)$f19SummaryItems->sum->totalvat, 2, '.', '')}}</span></li>
                                         @if(auth()->user()->cartItems()->whereHas('discounts')->exists() && auth()->user()->cart_discount > 0)
                                             <li>
                                                 <strong>Coupon applicato:</strong>
@@ -1750,15 +1776,15 @@
                                             </li>
                                         @endif
                                         <li class="shop-cart-total shop-cart-total-no-contr"><strong>Totale:</strong> <span>
-                                            €{{ number_format(auth()->user()->cart_total, 2, ',', '.') }}
+                                            €{{ number_format($f19CartTotal, 2, ',', '.') }}
                                         </span></li>
                                         <li class="shop-cart-total shop-cart-total-contr hidden"><strong>Totale:</strong> <span>
-                                            €{{ number_format(auth()->user()->cart_total + 2.00, 2, ',', '.') }}
+                                            €{{ number_format($f19CartTotal + 2.00, 2, ',', '.') }}
                                         </span></li>
                                     </ul>
                                     <div class="text-end mt-40">
-                                        <button type="button" id="pay" class="theme-btn">Concludi Ordine<i
-                                                class="fas fa-arrow-right"></i></button>
+                                        <button type="button" id="pay" class="theme-btn">Conferma ordine<i class="fas fa-lock"></i></button>
+                                        <p class="f19-secure-note"><i class="fas fa-shield-alt" aria-hidden="true"></i> Pagamento sicuro</p>
                                     </div>
                                 </div>
                             </div>

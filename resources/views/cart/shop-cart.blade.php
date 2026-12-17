@@ -1,13 +1,19 @@
 @extends('master')
 
+@section('css')
+    @include('cart.purchase-style')
+@endsection
+
 @section('content')
 
 
-    <main class="main">
+    <main class="main f19-purchase f19-cart-page">
 
         <!-- shop cart -->
         <div class="shop-cart py-90" id="shop-cart-id">
             <div class="container">
+                @include('cart.purchase-progress', ['stage' => 'cart'])
+                <div class="f19-purchase-heading"><h1>Il tuo carrello</h1><a href="/"><i class="fas fa-arrow-left" aria-hidden="true"></i> Continua gli acquisti</a></div>
                 <div class="shop-cart-wrap">
                     <div class="row">
                         <div class="col-lg-8">
@@ -17,11 +23,11 @@
                                         <table class="table" id="table-cart-wrapper">
                                             <thead>
                                                 <tr>
-                                                    <th>Immagine</th>
-                                                    <th>Nome Prodotto</th>
+                                                    <th><span class="visually-hidden">Immagine</span></th>
+                                                    <th>Prodotto</th>
                                                     <th>Prezzo</th>
                                                     <th>Quantità</th>
-                                                    <th>Sub Totale</th>
+                                                    <th>Totale</th>
                                                     <th></th>
                                                 </tr>
                                             </thead>
@@ -90,14 +96,14 @@
                                                 </div>
                                                 <div class="cart-item-details">
                                                     <h5>{{ $product->name }}</h5>
-                                                    <div class="subtotal mt-30">
+                                                    <div class="subtotal">
                                                         <b class="subtotalPrice-mobile" data-id="{{ $item->id }}">€{{ number_format((float)$item->subtotalnodiscount, 2, '.', '') }}</b>
                                                     </div>
-                                                    <div class="cart-item-qty mt-30 shop-cart-qty">
+                                                    <div class="cart-item-qty shop-cart-qty">
                                                         <button type="button" class="minus-btn" data-id="{{ $item->id }}"><i class="fal fa-minus"></i></button>
                                                         <input type="text" class="quantity" value="{{ $item->quantity }}" data-id="{{ $item->id }}" max="{{ $item->quantity + $product->stock }}" readonly>
                                                         <button type="button" class="plus-btn" data-id="{{ $item->id }}"><i class="fal fa-plus"></i></button>
-                                                        <span class="btn btn-light btn-sm cart-remove" data-id="{{ $item->id }}" style="margin-left: 20px;">Rimuovi</span>
+                                                        <span class="btn btn-light btn-sm cart-remove" data-id="{{ $item->id }}">Rimuovi</span>
                                                     </div>
                                                 </div>
                                             </div>
@@ -105,44 +111,46 @@
                                     @endif
                                 </div>
                             </div>
-                            @if(auth()->user()->cartItems()->exists())
-                                <div class="shop-cart-footer">
-                                    <div class="row">
-                                        <div class="col-md-12">
-                                            <div class="shop-cart-coupon">
-                                                <div class="form-group">
-                                                    <input type="text" id="coupon-code" class="form-control" placeholder="Coupon">
-                                                    <button class="theme-btn coupon">Applica Coupon</button>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                            @endif
+
                         </div>
                         @if(!auth()->user()->cartItems()->exists())
                             <div class="col-lg-12">
                                 <div id="shop-cart-summary" class="shop-cart-summary text-center">
                                     <i class="fa fa-shopping-cart" aria-hidden="true" style="font-size: 100px;color: var(--theme-color);"></i>
-                                    <h5 class="mt-30">Il tuo carrello è attualmente vuoto. <br>Esplora i nostri prodotti per aggiungere i tuoi preferiti.</h5>
+                                    <h5 class="mt-30">Il tuo carrello è attualmente vuoto.</h5>
+                                    <p>Esplora i nostri prodotti per aggiungere i tuoi preferiti.</p>
+                                    <a class="theme-btn f19-empty-action" href="/">Continua gli acquisti</a>
                                 </div>
                             </div>
                         @endif
                         @if(auth()->user()->cartItems()->exists())
                             <div class="col-lg-4">
                                 <div id="shop-cart-summary" class="shop-cart-summary">
-                                    <h5>Riepilogo Carrello</h5>
+                                    @php
+                                        $f19ShippingCost = (float) auth()->user()->cart_shipping_cost;
+                                        $f19CartTotal = (float) auth()->user()->cart_total;
+                                        $f19SummaryItems = auth()->user()->cartItems()->with('product')->get();
+                                    @endphp
+                                    <h5>Riepilogo ordine</h5>
+                                    @include('cart.purchase-shipping')
+                                    <div class="shop-cart-coupon f19-coupon">
+                                        <label for="coupon-code">Codice sconto</label>
+                                        <div class="form-group">
+                                            <input type="text" id="coupon-code" class="form-control" placeholder="Inserisci il codice">
+                                            <button class="theme-btn coupon">Applica</button>
+                                        </div>
+                                    </div>
                                     <ul>
-                                        <li><strong>Sub Totale:</strong> <span>€{{number_format((float)auth()->user()->cartItems()->with('product')->get()->sum->subtotalnoiva, 2, '.', '')}}</span></li>
+                                        <li><strong>Sub Totale:</strong> <span>€{{number_format((float)$f19SummaryItems->sum->subtotalnoiva, 2, '.', '')}}</span></li>
                                         <!-- <li><strong>Discount:</strong> <span>$5.00</span></li> -->
                                         <li><strong>Spese di Spedizione:</strong> <span>
-                                            @if(auth()->user()->cart_shipping_cost > 0)
-                                                €{{ number_format(auth()->user()->cart_shipping_cost, 2, ',', '.') }}
+                                            @if($f19ShippingCost > 0)
+                                                €{{ number_format($f19ShippingCost, 2, ',', '.') }}
                                             @else
                                                 Gratuite
                                             @endif
                                         </span></li>
-                                        <li><strong>IVA:</strong> <span>€{{number_format((float)auth()->user()->cartItems()->with('product')->get()->sum->totalvat, 2, '.', '')}}</span></li>
+                                        <li><strong>IVA:</strong> <span>€{{number_format((float)$f19SummaryItems->sum->totalvat, 2, '.', '')}}</span></li>
                                         @if(auth()->user()->cart_discount > 0)
                                             <li>
                                                 <strong>Coupon applicato:</strong>
@@ -157,11 +165,11 @@
                                             </button>
                                         @endif
                                         <li class="shop-cart-total"><strong>Totale:</strong> <span>
-                                            €{{ number_format(auth()->user()->cart_total, 2, ',', '.') }}
+                                            €{{ number_format($f19CartTotal, 2, ',', '.') }}
                                         </span></li>
                                     </ul>
                                     <div class="text-end mt-40">
-                                        <a href="/shop-checkout" class="theme-btn">Checkout<i
+                                        <a href="/shop-checkout" class="theme-btn">Vai al pagamento<i
                                                 class="fas fa-arrow-right"></i></a>
                                     </div>
                                 </div>

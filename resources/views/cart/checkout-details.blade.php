@@ -46,10 +46,13 @@
 .f19-details .details-back i { color: #00866e; }
 @media (max-width: 575px) { .f19-details { padding: 28px 0 36px; } .f19-details .details-card.login-form { padding: 14px; border-radius: 17px; } .f19-details .details-heading { gap: 9px; padding: 9px; } .f19-details .details-heading h2 { font-size: 17px; } .f19-details .details-heading > i { font-size: 19px; } }
 </style>
+@include('cart.purchase-style')
 @endsection
 @section('content')
-<main class="main f19-details">
-<div class="container"><div class="details-wrap">
+<main class="main f19-details f19-purchase f19-details-page">
+<div class="container">
+@include('cart.purchase-progress', ['stage' => 'shipping'])
+<div class="details-wrap">
 <header class="details-intro">
 <span class="details-icon"><i class="fas fa-shopping-cart" aria-hidden="true"></i></span>
 <h1>Completa i dati del tuo ordine</h1>
