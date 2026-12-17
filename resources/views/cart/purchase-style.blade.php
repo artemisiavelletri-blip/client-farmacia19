@@ -125,30 +125,57 @@
 .f19-purchase #checkoutStep2 .f19-add-address-wrapper {margin-top:12px;}
 .f19-purchase #checkoutStep2 .f19-add-address {min-height:43px; font-size:13px; max-width:240px;}
 .f19-purchase #checkoutStep3 .accordion-body {padding:17px 20px;}
+/* Righe di pagamento: griglia identica per tutte, senza indicatori circolari. */
 .f19-purchase #checkoutStep3 .payment {
     display:grid!important;grid-template-columns:minmax(0,1fr);grid-auto-rows:1fr;
     align-items:stretch;gap:4px!important;margin:0 0 10px!important;
 }
-.f19-purchase #checkoutStep3 .payment > li {width:100%!important;min-width:0;margin:0!important;padding:0!important;box-sizing:border-box;}
-.f19-purchase #checkoutStep3 .payment > li > .nav-link,
-.f19-purchase #checkoutStep3 .payment > li[data-id] > .nav-link,
-.f19-purchase #checkoutStep3 .payment > li.f19-wallet-item > .nav-link {
-    position:relative; width:100%!important; height:100%!important; box-sizing:border-box; min-height:53px!important; padding:6px 12px!important; gap:9px!important;
-    border-radius:10px!important; font-size:15px!important; box-shadow:none!important;
+.f19-purchase #checkoutStep3 .payment > li {
+    width:100%!important;min-width:0;margin:0!important;padding:0!important;box-sizing:border-box;
 }
-.f19-purchase #checkoutStep3 .payment > li > .nav-link > span {min-width:0; flex:1; line-height:1.4;}
-.f19-purchase #checkoutStep3 .payment > li[data-id] > .nav-link.active {background:#eff8f6!important; border-color:var(--f19-accent)!important;}
-/* Nessun indicatore circolare: la selezione resta visibile sul riquadro. */
-.f19-purchase #checkoutStep3 .payment > li > .nav-link::before,
-.f19-purchase #checkoutStep3 .payment > li > .nav-link::after {content:none!important;display:none!important;}
-.f19-purchase #checkoutStep3 .payment > li[data-id] > .nav-link.active {box-shadow:0 0 0 1px var(--f19-accent)!important;}
-.f19-purchase #checkoutStep3 .payment > li > .nav-link .checkout-card-img,
-.f19-purchase #checkoutStep3 .payment > li > .nav-link .checkout-payment-img {order:2; flex:0 0 83px!important; width:83px!important; height:35px!important; border:0!important; padding:0!important; margin:0!important;}
-.f19-purchase #checkoutStep3 .payment > li > .nav-link .checkout-card-img img,
-.f19-purchase #checkoutStep3 .payment > li > .nav-link .checkout-payment-img img {max-width:80px!important;max-height:34px!important;padding:0!important;object-fit:contain;}
-.f19-cod-fee {font-size:13px; color:var(--f19-muted);font-weight:650; white-space:nowrap; order:1;}
-/* Mantiene l'overlay del pulsante PayPal originale entro la propria riga. */
-.f19-purchase #paypalButtons {position:absolute!important; top:0!important; left:0; width:100%; height:100%; z-index:1; margin:0!important;}
+.f19-purchase #checkoutStep3 .payment > li.nav-item > .nav-link {
+    --f19-logo-col:90px;
+    position:relative;display:grid!important;grid-template-columns:minmax(0,1fr) var(--f19-logo-col);
+    align-items:center!important;justify-items:stretch;align-self:stretch;
+    width:100%!important;height:100%!important;min-height:56px!important;box-sizing:border-box;
+    margin:0!important;padding:7px 13px!important;gap:10px!important;
+    text-align:left!important;border-radius:10px!important;font-size:15px!important;box-shadow:none!important;
+}
+.f19-purchase #checkoutStep3 .payment > li.nav-item > .nav-link > span {
+    grid-column:1;grid-row:1;display:block!important;justify-self:start;align-self:center;min-width:0;
+    margin:0!important;padding:0!important;text-align:left!important;line-height:1.35;overflow-wrap:anywhere;
+}
+.f19-purchase #checkoutStep3 .payment > li[data-id] > .nav-link.active {
+    background:#eff8f6!important;border-color:var(--f19-accent)!important;box-shadow:0 0 0 1px var(--f19-accent)!important;
+}
+.f19-purchase #checkoutStep3 .payment > li.nav-item > .nav-link::before,
+.f19-purchase #checkoutStep3 .payment > li.nav-item > .nav-link::after {content:none!important;display:none!important;}
+/* I PNG originali hanno proporzioni e margini trasparenti diversi:
+   dimensioniamo la parte visibile, senza deformare né sostituire i loghi. */
+.f19-purchase #checkoutStep3 .payment > li.nav-item > .nav-link > .checkout-card-img,
+.f19-purchase #checkoutStep3 .payment > li.nav-item > .nav-link > .checkout-payment-img {
+    grid-column:2;grid-row:1;order:0;position:relative;display:flex!important;
+    align-items:center;justify-content:center;justify-self:end;
+    width:var(--f19-logo-col)!important;height:36px!important;min-width:0!important;
+    border:0!important;padding:0!important;margin:0!important;overflow:visible!important;
+}
+.f19-purchase #checkoutStep3 .payment > li.nav-item > .nav-link > :is(.checkout-card-img,.checkout-payment-img) > img {
+    display:block!important;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+    width:var(--f19-logo-w,76px)!important;height:var(--f19-logo-h,36px)!important;
+    max-width:none!important;max-height:none!important;margin:0!important;padding:0!important;
+    object-fit:contain;pointer-events:none;
+}
+.f19-purchase #checkoutStep3 .f19-pay-logo-cards {--f19-logo-w:82px;--f19-logo-h:82px;}
+.f19-purchase #checkoutStep3 .f19-pay-logo-apple {--f19-logo-w:69px;--f19-logo-h:69px;}
+.f19-purchase #checkoutStep3 .f19-pay-logo-google {--f19-logo-w:88px;--f19-logo-h:48px;}
+.f19-purchase #checkoutStep3 .f19-pay-logo-paypal {--f19-logo-w:82px;--f19-logo-h:26px;}
+.f19-purchase #checkoutStep3 .f19-pay-generic-icon {color:var(--f19-accent-dark);font-size:27px;line-height:1;display:inline-flex;align-items:center;justify-content:center;gap:4px;}
+.f19-purchase #checkoutStep3 .f19-pay-generic-icon .fa-coins {font-size:19px;}
+/* PayPal mantiene l'overlay del SDK senza incidere sulle dimensioni della riga. */
+.f19-purchase #paypalButtons {
+    position:absolute!important;inset:0!important;width:100%!important;height:100%!important;
+    z-index:1;margin:0!important;padding:0!important;opacity:0!important;
+}
 .f19-purchase #checkoutStep3 .f19-cards-section {max-width:100%; min-width:0;}
 .f19-purchase .theme-btn:focus-visible, .f19-purchase a:focus-visible, .f19-purchase button:focus-visible {outline:3px solid #64c6bc;outline-offset:3px;}
 @media (min-width:1200px) {
@@ -184,10 +211,15 @@
     .f19-purchase #checkoutStep2 .f19-address-card {padding:12px;gap:9px;}
     .f19-purchase #checkoutStep2 .f19-address-details {gap:7px;}
     .f19-purchase #checkoutStep2 .f19-address-icon {width:25px;flex-basis:25px;}
-    .f19-purchase #checkoutStep3 .payment > li > .nav-link,.f19-purchase #checkoutStep3 .payment > li[data-id] > .nav-link,.f19-purchase #checkoutStep3 .payment > li.f19-wallet-item > .nav-link {font-size:13px!important;min-height:52px!important;padding:5px 10px!important;gap:7px!important;}
-    .f19-purchase #checkoutStep3 .payment > li > .nav-link .checkout-card-img,.f19-purchase #checkoutStep3 .payment > li > .nav-link .checkout-payment-img {width:58px!important;flex-basis:58px!important;height:33px!important;}
-    .f19-purchase #checkoutStep3 .payment > li > .nav-link .checkout-card-img img,.f19-purchase #checkoutStep3 .payment > li > .nav-link .checkout-payment-img img {max-width:58px!important;max-height:31px!important;}
-    .f19-cod-fee {font-size:11px;}
+    .f19-purchase #checkoutStep3 .payment > li.nav-item > .nav-link {
+        --f19-logo-col:76px;min-height:54px!important;padding:6px 10px!important;gap:8px!important;font-size:14px!important;
+    }
+    .f19-purchase #checkoutStep3 .f19-pay-logo-cards {--f19-logo-w:73px;--f19-logo-h:73px;}
+    .f19-purchase #checkoutStep3 .f19-pay-logo-apple {--f19-logo-w:62px;--f19-logo-h:62px;}
+    .f19-purchase #checkoutStep3 .f19-pay-logo-google {--f19-logo-w:76px;--f19-logo-h:42px;}
+    .f19-purchase #checkoutStep3 .f19-pay-logo-paypal {--f19-logo-w:73px;--f19-logo-h:23px;}
+    .f19-purchase #checkoutStep3 .f19-pay-generic-icon {font-size:24px;}
+    .f19-purchase #checkoutStep3 .f19-pay-generic-icon .fa-coins {font-size:17px;}
     .f19-order-product {grid-template-columns:46px minmax(0,1fr) auto;gap:8px;}
     .f19-order-image {width:46px;height:58px;}
     .f19-order-price {font-size:13px;}

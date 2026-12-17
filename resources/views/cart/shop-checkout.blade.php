@@ -1471,9 +1471,7 @@
                                                                style="text-align: left!important;">
 
                                                                 <div class="checkout-card-img" style="display: inline;">
-                                                                    <img src="{{ asset('/img/payment/cards.png') }}"
-                                                                         alt="Carte di pagamento"
-                                                                         style="width: 80px!important;">
+                                                                    <img class="f19-pay-logo-cards" src="{{ asset('/img/payment/cards.png') }}" alt="Carte di pagamento">
                                                                 </div>
 
                                                                 <span>Paga con Carta</span>
@@ -1496,8 +1494,7 @@
                                                                style="text-align:left!important; cursor:pointer;">
 
                                                                 <div class="checkout-card-img">
-                                                                    <img src="{{ asset('/img/payment/apple-pay.png') }}"
-                                                                         alt="Apple Pay">
+                                                                    <img class="f19-pay-logo-apple" src="{{ asset('/img/payment/apple-pay.png') }}" alt="Apple Pay">
                                                                 </div>
 
                                                                 <span>Apple Pay</span>
@@ -1522,8 +1519,7 @@
                                                                style="text-align:left!important; cursor:pointer;">
 
                                                                 <div class="checkout-card-img">
-                                                                    <img src="{{ asset('/img/payment/google-pay.svg') }}"
-                                                                         alt="Google Pay">
+                                                                    <img class="f19-pay-logo-google" src="{{ asset('/img/payment/google-pay.svg') }}" alt="Google Pay">
                                                                 </div>
 
                                                                 <span>Google Pay</span>
@@ -1541,9 +1537,7 @@
                                                                style="text-align: left!important;">
 
                                                                 <div class="checkout-payment-img" style="display: inline;">
-                                                                    <img src="{{ asset('/img/payment/bonifico.png') }}"
-                                                                         alt=""
-                                                                         style="width: 80px!important;">
+                                                                    <i class="fas fa-building-columns f19-pay-generic-icon" aria-hidden="true"></i>
                                                                 </div>
 
                                                                 <span>Paga con Bonifico</span>
@@ -1560,12 +1554,10 @@
                                                                style="text-align: left!important;">
 
                                                                 <div class="checkout-payment-img cod" style="display: inline;">
-                                                                    <img src="{{ asset('/img/payment/cash.png') }}"
-                                                                         alt=""
-                                                                         style="width: 80px!important;padding: 10px!important;">
+                                                                    <span class="f19-pay-generic-icon" aria-hidden="true"><i class="fas fa-truck"></i><i class="fas fa-coins"></i></span>
                                                                 </div>
 
-                                                                <span>Paga alla Consegna</span><small class="f19-cod-fee">+ €2,00</small>
+                                                                <span>Paga alla Consegna</span>
                                                             </a>
                                                         </li>
                                                         <li class="nav-item" role="presentation"
@@ -1573,9 +1565,7 @@
 
                                                             <a class="nav-link" type="button">
                                                                 <div class="checkout-payment-img cod" style="display: inline;">
-                                                                    <img src="{{ asset('/img/payment/paypal-3.png') }}"
-                                                                         alt=""
-                                                                         style="width: 80px!important;padding: 10px!important;">
+                                                                    <img class="f19-pay-logo-paypal" src="{{ asset('/img/payment/paypal-3.png') }}" alt="PayPal">
                                                                 </div>
 
                                                                 <span>PayPal</span>
