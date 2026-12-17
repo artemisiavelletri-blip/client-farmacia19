@@ -9,9 +9,10 @@
     @else
         <p>Utilizziamo cookie necessari per la sicurezza, l'accesso e il carrello. Al momento gli strumenti di tracciamento facoltativi non sono attivi.</p>
     @endif
+    <p>Se rifiuti, restano attivi soltanto i cookie necessari.</p>
     <a class="f19-cookie-policy" href="{{ url('/privacy-policy#cookie-policy') }}">Leggi la Cookie Policy</a>
     <div class="f19-cookie-actions" id="f19-cookie-actions">
-        <button class="f19-cookie-button" type="button" data-f19-cookie-action="reject">Solo necessari</button>
+        <button class="f19-cookie-button" type="button" data-f19-cookie-action="reject">Rifiuta tutti</button>
         @if(config('f19-cookies.analytics_enabled', false))
             <button class="f19-cookie-button" type="button" data-f19-cookie-action="accept">Accetta tutti</button>
         @endif

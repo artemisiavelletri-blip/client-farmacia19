@@ -1,0 +1,102 @@
+/* Farmacia19 – informative privacy e cookie, stili limitati alla pagina. */
+.f19-privacy-page {
+    --privacy-ink:#07344b;
+    --privacy-text:#3c5665;
+    --privacy-accent:#007e77;
+    --privacy-border:#dde8e9;
+    background:#f3f6f7;
+    padding:48px 0 72px;
+}
+.f19-privacy-page .f19-privacy-shell {max-width:1000px;padding-inline:24px}
+.f19-privacy-page .f19-privacy-hero {
+    display:flex;align-items:center;gap:22px;border-radius:20px;
+    background:linear-gradient(112deg,#07344b,#075d64);
+    color:#fff;padding:32px 38px;margin-bottom:22px;
+}
+.f19-privacy-page .f19-privacy-hero-icon {
+    width:66px;height:66px;border-radius:18px;background:rgba(255,255,255,.13);
+    display:flex;align-items:center;justify-content:center;flex:none;font-size:28px;color:#fff;
+}
+.f19-privacy-page .f19-privacy-hero h1 {
+    color:#fff;font-size:clamp(25px,3vw,34px);line-height:1.2;font-weight:750;margin:0 0 8px;
+}
+.f19-privacy-page .f19-privacy-hero p {color:#e1f3f4;font-size:15px;line-height:1.65;margin:0}
+.f19-privacy-page .f19-privacy-nav {display:flex;flex-wrap:wrap;gap:10px;margin-bottom:24px}
+.f19-privacy-page .f19-privacy-nav a {
+    display:inline-flex;align-items:center;justify-content:center;min-height:44px;
+    border-radius:10px;border:1px solid var(--privacy-border);background:#fff;
+    color:var(--privacy-ink);padding:11px 20px;font-size:14px;font-weight:700;text-decoration:none;
+    transition:background .15s,color .15s;
+}
+.f19-privacy-page .f19-privacy-nav a:hover,.f19-privacy-page .f19-privacy-nav a:focus-visible {
+    color:var(--privacy-accent);background:#e8f6f2;border-color:#80c8bd;
+}
+.f19-privacy-page .f19-privacy-card {
+    display:block;scroll-margin-top:110px;background:#fff;border:1px solid var(--privacy-border);
+    border-radius:20px;margin-bottom:26px;overflow:hidden;
+}
+.f19-privacy-page .f19-privacy-card:last-child {margin-bottom:0}
+.f19-privacy-page .f19-privacy-card-head {padding:28px 36px 24px;border-bottom:1px solid var(--privacy-border)}
+.f19-privacy-page .f19-privacy-card-head h2 {font-size:26px;font-weight:750;color:var(--privacy-ink);line-height:1.3;margin:0 0 6px}
+.f19-privacy-page .f19-privacy-card-head p {font-size:14px;color:#57717e;line-height:1.55;margin:0}
+.f19-privacy-page .f19-privacy-content {padding:30px 36px 36px;color:var(--privacy-text)}
+.f19-privacy-page .f19-privacy-content p {color:var(--privacy-text);font-size:15px;line-height:1.85;margin:0 0 17px;overflow-wrap:anywhere}
+.f19-privacy-page .f19-privacy-content p:last-child {margin-bottom:0}
+.f19-privacy-page .f19-privacy-content .f19-privacy-lead {
+    color:var(--privacy-ink);font-weight:600;line-height:1.65;background:#eaf6f3;
+    border-left:3px solid var(--privacy-accent);border-radius:8px;padding:15px 19px;margin-bottom:28px;
+}
+.f19-privacy-page .f19-privacy-section {margin-top:27px;padding-top:24px;border-top:1px solid var(--privacy-border)}
+.f19-privacy-page .f19-privacy-section h3 {font-size:19px;color:var(--privacy-ink);font-weight:750;line-height:1.35;margin:0 0 13px}
+.f19-privacy-page .f19-privacy-content a {color:var(--privacy-accent);text-decoration:underline;text-underline-offset:2px;word-break:break-word}
+.f19-privacy-page .f19-privacy-table-wrap {margin:22px 0 4px;overflow-x:auto;border:1px solid var(--privacy-border);border-radius:12px}
+.f19-privacy-page .f19-privacy-table {
+    width:100%;margin:0;border-collapse:collapse;table-layout:fixed;color:var(--privacy-text);
+    font-size:14px;line-height:1.6;
+}
+.f19-privacy-page .f19-privacy-table th,.f19-privacy-page .f19-privacy-table td {
+    padding:15px 17px;text-align:left;vertical-align:top;overflow-wrap:anywhere;border-bottom:1px solid var(--privacy-border);
+}
+.f19-privacy-page .f19-privacy-table th {background:#eaf6f3;color:var(--privacy-ink);font-weight:750}
+.f19-privacy-page .f19-privacy-table td:first-child {font-weight:650;color:var(--privacy-ink)}
+.f19-privacy-page .f19-privacy-table tr:last-child td {border-bottom:0}
+.f19-privacy-page .f19-privacy-table tr:nth-child(even) td {background:#f8fafb}
+.f19-privacy-page .f19-privacy-manage {
+    display:inline-flex;align-items:center;justify-content:center;min-height:46px;
+    padding:12px 20px;border:1px solid var(--privacy-accent);border-radius:10px;color:#fff;
+    background:var(--privacy-accent);font-weight:700;font-size:14px;cursor:pointer;margin-top:8px;line-height:1.5;
+}
+.f19-privacy-page .f19-privacy-manage:hover {color:#fff;background:#05635e}
+.f19-privacy-page a:focus-visible,.f19-privacy-page button:focus-visible {outline:2px solid var(--privacy-ink);outline-offset:3px}
+@media(max-width:600px){
+    .f19-privacy-page {padding:25px 0 42px}
+    .f19-privacy-page .f19-privacy-shell {padding-inline:14px}
+    .f19-privacy-page .f19-privacy-hero {padding:22px 18px;gap:13px;border-radius:15px;align-items:flex-start;margin-bottom:14px}
+    .f19-privacy-page .f19-privacy-hero-icon {width:44px;height:44px;border-radius:12px;font-size:21px}
+    .f19-privacy-page .f19-privacy-hero p {font-size:13px}
+    .f19-privacy-page .f19-privacy-nav {gap:8px;margin-bottom:17px}
+    .f19-privacy-page .f19-privacy-nav a {flex:1;padding:10px;font-size:13px}
+    .f19-privacy-page .f19-privacy-card {border-radius:15px;margin-bottom:18px}
+    .f19-privacy-page .f19-privacy-card-head {padding:20px 19px 17px}
+    .f19-privacy-page .f19-privacy-card-head h2 {font-size:23px}
+    .f19-privacy-page .f19-privacy-content {padding:22px 19px 24px}
+    .f19-privacy-page .f19-privacy-content p {font-size:14px;line-height:1.8}
+    .f19-privacy-page .f19-privacy-section {margin-top:22px;padding-top:21px}
+    .f19-privacy-page .f19-privacy-section h3 {font-size:18px}
+    .f19-privacy-page .f19-privacy-table-wrap {overflow:visible;border:0;border-radius:0}
+    .f19-privacy-page .f19-privacy-table,.f19-privacy-page .f19-privacy-table tbody {display:block}
+    .f19-privacy-page .f19-privacy-table thead {
+        position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;
+    }
+    .f19-privacy-page .f19-privacy-table tr {
+        display:block;border:1px solid var(--privacy-border);border-radius:11px;overflow:hidden;margin-bottom:12px;
+    }
+    .f19-privacy-page .f19-privacy-table td,.f19-privacy-page .f19-privacy-table tr:nth-child(even) td {
+        display:block;width:100%;padding:11px 14px;background:#fff;border-bottom:0;font-size:13px;
+    }
+    .f19-privacy-page .f19-privacy-table td:first-child {background:#eaf6f3!important}
+    .f19-privacy-page .f19-privacy-table td:not(:first-child)::before {
+        content:attr(data-label);display:block;font-size:11px;color:#57717e;font-weight:700;margin-bottom:3px;
+    }
+    .f19-privacy-page .f19-privacy-manage {width:100%}
+}
