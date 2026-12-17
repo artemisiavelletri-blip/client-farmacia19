@@ -121,3 +121,9 @@ body.f19-panel-lock {overflow:hidden!important;overscroll-behavior:none;}
     outline:none!important;border:0!important;box-shadow:none!important;
 }
 .f19-header-panel .f19-category-search:focus-within {border-color:#dce5e9;box-shadow:none!important;}
+
+html body > .preloader {
+ position:fixed!important; inset:0!important; width:100%!important; height:100%!important;
+ z-index:2147483647!important; pointer-events:auto!important;
+ align-items:center; justify-content:center;
+}

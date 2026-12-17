@@ -50,7 +50,15 @@
         active=null;trigger=null;pinned=false;
         if(restoreFocus&&visible(previous)) previous.focus({preventScroll:true});
     }
+    const loader=document.querySelector('body > .preloader');
+    const loading=()=>loader && !loader.hidden && getComputedStyle(loader).display!=='none' && getComputedStyle(loader).visibility!=='hidden';
+    if(loader){
+        new MutationObserver(()=>{
+            if(loading()) close(false);
+        }).observe(loader,{attributes:true,attributeFilter:['style','class','hidden']});
+    }
     function open(key, anchor, click, keyboard=false) {
+        if(loading()) return;
         const panel=panelFor(key);
         if(!panel)return;
         cancelTimer();
