@@ -1,0 +1,63 @@
+.fa19-area.user-area{--ink:#07364c;--green:#006f68;--line:#dce7eb;--soft:#e6f7f4;--muted:#526c7c;background:#f3f7fa!important;color:var(--ink);padding:34px 0 56px!important;font-size:15px;line-height:1.5}
+.fa19-area .container{max-width:1320px}
+.fa19-area .fa19-title{border-left:5px solid #009b91;padding-left:15px;margin:0 0 24px}
+.fa19-area .fa19-title h1{font-size:clamp(26px,3vw,36px);letter-spacing:-.7px;color:var(--ink);margin:0;font-weight:750}
+.fa19-title p{font-size:15px;color:var(--muted);margin:4px 0 0}
+.fa19-area .user-card,.fa19-side{background:white;border:1px solid var(--line);border-radius:16px;box-shadow:0 4px 15px #07364c08;padding:24px;margin:0 0 18px;min-width:0}
+.fa19-side{padding:14px}
+.fa19-id,.fa19-side a,.fa19-side summary,.fa19-danger{display:flex;align-items:center;gap:12px}
+.fa19-id{padding:6px 4px 18px;margin-bottom:12px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.fa19-id span{display:grid;place-items:center;flex:none;width:50px;height:50px;border-radius:50%;background:var(--soft);color:var(--green);font-size:20px;font-weight:750}
+.fa19-id small{display:block;color:var(--muted);font-size:13px}
+.fa19-side a,.fa19-side summary{padding:13px 10px;color:var(--ink);font-weight:550;font-size:14px;border-radius:9px;line-height:1.35;text-decoration:none}
+.fa19-side a i:first-child{width:18px;text-align:center;color:var(--green);font-size:16px}
+.fa19-side i:last-child{margin-left:auto;font-size:11px}
+.fa19-side a:last-child{border-top:1px solid var(--line);margin-top:10px;padding-top:16px}
+.fa19-side a:hover,.fa19-side a[aria-current],.fa19-side summary{background:var(--soft);color:var(--green);font-weight:700}
+.fa19-side summary,.fa19-side summary::-webkit-details-marker{display:none}
+.fa19-area .user-card .user-card-title{color:var(--ink);font-weight:750;font-size:clamp(19px,2vw,24px);letter-spacing:-.4px;margin:0 0 18px;padding:0;border:0}
+.fa19-area .user-card .user-card-header{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:16px;margin-bottom:16px}
+.fa19-area .user-card-header .user-card-title{margin:0}
+.fa19-area .user-card .form-group{margin-bottom:16px}
+.fa19-area .user-card label{font-size:14px;font-weight:600;color:var(--ink);margin-bottom:6px}
+.fa19-area .user-card .form-control,.fa19-area .user-card .form-select{border:1px solid #ccdae2;border-radius:9px;min-height:45px;padding:10px 13px;color:var(--ink);background-color:#fff;font-size:15px}
+.fa19-area .user-card .form-control:focus,.fa19-area .user-card .form-select:focus{border-color:#00897f;box-shadow:0 0 0 3px #00897f18}
+.fa19-area .user-card .theme-btn,.fa19-area .fa19-save{background:var(--green);color:white!important;padding:11px 18px;border:0;border-radius:9px;font-size:14px;font-weight:650;line-height:1.5;box-shadow:none;text-transform:none}
+.fa19-area .theme-btn:hover,.fa19-area .fa19-save:hover{background:#005750}
+.fa19-area .user-form form{text-align:right}
+.fa19-area .user-form form>.row{text-align:left}
+.fa19-area .fa19-save{display:block;margin-left:auto}
+.fa19-area .mobile-table-custom{overflow-x:auto}
+.fa19-area .user-card table{width:100%;margin:0;border-spacing:0;border-collapse:collapse;white-space:normal!important}
+.fa19-area .user-card table :is(th,td){background:#fff!important;padding:16px 9px;border-radius:0;border-bottom:1px solid var(--line);vertical-align:middle;line-height:1.45;font-size:14px;color:var(--ink);overflow-wrap:anywhere}
+.fa19-area .user-card table th{color:var(--muted);font-size:13px;font-weight:600;padding-top:5px}
+.fa19-area .user-card table tr:last-child td{border-bottom:0}
+.fa19-area .user-card table :is(td,th):last-child{text-align:right;white-space:nowrap}
+.fa19-area .user-card table td:first-child{font-weight:650}
+.fa19-area .user-card .table-list-img.w-25{width:62px!important;background:white;border:1px solid var(--line);padding:6px;border-radius:8px}
+.fa19-area .user-card .table-list-img img{width:100%;height:34px;object-fit:contain}
+.fa19-area table .btn{border:none;background:transparent;color:var(--green);font-size:13px;font-weight:600;padding:8px}
+.fa19-area table .btn-outline-danger{color:#b32832}
+.fa19-area table .btn:hover{background:var(--soft);color:var(--ink)}
+.fa19-area .fa19-password{position:relative}
+.fa19-area .fa19-password input.form-control{padding-right:48px}
+.fa19-password button{position:absolute;right:2px;top:50%;transform:translateY(-50%);width:42px;height:42px;color:var(--ink);background:transparent;border:none}
+.fa19-area .fa19-danger{justify-content:space-between;flex-wrap:wrap;background:#fff6f6;border:1px solid #f3d9db;border-radius:13px;padding:16px 20px;color:#a52a31}
+.fa19-danger button{border:1px solid #bf333c;background:white;color:#ae2029;border-radius:8px;padding:9px 16px;font-weight:650}
+.fa19-danger button:hover{background:#ae2029;color:white}
+.fa19-area :is(button,a,summary):focus-visible{outline:3px solid #008b82;outline-offset:2px}
+@media(max-width:991px){
+.fa19-side summary{display:flex;cursor:pointer;list-style:none}
+.fa19-side details[open] summary i{transform:rotate(180deg)}
+.fa19-side{padding:10px}
+.fa19-id{padding:4px 6px 12px}
+.fa19-area.user-area{padding:22px 0 32px!important}
+.fa19-area .user-card{padding:17px}
+}
+@media(max-width:767px){
+.fa19-area .fa19-save,.fa19-danger button{width:100%}
+.fa19-area .user-card .form-control{font-size:16px}
+.fa19-area .user-card-header{gap:8px}
+.fa19-area :is(.f19-billing-card,.f19-shipping-card){box-shadow:none!important;border:1px solid var(--line);border-radius:12px;text-align:left}
+.fa19-area .fa19-title{margin-bottom:16px}
+}

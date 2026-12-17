@@ -6,6 +6,7 @@
         
     </style>
 
+<link rel="stylesheet" href="{{ asset('css/f19-account.css') }}?v={{ filemtime(public_path('css/f19-account.css')) }}">
 @endsection
 
 @section('content')
@@ -14,8 +15,11 @@
 
 
         <!-- user dashboard -->
-        <div class="user-area bg pt-100 pb-80">
+        <div class="user-area fa19-area">
             <div class="container">
+                <header class="fa19-title"><h1>Il mio account</h1>
+                    <p>Gestisci i tuoi dati, gli indirizzi e i metodi di pagamento.</p>
+                </header>
                 <div class="row">
                     <div class="col-lg-3">
                         @include('auth.settingsSideBar')
@@ -26,10 +30,10 @@
                                 <div class="col-lg-12">
                                     <div class="user-card">
                                         <div class="user-card-header mobile-card-header">
-                                            <h4 class="user-card-title">Indirizzo di Spedizione</h4>
+                                            <h4 class="user-card-title">Indirizzi di spedizione</h4>
                                             <div class="user-card-header-right f19-shipping-desktop">
                                                 <a href="/settings/create-address/shipping" class="theme-btn">
-                                                    <span class="far fa-plus-circle"></span> Aggiungi Indirizzo
+                                                    <span class="far fa-plus-circle"></span> Nuovo indirizzo
                                                 </a>
                                             </div>
                                         </div>
@@ -52,7 +56,7 @@
                                                     </thead>
 
                                                     <tbody>
-                                                        @foreach($shipping_address as $address)
+                                                        @forelse($shipping_address as $address)
                                                             <tr>
                                                                 <td data-label="Destinatario">
                                                                     <span class="table-list-code">
@@ -65,7 +69,7 @@
                                                                 </td>
 
                                                                 <td data-label="Città">
-                                                                    {{ $address->city->name }}
+                                                                    {{ $address->city?->name }}
                                                                 </td>
 
                                                                 <td data-label="Cap">
@@ -76,20 +80,22 @@
                                                                     <a href="/settings/edit-address/shipping/{{ $address->id }}"
                                                                        class="btn btn-outline-secondary btn-sm rounded-2"
                                                                        data-tooltip="tooltip"
-                                                                       title="Edit">
-                                                                        <i class="far fa-pen"></i>
+                                                                       title="Modifica">
+                                                                        <i class="far fa-pen"></i> Modifica
                                                                     </a>
 
                                                                     <a href="#"
                                                                        class="btn btn-outline-danger btn-sm rounded-2 delete-address"
                                                                        data-tooltip="tooltip"
-                                                                       title="Delete"
+                                                                       title="Rimuovi"
                                                                        data-id="{{ $address->id }}">
-                                                                        <i class="far fa-trash-can"></i>
+                                                                        <i class="far fa-trash-can"></i> Rimuovi
                                                                     </a>
                                                                 </td>
                                                             </tr>
-                                                        @endforeach
+                                                        @empty
+<tr><td colspan="5">Nessun indirizzo di spedizione salvato.</td></tr>
+@endforelse
                                                     </tbody>
                                                 </table>
                                             </div>
@@ -140,7 +146,7 @@
 
                                                             <div class="f19-shipping-info">
                                                                 <small>CITTÀ</small>
-                                                                <strong>{{ $address->city->name }}</strong>
+                                                                <strong>{{ $address->city?->name }}</strong>
                                                             </div>
                                                         </div>
 
@@ -226,10 +232,11 @@
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script>
         document.querySelectorAll('.delete-address').forEach(btn => {
-            btn.addEventListener('click', async () => {
+            btn.addEventListener('click', async (event) => {
+                event.preventDefault();
 
                 Swal.fire({
-                    title: "Sei sicuro di voler eliminare questo metodo di pagamento?",
+                    title: "Sei sicuro di voler eliminare questo indirizzo di spedizione?",
                     icon: "warning",
                     showCancelButton: true,
                     confirmButtonText: "Elimina"

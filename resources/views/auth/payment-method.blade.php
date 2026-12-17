@@ -53,13 +53,19 @@
 
     ?>
 
+@section('css')
+<link rel="stylesheet" href="{{ asset('css/f19-account.css') }}?v={{ filemtime(public_path('css/f19-account.css')) }}">
+@endsection
 @section('content')
 
     <main class="main">
 
         <!-- user dashboard -->
-        <div class="user-area bg pt-100 pb-80">
+        <div class="user-area fa19-area">
             <div class="container">
+                <header class="fa19-title"><h1>Il mio account</h1>
+                    <p>Gestisci i tuoi dati, gli indirizzi e i metodi di pagamento.</p>
+                </header>
                 <div class="row">
                     <div class="col-lg-3">
                         @include('auth.settingsSideBar')
@@ -70,14 +76,14 @@
                                 <div class="col-lg-12">
                                     <div class="user-card">
                                         <div class="user-card-header mobile-card-header">
-                                            <h4 class="user-card-title">Metodo di Pagamento</h4>
+                                            <h4 class="user-card-title">Metodi di pagamento</h4>
                                             <div class="user-card-header-right f19-payment-desktop">
                                                 <form method='POST' action='<?php echo $requestUrl ?>'>
                                                     <?php foreach ($requestParams as $name => $value) { ?>
                                                         <input type='hidden' name='<?php echo $name; ?>' value='<?php echo htmlentities($value); ?>' />
                                                     <?php } ?>
                                                     
-                                                    <button class="theme-btn"><span class="far fa-plus-circle"></span>Aggiungi Metodo di Pagamento</button>
+                                                    <button class="theme-btn"><span class="far fa-plus-circle"></span>Aggiungi metodo</button>
                                                 </form>
                                             </div>
                                         </div>
@@ -96,7 +102,7 @@
                                                         </tr>
                                                     </thead>
                                                     <tbody>
-                                                        @foreach($payment_method as $card)
+                                                        @forelse($payment_method as $card)
                                                             <tr>
                                                                 <td>
                                                                     <div class="table-list-img w-25" style="height: auto!important;">
@@ -110,13 +116,15 @@
                                                                     </div>
                                                                 </td>
                                                                 <td data-label="Nome Carta"><span class="table-list-code">{{$card->holder_name}}</span></td>
-                                                                <td data-label="Numero Carta">***********{{$card->last4}}</td>
+                                                                <td data-label="Numero Carta">•••• {{$card->last4}}</td>
                                                                 <td data-label="Data Scadenza">{{$card->exp_month}}/{{$card->exp_year}}</td>
                                                                 <td data-label="Azione">
-                                                                    <a href="#" class="btn btn-outline-danger btn-sm rounded-2 delete-card" data-tooltip="tooltip" title="Delete" data-id="{{$card->stripe_payment_method_id}}"><i class="far fa-trash-can"></i></a>
+                                                                    <a href="#" class="btn btn-outline-danger btn-sm rounded-2 delete-card" data-tooltip="tooltip" title="Rimuovi" data-id="{{$card->stripe_payment_method_id}}"><i class="far fa-trash-can"></i> Rimuovi</a>
                                                                 </td>
                                                             </tr>
-                                                        @endforeach
+                                                        @empty
+<tr><td colspan="5">Nessuna carta salvata.</td></tr>
+@endforelse
                                                     </tbody>
                                                 </table>
                                             </div>
@@ -265,7 +273,8 @@
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script>
         document.querySelectorAll('.delete-card').forEach(btn => {
-            btn.addEventListener('click', async () => {
+            btn.addEventListener('click', async (event) => {
+                event.preventDefault();
 
                 Swal.fire({
                     title: "Sei sicuro di voler eliminare questo metodo di pagamento?",

@@ -1,16 +1,41 @@
-<div class="sidebar">
-    <div class="sidebar-top">
-        <div class="sidebar-profile-img">
-            <img src="{{ asset('/img/logo/logo.png') }}" alt="" style="margin-top: 10px;">
-        </div>
-        <h5>{{Auth::user()->name . ' ' . Auth::user()->surname}}</h5>
-        <p>{{Auth::user()->email}}</p>
+@php
+    $customer19 = auth()->user();
+    $menu19 = [
+        ['user-profile','Profilo','user'],
+        ['billing-address','Indirizzo di fatturazione','file-alt'],
+        ['shipping-address','Indirizzi di spedizione','map-marker-alt'],
+        ['payment-method','Metodi di pagamento','credit-card'],
+        ['logout','Esci','sign-out-alt'],
+    ];
+    $active19 = match(true) {
+        request()->is('settings/*/billing','settings/billing-address') => 1,
+        request()->is('settings/*/shipping*','settings/shipping-address') => 2,
+        request()->is('settings/payment-method') => 3,
+        default => 0
+    };
+@endphp
+<aside class="fa19-side">
+    <div class="fa19-id">
+        <span aria-hidden="true">{{ mb_strtoupper(mb_substr(trim((string)$customer19->name),0,1).mb_substr(trim((string)$customer19->surname),0,1)) }}</span>
+        <div><strong>{{ $customer19->name }} {{ $customer19->surname }}</strong><small>{{ $customer19->email }}</small></div>
     </div>
-    <ul class="sidebar-list">
-        <li><a href="/settings/user-profile"><i class="far fa-user"></i> Profilo</a></li>
-        <li><a href="/settings/billing-address"><i class="far fa-location-dot"></i> Indirizzo Fatturazione</a></li>
-        <li><a href="/settings/shipping-address"><i class="far fa-location-dot"></i> Indirizzi Spedizione</a></li>
-        <li><a href="/settings/payment-method"><i class="far fa-wallet"></i> Metodi di Pagamento</a></li>
-        <li><a href="/logout"><i class="far fa-sign-out"></i> Esci</a></li>
-    </ul>
-</div>
+    <details open>
+        <summary>{{ $menu19[$active19][1] }} <i class="fas fa-chevron-down" aria-hidden="true"></i></summary>
+        <nav aria-label="Impostazioni account">
+            @foreach($menu19 as $index19 => [$path19,$label19,$icon19])
+                <a href="{{ $path19 === 'logout' ? '/logout' : '/settings/'.$path19 }}" @if($active19 === $index19) aria-current="page" @endif>
+                    <i class="fas fa-{{ $icon19 }}" aria-hidden="true"></i>{{ $label19 }}<i class="fas fa-chevron-right" aria-hidden="true"></i>
+                </a>
+            @endforeach
+        </nav>
+    </details>
+</aside>
+<script>
+(() => {
+    const menu=document.currentScript.previousElementSibling.querySelector('details');
+    const small=matchMedia('(max-width:991px)');
+    const sync=()=>menu.open=!small.matches;
+    sync();
+    small.addEventListener?.('change',sync);
+})();
+</script>

@@ -1,13 +1,19 @@
 @extends('master')
 
+@section('css')
+<link rel="stylesheet" href="{{ asset('css/f19-account.css') }}?v={{ filemtime(public_path('css/f19-account.css')) }}">
+@endsection
 @section('content')
 
     <main class="main">
 
 
         <!-- user dashboard -->
-        <div class="user-area bg pt-100 pb-80">
+        <div class="user-area fa19-area">
             <div class="container">
+                <header class="fa19-title"><h1>Il mio account</h1>
+                    <p>Gestisci i tuoi dati, gli indirizzi e i metodi di pagamento.</p>
+                </header>
                 <div class="row">
                     <div class="col-lg-3">
                         @include('auth.settingsSideBar')
@@ -18,7 +24,7 @@
                                 <div class="col-lg-12">
                                     <div class="user-card">
                                         <div class="user-card-header">
-                                            <h4 class="user-card-title">Modifica Indirizzo di Spedizione</h4>
+                                            <h4 class="user-card-title">Modifica indirizzo di spedizione</h4>
                                         </div>
                                         <div class="user-form">
                                             @if ($errors->any())
