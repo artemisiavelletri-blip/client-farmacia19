@@ -322,3 +322,6 @@ Route::middleware('doctor')->group(function () {
     Route::get('/brand', [DashboardController::class, 'brand'])->name('brand');
     });
 //});
+
+// Farmacia19: consenso cookie, route web con CSRF.
+require __DIR__ . '/f19-cookie-consent.php';
