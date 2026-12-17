@@ -1,5 +1,178 @@
 @extends('master')
 
+@section('css')
+<style>
+/* Bestseller: navigazione desktop a schede, selettore mobile. */
+.f19-bestseller .f19-bestseller-nav {
+    position: relative;
+    margin: 20px 0 30px;
+}
+.f19-bestseller .f19-bestseller-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: stretch;
+    gap: 0 16px;
+    padding: 0;
+    margin: 0;
+    list-style: none;
+    border-bottom: 1px solid #dce5e9;
+}
+.f19-bestseller .f19-bestseller-tabs .nav-item {
+    margin: 0;
+    min-width: 0;
+}
+.f19-bestseller .f19-bestseller-tabs .nav-link {
+    position: relative;
+    width: 100%;
+    padding: 12px 0 14px;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: #07364c;
+    font-size: clamp(14px, 1.15vw, 17px);
+    font-weight: 550;
+    line-height: 1.4;
+    text-align: left;
+    box-shadow: none;
+    transition: color .18s ease;
+}
+.f19-bestseller .f19-bestseller-tabs .nav-link:hover,
+.f19-bestseller .f19-bestseller-tabs .nav-link.active {
+    color: #007f76;
+    background: transparent;
+}
+.f19-bestseller .f19-bestseller-tabs .nav-link.active {
+    font-weight: 700;
+}
+.f19-bestseller .f19-bestseller-tabs .nav-link::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 3px;
+    background: #009b91;
+    transform: scaleX(0);
+    transform-origin: left center;
+    transition: transform .2s ease;
+}
+.f19-bestseller .f19-bestseller-tabs .nav-link.active::after {
+    transform: scaleX(1);
+}
+.f19-bestseller .f19-bestseller-toggle {
+    display: none;
+}
+.f19-bestseller .f19-bestseller-check {
+    display: none;
+}
+.f19-bestseller .f19-bestseller-toggle:focus-visible,
+.f19-bestseller .f19-bestseller-tabs .nav-link:focus-visible {
+    outline: 2px solid #008b82;
+    outline-offset: 3px;
+}
+@media (max-width: 991px) {
+    .f19-bestseller .f19-bestseller-nav {
+        margin: 16px 0 24px;
+        z-index: 3;
+    }
+    .f19-bestseller .f19-bestseller-tabs {
+        flex-direction: column;
+        gap: 0;
+    }
+    .f19-bestseller .f19-bestseller-nav.is-ready .f19-bestseller-toggle {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        width: 100%;
+        min-height: 48px;
+        padding: 11px 14px;
+        color: #07364c;
+        background: #fff;
+        border: 1px solid #d3e0e5;
+        border-radius: 9px;
+        font-size: 15px;
+        font-weight: 650;
+        line-height: 1.4;
+        text-align: left;
+    }
+    .f19-bestseller-toggle > .f19-bestseller-icon {
+        flex: 0 0 20px;
+        color: #008b82;
+        font-size: 19px;
+        text-align: center;
+    }
+    .f19-bestseller-toggle > .f19-bestseller-label {
+        flex: 1 1 auto;
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+    .f19-bestseller-toggle > .f19-bestseller-chevron {
+        flex: none;
+        font-size: 14px;
+        transition: transform .18s ease;
+    }
+    .f19-bestseller-toggle[aria-expanded="true"] > .f19-bestseller-chevron {
+        transform: rotate(180deg);
+    }
+    .f19-bestseller .f19-bestseller-nav.is-ready .f19-bestseller-tabs {
+        display: none;
+        position: absolute;
+        inset: calc(100% + 5px) 0 auto;
+        z-index: 4;
+        max-height: min(60vh, 360px);
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        padding: 5px;
+        background: #fff;
+        border: 1px solid #dce5e9;
+        border-radius: 10px;
+        box-shadow: 0 8px 26px rgba(7,54,76,.14);
+    }
+    .f19-bestseller .f19-bestseller-nav.is-ready.is-open .f19-bestseller-tabs {
+        display: flex;
+    }
+    .f19-bestseller .f19-bestseller-tabs .nav-item {
+        flex: none;
+        width: 100%;
+        border-bottom: 1px solid #edf1f3;
+    }
+    .f19-bestseller .f19-bestseller-tabs .nav-item:last-child {
+        border-bottom: 0;
+    }
+    .f19-bestseller .f19-bestseller-tabs .nav-link {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        min-height: 44px;
+        padding: 11px 12px;
+        border-radius: 6px;
+        font-size: 15px;
+    }
+    .f19-bestseller .f19-bestseller-tabs .nav-link.active {
+        background: #e6f7f4;
+        color: #006f68;
+    }
+    .f19-bestseller .f19-bestseller-tabs .nav-link::after {
+        display: none;
+    }
+    .f19-bestseller .f19-bestseller-tabs .nav-link.active .f19-bestseller-check {
+        display: inline-block;
+        flex: none;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .f19-bestseller .f19-bestseller-tabs .nav-link,
+    .f19-bestseller .f19-bestseller-tabs .nav-link::after,
+    .f19-bestseller .f19-bestseller-chevron {
+        transition: none;
+    }
+}
+</style>
+@endsection
+
 @section('content')
     <main class="main">
 
@@ -315,32 +488,34 @@
 
 
         <!-- popular item -->
-        <div class="product-area pb-100">
+        <section class="product-area f19-bestseller pb-100" aria-labelledby="f19-bestseller-title">
             <div class="container">
-                <div class="row g-4">
-                    <div class="col-lg-12">
-                        <div class="row">
-                            <div class="col-12 wow fadeInDown" data-wow-delay=".25s">
-                                <div class="site-heading-inline">
-                                    <h2 class="site-title">Bestseller</h2>
-                                </div>
-                                <div class="item-tab">
-                                    <ul class="nav nav-pills mt-40 mb-50" id="item-tab" role="tablist">
-                                        @foreach($categories as $category)
-                                            <li class="nav-item" role="presentation">
-                                                <button class="nav-link {{ $loop->first ? 'active' : '' }}" id="item-tab{{ $loop->index + 1 }} " data-bs-toggle="pill"
-                                                    data-bs-target="#pill-item-tab{{ $loop->index + 1 }} " type="button" role="tab"
-                                                    aria-controls="pill-item-tab{{ $loop->index + 1 }} " aria-selected="{{ $loop->first ? 'true' : 'false' }}">{{$category->name}}</button>
-                                            </li>
-                                        @endforeach
-                                    </ul>
-                                </div>
-                            </div>
-                        </div>
+                <div class="site-heading-inline">
+                    <h2 class="site-title" id="f19-bestseller-title">Bestseller</h2>
+                </div>
+                @if(count($categories))
+                    <div class="f19-bestseller-nav">
+                        <button class="f19-bestseller-toggle" type="button" aria-expanded="false" aria-controls="f19-bestseller-tabs">
+                            <i class="far fa-th-large f19-bestseller-icon" aria-hidden="true"></i>
+                            <span class="f19-bestseller-label">{{ $categories->first()->name }}</span>
+                            <i class="far fa-chevron-down f19-bestseller-chevron" aria-hidden="true"></i>
+                        </button>
+                        <ul class="nav f19-bestseller-tabs" id="f19-bestseller-tabs" role="tablist" aria-label="Categorie bestseller">
+                            @foreach($categories as $category)
+                                <li class="nav-item" role="presentation">
+                                    <button class="nav-link {{ $loop->first ? 'active' : '' }}" id="f19-best-tab-{{ $loop->iteration }}" data-bs-toggle="pill"
+                                        data-bs-target="#f19-best-pane-{{ $loop->iteration }}" type="button" role="tab"
+                                        aria-controls="f19-best-pane-{{ $loop->iteration }}" aria-selected="{{ $loop->first ? 'true' : 'false' }}" tabindex="{{ $loop->first ? '0' : '-1' }}">
+                                        <span class="f19-bestseller-tab-name">{{ $category->name }}</span>
+                                        <i class="fas fa-check f19-bestseller-check" aria-hidden="true"></i>
+                                    </button>
+                                </li>
+                            @endforeach
+                        </ul>
+                    </div>
+                    <div class="tab-content" id="f19-bestseller-content">
                         @foreach($categories as $category)
-                            <div class="tab-content wow fadeInUp" data-wow-delay=".25s" id="item-tabContent">
-                                <div class="tab-pane show {{ $loop->first ? 'active' : '' }}" id="pill-item-tab{{ $loop->index + 1 }}" role="tabpanel" aria-labelledby="item-tab{{ $loop->index + 1 }}"
-                                    tabindex="0">
+                            <div class="tab-pane {{ $loop->first ? 'show active' : '' }}" id="f19-best-pane-{{ $loop->iteration }}" role="tabpanel" aria-labelledby="f19-best-tab-{{ $loop->iteration }}" tabindex="0">
                                     <div class="row g-3 item-3">
                                         @foreach($category->productsBestseller as $prodBest)
                                             <div class="col-md-6 col-lg-4 col-xl-3">
@@ -385,14 +560,12 @@
                                             </div>
                                         @endforeach
                                     </div>
-                                </div>                                    
                             </div>
                         @endforeach
-                        </div>
                     </div>
-                </div>
+                @endif
             </div>
-        </div>
+        </section>
         <!-- popular item end -->
 
         <div class="big-banner pb-100 shipping-home-banner">
@@ -609,4 +782,61 @@
         </div>
     </div>
     <!-- modal quick shop end -->
+@endsection
+@section('js')
+<script>
+(() => {
+    const nav = document.querySelector('.f19-bestseller-nav');
+    if (!nav) return;
+    const toggle = nav.querySelector('.f19-bestseller-toggle');
+    const label = nav.querySelector('.f19-bestseller-label');
+    const tabs = nav.querySelector('.f19-bestseller-tabs');
+    if (!toggle || !label || !tabs || !tabs.querySelector('[role="tab"]')) return;
+
+    const mobile = window.matchMedia('(max-width: 991px)');
+    const sync = () => {
+        const active = tabs.querySelector('.nav-link.active');
+        if (active) label.textContent = active.querySelector('.f19-bestseller-tab-name').textContent.trim();
+    };
+    const close = (restoreFocus = false) => {
+        nav.classList.remove('is-open');
+        toggle.setAttribute('aria-expanded', 'false');
+        if (restoreFocus && mobile.matches) toggle.focus({preventScroll: true});
+    };
+    toggle.addEventListener('click', () => {
+        if (nav.classList.contains('is-open')) {
+            close();
+        } else {
+            nav.classList.add('is-open');
+            toggle.setAttribute('aria-expanded', 'true');
+            tabs.querySelector('.nav-link.active')?.focus({preventScroll: true});
+        }
+    });
+    tabs.addEventListener('shown.bs.tab', sync);
+    tabs.addEventListener('click', (event) => {
+        if (mobile.matches && event.target.closest('[role="tab"]')) {
+            // Bootstrap riceve lo stesso click e attiva il pannello esistente.
+            // Aggiorna il testo al termine della gestione del click.
+            setTimeout(() => { sync(); close(true); }, 0);
+        }
+    });
+    document.addEventListener('click', (event) => {
+        if (!nav.contains(event.target)) close();
+    });
+    nav.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && nav.classList.contains('is-open')) {
+            event.preventDefault();
+            close(true);
+        }
+    });
+    nav.addEventListener('focusout', (event) => {
+        if (event.relatedTarget && !nav.contains(event.relatedTarget)) close();
+    });
+    const onResize = () => close();
+    if (mobile.addEventListener) mobile.addEventListener('change', onResize);
+    else mobile.addListener(onResize);
+    sync();
+    nav.classList.add('is-ready');
+})();
+</script>
 @endsection
