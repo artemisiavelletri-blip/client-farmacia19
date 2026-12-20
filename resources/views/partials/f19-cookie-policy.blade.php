@@ -21,7 +21,21 @@
     </section>
     <section class="f19-privacy-section">
     <h3>Statistiche e marketing</h3>
-    <p>Le visualizzazioni dei prodotti sono conteggiate in forma aggregata, senza creare un nuovo storico di consultazione per utente o sessione.</p>
+    <h4>Statistiche anonime interne</h4>
+    @if(config('f19-analytics.enabled', false))
+      <p>Farmacia19 elabora internamente contatori aggregati per giorno, canale e prodotto, anche quando il visitatore non ha effettuato l’accesso o ha rifiutato i cookie facoltativi. Le statistiche misurano le consultazioni del catalogo, le ricerche e le aggiunte al carrello, senza associare i contatori a un account, una sessione o un identificativo del dispositivo.</p>
+      <p>Per comprendere le ricerche vengono conservati in forma aggregata soltanto termini normalizzati riconosciuti nel catalogo pubblico oppure grafie strettamente simili. Le ricerche non riconosciute, i testi liberi non verificati e le sequenze numeriche estranee ai termini ammessi non sono conservati come testo: contribuiscono soltanto ai contatori generali. Gli eventuali log tecnici e di sicurezza sono separati dalle statistiche.</p>
+    @else
+      <p>La raccolta statistica interna è attualmente disattivata.</p>
+    @endif
+    <h4>Statistiche personalizzate</h4>
+    @if(config('f19-analytics.personal_enabled', false))
+      <p>Solo con un consenso specifico, alcune consultazioni e ricerche relative a termini e prodotti non sensibili selezionati possono essere associate all’account per migliorare il catalogo. Non viene conservato il testo libero delle ricerche nello storico individuale. Lo storico è conservato per un massimo di 90 giorni; la scelta è separata dai cookie facoltativi e vale per sito e app. La revoca elimina lo storico individuale e non incide sugli ordini o sui contatori aggregati.</p>
+      <p>Puoi consultare o modificare la scelta in Impostazioni account, nella sezione Privacy e statistiche.</p>
+    @else
+      <p>La raccolta di nuove statistiche individuali è attualmente disattivata.</p>
+    @endif
+    <h4>Strumenti facoltativi di terze parti</h4>
     @if(config('f19-cookies.analytics_enabled', false))
       <p>Se acconsenti alle statistiche facoltative, Google Tag Manager può caricare gli strumenti statistici autorizzati sulla pagina iniziale, in condizioni limitate. Il marketing e la personalizzazione pubblicitaria sono disabilitati. Consulta anche <a href="https://policies.google.com/privacy?hl=it" rel="noopener noreferrer" target="_blank">l'informativa di Google</a>.</p>
     @else

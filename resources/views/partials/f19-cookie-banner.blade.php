@@ -4,12 +4,8 @@
         <span class="f19-cookie-icon" aria-hidden="true"><i class="far fa-shield-check"></i></span>
         <div><h2 id="f19-cookie-title">Le tue preferenze cookie</h2></div>
     </div>
-    @if(config('f19-cookies.analytics_enabled', false))
-        <p id="f19-cookie-description">Utilizziamo cookie necessari al funzionamento del sito e, solo con il tuo consenso, strumenti per misurare le visite. Puoi navigare e acquistare senza accettare quelli facoltativi.</p>
-    @else
-        <p id="f19-cookie-description">Utilizziamo cookie necessari per la sicurezza, l'accesso e il carrello. Al momento gli strumenti di tracciamento facoltativi non sono attivi.</p>
-    @endif
-    <p>Puoi scegliere di mantenere attivi soltanto i cookie necessari.</p>
+    <p id="f19-cookie-description">Utilizziamo cookie necessari per la sicurezza, l’accesso e il carrello. @if(config('f19-analytics.enabled', false))Misuriamo inoltre l’utilizzo del catalogo tramite statistiche interne aggregate, senza collegarle all’account. @endif Puoi navigare e acquistare senza accettare gli strumenti facoltativi.</p>
+    <p>Le eventuali statistiche personalizzate hanno una preferenza separata, gestibile nelle impostazioni dell’account.</p>
     <div class="f19-cookie-policy-links">
         <a class="f19-cookie-policy" data-f19-cookie-policy-link href="{{ url('/privacy-policy') }}">Privacy Policy</a>
         <a class="f19-cookie-policy" data-f19-cookie-policy-link href="{{ url('/privacy-policy') }}#cookie-policy">Cookie Policy</a>
@@ -24,8 +20,12 @@
             <div><strong>Necessari</strong><small>Accesso, carrello, sicurezza e memorizzazione delle scelte.</small></div>
             <span class="f19-cookie-badge">Sempre attivi</span>
         </div>
+        <div class="f19-cookie-option">
+            <div><strong>Statistiche anonime interne</strong><small>Consultazioni e ricerche aggregate, senza cronologia individuale. I termini non riconosciuti non vengono conservati.</small></div>
+            <span class="f19-cookie-badge">{{ config('f19-analytics.enabled', false) ? 'Attive' : 'Non attive' }}</span>
+        </div>
         <label class="f19-cookie-option" for="f19-cookie-analytics">
-            <span><strong>Statistiche</strong><small>Misurazione facoltativa delle visite. @unless(config('f19-cookies.analytics_enabled', false)) Non disponibili al momento. @endunless</small></span>
+            <span><strong>Statistiche facoltative</strong><small>Misurazione delle visite tramite eventuali strumenti esterni. @unless(config('f19-cookies.analytics_enabled', false)) Non disponibili al momento. @endunless</small></span>
             <input id="f19-cookie-analytics" type="checkbox" @unless(config('f19-cookies.analytics_enabled', false)) disabled @endunless>
         </label>
         <div class="f19-cookie-option"><div><strong>Marketing</strong><small>Profilazione e pubblicità personalizzata.</small></div><span class="f19-cookie-badge">Non attivo</span></div>

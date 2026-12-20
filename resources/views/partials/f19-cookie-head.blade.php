@@ -10,3 +10,12 @@
     data-endpoint="/cookie-preferences"
     data-safe-page="{{ request()->routeIs('index') && !auth()->check() && !request()->getQueryString() ? '1' : '0' }}"
 ></script>
+@if(config('f19-analytics.enabled', false))
+    <script
+        id="f19-statistics-config"
+        src="{{ asset('js/f19-anonymous-statistics.js') }}?v=4"
+        data-personal="{{ config('f19-analytics.personal_enabled', false) && auth()->check() && auth()->user()->role === 'user' ? '1' : '0' }}"
+        data-csrf="{{ auth()->check() ? csrf_token() : '' }}"
+        defer
+    ></script>
+@endif
