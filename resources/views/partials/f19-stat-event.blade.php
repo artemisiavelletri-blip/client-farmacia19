@@ -2,13 +2,16 @@
     @php
         // Web views/searches are counted after the response, independently of JavaScript and cookie choices.
         $f19Event = ['event'=>$event,'channel'=>'web'];
+        $f19Raw=''; $f19Titles=[];
         if ($event==='view') $f19Event['id']=(int)$id;
         if ($event==='search') {
             $f19Event['term']=$term;
+            $f19Raw=is_string(request('search'))?request('search'):'';
             $f19Event['zero']=(bool)$zero;
             // Reuse the results already fetched by the search, with no new DB or Meilisearch query.
             if (!$zero && isset($products) && method_exists($products,'items')) {
                 $results=$products->items();
+                foreach (array_slice($results,0,12) as $result) { $name=data_get($result,'name'); if(is_string($name)) $f19Titles[]=$name; }
                 $first=$results[0]??null;
                 if ($first && is_numeric(data_get($first,'id'))) {
                     $f19Event['result_product_id']=(int)data_get($first,'id');
@@ -33,11 +36,12 @@
         }
         if (!request()->attributes->get('f19-anonymous-scheduled')) {
             request()->attributes->set('f19-anonymous-scheduled',true);
-            app()->terminating(static function () use ($f19Event) {
+            app()->terminating(static function () use ($f19Event,$f19Raw,$f19Titles) {
                 if ($f19Event['event']==='search' && defined('LARAVEL_START')) {
                     $f19Event['ms']=(int)round((microtime(true)-LARAVEL_START)*1000);
                 }
-                \App\Services\F19AnonymousStatistics::record($f19Event);
+                if ($f19Event['event']==='search') \App\Services\F19AnonymousStatistics::recordWebSearch($f19Event,$f19Raw,$f19Titles);
+                else \App\Services\F19AnonymousStatistics::record($f19Event);
             });
         }
     @endphp

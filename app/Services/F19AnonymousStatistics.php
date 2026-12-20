@@ -18,7 +18,12 @@ class F19AnonymousStatistics
         if (!is_dir($dir) && !@mkdir($dir,0700,true) && !is_dir($dir)) throw new \RuntimeException('Spool unavailable');
         return $dir;
     }
-    public static function record(array $data): bool {
+    public static function recordWebSearch(array $data,$raw,array $titles): bool {
+        // Called only internally after the web response. Raw text stays in request memory.
+        $data['term']=F19CatalogSearchTerm::fromTitles($raw,$titles);
+        return self::record($data,true);
+    }
+    public static function record(array $data,bool $trustedWebTerm=false): bool {
         if (!config('f19-analytics.enabled')) return false;
         $event=$data['event']??null; $channel=$data['channel']??null;
         if (!in_array($channel,['web','app'],true) || !in_array($event,['view','group_view','cart','search'],true)) return false;
@@ -26,6 +31,21 @@ class F19AnonymousStatistics
         $rows=[];
         if ($event==='search') {
             $term=self::term($data['term']??null);
+            if ($trustedWebTerm && $channel==='web') {
+                $safe=F19CatalogSearchTerm::normalise($data['term']??null);
+                if ($safe!=='') $term=$safe;
+            } elseif ($channel==='app' && isset($data['catalog_term'])) {
+                // App sends only a locally matched candidate. Verify against actual catalog server-side.
+                $candidate=F19CatalogSearchTerm::normalise($data['catalog_term']);
+                $witness=$data['catalog_term_product_id']??null;
+                $titles=[];
+                if (is_int($witness)&&$witness>0&&$witness<=2147483647 && $candidate!=='') {
+                    $name=DB::table('products')->where('id',$witness)->value('name');
+                    if (is_string($name)) $titles[]=$name;
+                }
+                $verified=F19CatalogSearchTerm::fromTitles($candidate,$titles);
+                if ($verified!=='other') $term=$verified;
+            }
             $ms=$data['ms']??null;
             $ms=is_int($ms)&&$ms>=0&&$ms<=60000?$ms:null;
             if (!is_bool($data['zero']??null)) return false;
