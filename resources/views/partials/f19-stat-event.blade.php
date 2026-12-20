@@ -6,6 +6,30 @@
         if ($event==='search') {
             $f19Event['term']=$term;
             $f19Event['zero']=(bool)$zero;
+            // Reuse the results already fetched by the search, with no new DB or Meilisearch query.
+            if (!$zero && isset($products) && method_exists($products,'items')) {
+                $results=$products->items();
+                $first=$results[0]??null;
+                if ($first && is_numeric(data_get($first,'id'))) {
+                    $f19Event['result_product_id']=(int)data_get($first,'id');
+                }
+                $normalise=static fn($value)=>is_string($value)||is_numeric($value)
+                    ? mb_strtolower(trim(preg_replace('/\s+/u',' ',(string)$value)??''),'UTF-8') : '';
+                $typed=$normalise(request('search'));
+                if ($typed!=='') {
+                    foreach ($results as $result) {
+                        $catalogId=data_get($result,'id');
+                        if (!is_numeric($catalogId)) continue;
+                        foreach (['name','ean','minsan'] as $field) {
+                            if ($typed===$normalise(data_get($result,$field))) {
+                                $f19Event['match_product_id']=(int)$catalogId;
+                                break 2;
+                            }
+                        }
+                    }
+                }
+            }
+
         }
         if (!request()->attributes->get('f19-anonymous-scheduled')) {
             request()->attributes->set('f19-anonymous-scheduled',true);

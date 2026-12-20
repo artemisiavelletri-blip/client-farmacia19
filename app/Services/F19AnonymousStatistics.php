@@ -30,7 +30,17 @@ class F19AnonymousStatistics
             $ms=is_int($ms)&&$ms>=0&&$ms<=60000?$ms:null;
             if (!is_bool($data['zero']??null)) return false;
             $rows[]=[$day,$channel,'search',$term,$ms];
-            if ($data['zero']) $rows[]=[$day,$channel,'zero',$term,null];
+            if ($data['zero']) {
+                $rows[]=[$day,$channel,'zero',$term,null];
+            } else {
+                // A public catalog ID, not the text typed by the visitor.
+                // Keep the search counter independent: result rows are supplementary.
+                foreach (['result_product_id'=>'search_result','match_product_id'=>'search_match'] as $field=>$metric) {
+                    $productId=$data[$field]??null;
+                    if (is_int($productId)&&$productId>0&&$productId<=2147483647)
+                        $rows[]=[$day,$channel,$metric,(string)$productId,null];
+                }
+            }
         } else {
             $id=$data['id']??null;
             if (!is_int($id)||$id<1||$id>2147483647) return false;
@@ -84,7 +94,7 @@ class F19AnonymousStatistics
                 // Validate catalog ids in bulk, then update historical totals only once per product/batch.
                 $ids=[]; $groups=[];
                 foreach ($agg as $r) {
-                    if (in_array($r['metric'],['view','cart'],true)) $ids[$r['dimension']]=true;
+                    if (in_array($r['metric'],['view','cart','search_result','search_match'],true)) $ids[$r['dimension']]=true;
                     if ($r['metric']==='group_view') $groups[$r['dimension']]=true;
                 }
                 $valid=[]; $validGroups=[];
@@ -94,7 +104,7 @@ class F19AnonymousStatistics
                     foreach (DB::table('products')->whereIn('product_group_id',$chunk)->distinct()->pluck('product_group_id') as $id) $validGroups[$id]=true;
                 $rows=[]; $views=[];
                 foreach ($agg as $r) {
-                    if (in_array($r['metric'],['view','cart'],true)&&!isset($valid[$r['dimension']])) continue;
+                    if (in_array($r['metric'],['view','cart','search_result','search_match'],true)&&!isset($valid[$r['dimension']])) continue;
                     if ($r['metric']==='group_view'&&!isset($validGroups[$r['dimension']])) continue;
                     $rows[]=$r;
                     if ($r['metric']==='view') $views[$r['dimension']]=($views[$r['dimension']]??0)+$r['hits'];
