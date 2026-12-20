@@ -5,16 +5,17 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Cache\RateLimiter;
 use App\Services\F19AnonymousStatistics;
 Route::post('/v1/anonymous-statistics', function(Request $request) {
-    $reply=fn()=>response()->noContent()->header('Cache-Control','no-store');
-    if (!config('f19-analytics.enabled') || strlen($request->getContent())>1024) return $reply();
+    $reply=fn($state,$code)=>response()->json(['status'=>$state],$code)->header('Cache-Control','no-store');
+    if (!config('f19-analytics.enabled')) return $reply('disabled',503);
+    if (strlen($request->getContent())>1024) return $reply('invalid',422);
     try {
-        // Operational anti-abuse only: file cache, never MySQL or statistics tables.
         $limiter=new RateLimiter(Cache::store('file'));
         $key='f19-stat:'.hash_hmac('sha256',(string)$request->ip(),(string)config('app.key'));
-        if ($limiter->tooManyAttempts($key,120)) return $reply();
+        if ($limiter->tooManyAttempts($key,120)) return $reply('rate_limited',429);
         $limiter->hit($key,60);
         $payload=json_decode($request->getContent(),true);
-        if (is_array($payload)) F19AnonymousStatistics::record($payload);
-    } catch (\Throwable $e) { /* statistics are best effort */ }
-    return $reply();
+        if (!is_array($payload)) return $reply('invalid',422);
+        if (!F19AnonymousStatistics::record($payload)) return $reply('not_queued',503);
+    } catch (\Throwable $e) { return $reply('unavailable',503); }
+    return $reply('queued',202);
 });

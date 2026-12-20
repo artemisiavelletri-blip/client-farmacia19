@@ -18,37 +18,37 @@ class F19AnonymousStatistics
         if (!is_dir($dir) && !@mkdir($dir,0700,true) && !is_dir($dir)) throw new \RuntimeException('Spool unavailable');
         return $dir;
     }
-    public static function record(array $data): void {
-        if (!config('f19-analytics.enabled') || ($data['consent']??null)!==true) return;
+    public static function record(array $data): bool {
+        if (!config('f19-analytics.enabled')) return false;
         $event=$data['event']??null; $channel=$data['channel']??null;
-        if (!in_array($channel,['web','app'],true) || !in_array($event,['view','group_view','cart','search'],true)) return;
+        if (!in_array($channel,['web','app'],true) || !in_array($event,['view','group_view','cart','search'],true)) return false;
         $day=now('Europe/Rome')->toDateString();
         $rows=[];
         if ($event==='search') {
             $term=self::term($data['term']??null);
             $ms=$data['ms']??null;
             $ms=is_int($ms)&&$ms>=0&&$ms<=60000?$ms:null;
-            if (!is_bool($data['zero']??null)) return;
+            if (!is_bool($data['zero']??null)) return false;
             $rows[]=[$day,$channel,'search',$term,$ms];
             if ($data['zero']) $rows[]=[$day,$channel,'zero',$term,null];
         } else {
             $id=$data['id']??null;
-            if (!is_int($id)||$id<1||$id>2147483647) return;
+            if (!is_int($id)||$id<1||$id>2147483647) return false;
             $rows[]=[$day,$channel,$event,(string)$id,null];
         }
         // Separate endpoint, best effort; never block catalog/checkout. No IP, user, session or timestamp.
         try {
             $dir=self::dir(); $lock=fopen($dir.'/spool.lock','c');
-            if (!$lock) return;
+            if (!$lock) return false;
             try {
-                if (!flock($lock,LOCK_EX|LOCK_NB)) return;
+                if (!flock($lock,LOCK_EX|LOCK_NB)) return false;
                 $path=$dir.'/active.ndjson';
                 clearstatcache(true,$path);
-                if (is_file($path) && filesize($path)>=8*1024*1024) return;
+                if (is_file($path) && filesize($path)>=8*1024*1024) return false;
                 $line=json_encode($rows, JSON_THROW_ON_ERROR)."\n";
-                @file_put_contents($path,$line,FILE_APPEND);
+                return @file_put_contents($path,$line,FILE_APPEND)===strlen($line);
             } finally { fclose($lock); }
-        } catch (\Throwable $e) { /* telemetry must not affect shopping */ }
+        } catch (\Throwable $e) { return false; }
     }
     public static function flush(): int {
         $dir=self::dir(); $lock=fopen($dir.'/spool.lock','c');
