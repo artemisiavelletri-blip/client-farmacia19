@@ -370,6 +370,10 @@
     .f19-home-promo__threshold strong { font-size: 21px; }
 }
 @media (prefers-reduced-motion: reduce) { .f19-home-promo__button { transition: none; } }
+
+.pb-50 {
+    padding-bottom: 50px!important;
+}
 </style>
 @endsection
 
@@ -543,7 +547,7 @@
 
 
         <!-- popular item -->
-        <section class="product-area f19-bestseller pb-100" aria-labelledby="f19-bestseller-title">
+        <section class="product-area f19-bestseller pb-50" aria-labelledby="f19-bestseller-title">
             <div class="container">
                 <div class="site-heading-inline">
                     <h2 class="site-title" id="f19-bestseller-title">Bestseller</h2>
