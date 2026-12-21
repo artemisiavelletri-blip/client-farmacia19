@@ -15,21 +15,10 @@
             Raccogliamo inoltre statistiche anonime sull’utilizzo del catalogo, senza associarle al tuo account.
         @endif
     </p>
-    <p>
-        Con <strong>Accetta tutti</strong> autorizzi le statistiche facoltative disponibili.
-        @if($f19PersonalEnabled && $f19PersonalCustomer)
-            Autorizzi anche le statistiche personalizzate: alcune future consultazioni e ricerche di prodotti non sensibili saranno associate al tuo account per migliorare il catalogo, per un massimo di 90 giorni.
-        @elseif($f19PersonalEnabled && $f19PersonalGuest)
-            Autorizzi anche le statistiche personalizzate per il primo account con cui accederai nella stessa sessione entro 24 ore, se non ha già una preferenza registrata. Riguardano solo consultazioni e ricerche future di prodotti non sensibili, conservate fino a 90 giorni per migliorare il catalogo.
-        @endif
-    </p>
-    <p>
-        Con <strong>Accetta solo necessari</strong> disattivi tutte le statistiche facoltative.
-        @if($f19PersonalEnabled && $f19PersonalCustomer)
-            Se avevi autorizzato le statistiche personalizzate, il consenso viene revocato e lo storico individuale eliminato.
-        @endif
-        Puoi cambiare la tua scelta in qualsiasi momento.
-    </p>
+    <p>Con <strong>Accetta tutti</strong> autorizzi gli strumenti statistici facoltativi disponibili. Con <strong>Accetta solo necessari</strong> disattivi le preferenze facoltative.</p>
+    @if($f19PersonalEnabled)
+        <p>Le statistiche personalizzate relative al catalogo possono rivelare informazioni sulla salute. Per autorizzarle devi accedere al tuo account e selezionare la relativa preferenza in <strong>Personalizza preferenze</strong>. La scelta è facoltativa e revocabile.</p>
+    @endif
     <div class="f19-cookie-policy-links">
         <a class="f19-cookie-policy" data-f19-cookie-policy-link href="{{ url('/privacy-policy') }}">Privacy Policy</a>
         <a class="f19-cookie-policy" data-f19-cookie-policy-link href="{{ url('/privacy-policy') }}#cookie-policy">Cookie Policy</a>
@@ -54,30 +43,20 @@
         </label>
         @if($f19PersonalEnabled && $f19PersonalCustomer)
         <label class="f19-cookie-option" for="f19-cookie-personal">
-            <span><strong>Statistiche personalizzate</strong><small>Consenti di associare al tuo account alcune ricerche e consultazioni di prodotti non sensibili per migliorare il catalogo. Lo storico è conservato per un massimo di 90 giorni; puoi revocare il consenso ed eliminarlo in qualsiasi momento. La scelta vale sul sito e sull’app.</small></span>
+            <span><strong>Statistiche personalizzate</strong><small>Acconsento espressamente ad associare al mio account le future consultazioni di prodotti e le ricerche riconosciute nel catalogo, inclusi farmaci e termini che possono rivelare informazioni sulla salute, per l’analisi dell’utilizzo del catalogo da parte di Farmacia19. Lo storico sarà visibile al personale autorizzato per un massimo di 90 giorni; posso revocare il consenso ed eliminarlo in ogni momento senza conseguenze sugli acquisti.</small></span>
             <input id="f19-cookie-personal" type="checkbox" disabled
-                data-version="{{ config('f19-analytics.personal_version') }}" data-account="{{ (int) auth()->id() }}" data-claim="{{ \App\Services\F19PersonalStatistics::validGuestChoice(session(\App\Services\F19PersonalStatistics::GUEST_KEY)) ? 1 : 0 }}" data-endpoint="/statistics-personal/preference" aria-describedby="f19-cookie-personal-status">
+                data-version="{{ config('f19-analytics.personal_version') }}" data-scope="catalog-health-v1" data-account="{{ (int) auth()->id() }}" data-endpoint="/statistics-personal/preference" aria-describedby="f19-cookie-personal-status">
         </label>
         <p id="f19-cookie-personal-status" role="status" aria-live="polite">Caricamento preferenza account…</p>
-        @elseif($f19PersonalEnabled && $f19PersonalGuest)
-        <label class="f19-cookie-option" for="f19-cookie-personal">
-            <span><strong>Statistiche personalizzate</strong><small>Acconsento ad associare alcune ricerche e consultazioni future di prodotti non sensibili al primo account cliente con cui accederò in questa sessione, entro 24 ore. La scelta sarà applicata automaticamente se l’account non ha già espresso una preferenza. Nessuno storico individuale prima dell’accesso. Conservazione fino a 90 giorni; puoi revocare il consenso ed eliminare lo storico dall’account in qualsiasi momento.</small></span>
-            <input id="f19-cookie-personal" type="checkbox" disabled
-                data-version="{{ config('f19-analytics.personal_version') }}" data-mode="guest" data-endpoint="/statistics-personal/guest-preference" aria-describedby="f19-cookie-personal-status">
-        </label>
-        <p id="f19-cookie-personal-status" role="status" aria-live="polite">Caricamento preferenza…</p>
         @else
         <div class="f19-cookie-option">
-            <div>
-                <strong>Statistiche personalizzate</strong>
-                <small>Consultazioni e ricerche di prodotti non sensibili associati all’account soltanto con il tuo consenso.
-                    @if(!$f19PersonalEnabled)
-                        Il servizio non è attualmente abilitato.
-                    @else
-                        Accedi con il tuo account cliente per gestire questa preferenza.
-                    @endif
-                </small>
-            </div>
+            <div><strong>Statistiche personalizzate</strong><small>
+                @if(!$f19PersonalEnabled)
+                    Il servizio non è attualmente abilitato.
+                @else
+                    Accedi al tuo account per scegliere se autorizzare la raccolta individuale delle attività del catalogo.
+                @endif
+            </small></div>
             <span class="f19-cookie-badge">{{ $f19PersonalEnabled ? 'Accedi' : 'Non disponibili' }}</span>
         </div>
         @endif

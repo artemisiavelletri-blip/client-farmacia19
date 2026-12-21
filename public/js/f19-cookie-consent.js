@@ -268,13 +268,13 @@
 
     async function savePersonal(enabled, choiceVersion = personalState?.version) {
         if (window.f19PersonalClaim) await window.f19PersonalClaim;
-        if (!choiceVersion) throw consentError('PERSONAL-VERSION');
+        if (!choiceVersion || (enabled && (guestMode || personal.dataset.scope !== 'catalog-health-v1'))) throw consentError('PERSONAL-VERSION');
         const csrf = document.querySelector('meta[name="csrf-token"]');
         let token = csrf && csrf.content ? csrf.content : await refreshToken(csrf);
         const post = () => request(personal.dataset.endpoint, {
             method: 'POST',
             headers: {'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': token},
-            body: JSON.stringify({...(guestMode ? {} : {account: personal.dataset.account}), enabled, version: choiceVersion})
+            body: JSON.stringify({...(guestMode ? {} : {account: personal.dataset.account}), enabled, version: choiceVersion, ...(enabled && !guestMode ? {scope:personal.dataset.scope} : {})})
         });
         let res = await post();
         if (res.status === 419) {
@@ -283,7 +283,7 @@
         }
         if (!res.ok) throw consentError('PERSONAL-' + res.status);
         const data = await res.json();
-        if (!validPersonal(data) || data.enabled !== enabled) throw consentError('PERSONAL-RESPONSE');
+        if (!validPersonal(data) || data.enabled !== enabled || (enabled && data.scope !== personal.dataset.scope)) throw consentError('PERSONAL-RESPONSE');
         personalState = data;
         personal.checked = data.enabled;
         personalStatus.textContent = guestMode
@@ -413,7 +413,7 @@
         event.stopPropagation();
         switch (button.dataset.f19CookieAction) {
             case 'reject': save(false, false, false); break;
-            case 'accept': save(true, false, true); break;
+            case 'accept': save(true); break;
             case 'save': save(checkbox.checked, true); break;
             case 'continue-necessary': if (!pending) closeBanner(); break;
             case 'customize':

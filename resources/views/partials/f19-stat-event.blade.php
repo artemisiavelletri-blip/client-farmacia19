@@ -45,7 +45,14 @@
             });
         }
     @endphp
-    @if(config('f19-analytics.personal_enabled') && auth()->check() && auth()->user()->role==='user')
-        <div hidden data-f19-stat-event="{{ $event }}" @if(isset($id)) data-id="{{ (int)$id }}" @endif @if(isset($term)) data-term="{{ $term }}" data-zero="{{ $zero?'1':'0' }}" @endif></div>
+    @if(config('f19-analytics.personal_enabled') && auth()->check() && auth()->user()->role==='user' && !auth()->user()->deleted_at)
+        @php
+            $f19PersonalToken=\App\Services\F19PersonalStatistics::issueWebEvent(
+                (int)auth()->id(),$event,$event==='view'?($id??null):$f19Raw,$f19Titles,isset($f19Event['match_product_id'])?(int)$f19Event['match_product_id']:null
+            );
+        @endphp
+        @if($f19PersonalToken)
+            <div hidden data-f19-stat-event="{{ $event }}" data-f19-token="{{ $f19PersonalToken }}"></div>
+        @endif
     @endif
 @endif
