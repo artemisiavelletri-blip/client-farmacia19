@@ -1,6 +1,7 @@
 @extends('master')
 
 @section('css')
+<link rel="stylesheet" href="{{ asset('css/f19-page-nav.css') }}">
 <style>
 .f19-catalog {
     --f19-ink:#07364c;
@@ -235,6 +236,7 @@
                     </div>
                     <div id="products-filter-error" class="alert alert-warning d-none" role="alert">Non è stato possibile aggiornare i prodotti. Riprova.</div>
                     <div id="products-wrapper">@include('products.partials', ['products' => $products])</div>
+                    @include('products.f19-pagination', ['products' => $products])
                 </section>
             </div>
         </div>
@@ -333,6 +335,36 @@
     document.getElementById('f19-brand-search').addEventListener('input', filterBrands);
     filterBrands();
 
+    // Dopo i filtri AJAX si torna a pagina 1; ricrea i link usando il totale reale.
+    function updatePageNavigation(total, queryString) {
+        const nav = root.querySelector('.f19-page-nav');
+        if (!nav) return;
+        const last = Math.max(1, Math.ceil(total / {{ (int) $products->perPage() }}));
+        nav.hidden = last <= 1;
+        nav.querySelector('.f19-page-status').textContent = 'Pagina 1 di ' + last.toLocaleString('it-IT');
+        const links = nav.querySelector('.f19-page-links');
+        links.replaceChildren();
+        function item(text, page, label, active = false) {
+            const el = document.createElement(page ? 'a' : 'span');
+            el.className = 'f19-page-link' + (active ? ' is-current' : (!page ? ' f19-page-disabled' : ''));
+            el.textContent = text;
+            if (page) {
+                const params = new URLSearchParams(queryString);
+                params.set('page', page);
+                el.href = window.location.pathname + '?' + params.toString();
+                el.setAttribute('aria-label', label || 'Pagina ' + page);
+            } else if (active) el.setAttribute('aria-current', 'page');
+            else el.setAttribute('aria-disabled', 'true');
+            links.append(el);
+        }
+        item('‹', null);
+        item('1', null, '', true);
+        if (last > 1) item('2', 2);
+        if (last > 3) { const ellipsis = document.createElement('span'); ellipsis.className = 'f19-page-ellipsis'; ellipsis.textContent = '…'; ellipsis.setAttribute('aria-hidden','true'); links.append(ellipsis); }
+        if (last > 2) item(String(last), last);
+        item('›', last > 1 ? 2 : null, 'Pagina successiva');
+    }
+
     function updateProducts(scrollToTop = false) {
         clearTimeout(searchTimer);
         const version = ++productRequestVersion;
@@ -372,6 +404,7 @@
             const count = xhr.getResponseHeader('X-Farmacia19-Total');
             if (count !== null && /^\d+$/.test(count)) {
                 $('#f19-catalog-total').text(Number(count).toLocaleString('it-IT') + (Number(count) === 1 ? ' prodotto' : ' prodotti'));
+                updatePageNavigation(Number(count), queryString);
             }
             history.replaceState(null, '', window.location.pathname + (queryString ? '?' + queryString : ''));
             if (scrollToTop) $('html, body').stop(true).animate({scrollTop: 0}, 200);

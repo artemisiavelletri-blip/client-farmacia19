@@ -1,0 +1,11 @@
+.f19-catalog #products-wrapper .pagination {display:none!important}
+.f19-catalog .f19-page-nav[hidden]{display:none!important}
+.f19-catalog .f19-page-nav {margin:24px auto 0;text-align:center;padding:0 2px;color:#07364c}
+.f19-catalog .f19-page-status {margin:0 0 10px;font-size:13px;font-weight:650;color:#526473}
+.f19-catalog .f19-page-links {display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px;max-width:100%}
+.f19-catalog .f19-page-link {display:inline-flex!important;align-items:center;justify-content:center;min-width:36px;height:36px;box-sizing:border-box;padding:0 8px;border:1px solid #dce5e9;border-radius:8px;background:#fff;color:#07364c;font-weight:650;font-size:13px;text-decoration:none;line-height:1;float:none!important}
+.f19-catalog .f19-page-link:hover,.f19-catalog .f19-page-link:focus-visible {border-color:#00857b;color:#00857b}
+.f19-catalog .f19-page-link.is-current {background:#00857b;border-color:#00857b;color:#fff}
+.f19-catalog .f19-page-disabled {opacity:.4;pointer-events:none}
+.f19-catalog .f19-page-ellipsis{color:#526473;font-size:14px;min-width:13px}
+@media(max-width:575.98px){.f19-catalog .f19-page-links {gap:4px}.f19-catalog .f19-page-link{min-width:33px;height:40px;padding:0 6px;font-size:12px}.f19-catalog .f19-page-status{font-size:14px}}
