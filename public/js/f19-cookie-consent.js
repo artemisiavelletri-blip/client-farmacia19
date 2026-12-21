@@ -13,6 +13,7 @@
     const status = document.getElementById('f19-cookie-status');
     const personal = document.getElementById('f19-cookie-personal');
     const personalStatus = document.getElementById('f19-cookie-personal-status');
+    const guestMode = personal?.dataset.mode === 'guest';
     let personalState = null;
     let personalLoad = 0;
     const dialog = banner.querySelector('.f19-cookie-dialog');
@@ -239,7 +240,9 @@
         personal.checked = false;
         personalStatus.textContent = 'Caricamento preferenza account…';
         try {
-            const res = await request(personal.dataset.endpoint + '?account=' + encodeURIComponent(personal.dataset.account), {
+            if (window.f19PersonalClaim) await window.f19PersonalClaim;
+            const url = personal.dataset.endpoint + (guestMode ? '' : '?account=' + encodeURIComponent(personal.dataset.account));
+            const res = await request(url, {
                 method: 'GET', headers: {'Accept': 'application/json'}
             });
             if (!res.ok) throw consentError('PERSONAL-' + res.status);
@@ -250,7 +253,9 @@
             personal.checked = data.enabled;
             personal.disabled = !data.available || pending;
             personalStatus.textContent = data.available
-                ? (data.enabled ? 'Consenso attivo. Deseleziona e salva per revocarlo ed eliminare lo storico.' : 'Consenso non attivo. Seleziona e salva per autorizzare la raccolta.')
+                ? (guestMode
+                    ? (data.enabled ? 'Scelta salvata per il prossimo accesso nella stessa sessione.' : 'Seleziona e salva per autorizzare le statistiche dopo l’accesso.')
+                    : (data.enabled ? 'Consenso attivo. Deseleziona e salva per revocarlo ed eliminare lo storico.' : 'Consenso non attivo. Seleziona e salva per autorizzare la raccolta.'))
                 : 'Statistiche personalizzate non disponibili.';
         } catch (_) {
             if (seq !== personalLoad || banner.hidden) return;
@@ -264,7 +269,7 @@
         const post = () => request(personal.dataset.endpoint, {
             method: 'POST',
             headers: {'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': token},
-            body: JSON.stringify({account: personal.dataset.account, enabled, version: personalState.version})
+            body: JSON.stringify({...(guestMode ? {} : {account: personal.dataset.account}), enabled, version: personalState.version})
         });
         let res = await post();
         if (res.status === 419) {
@@ -276,7 +281,9 @@
         if (!validPersonal(data) || data.enabled !== enabled) throw consentError('PERSONAL-RESPONSE');
         personalState = data;
         personal.checked = data.enabled;
-        personalStatus.textContent = enabled ? 'Consenso account salvato.' : 'Consenso revocato e storico individuale eliminato.';
+        personalStatus.textContent = guestMode
+            ? (enabled ? 'Scelta salvata per il prossimo accesso.' : 'Scelta per il prossimo accesso rimossa.')
+            : (enabled ? 'Consenso account salvato.' : 'Consenso revocato e storico individuale eliminato.');
     }
 
     async function record(analytics, previous) {
@@ -361,7 +368,7 @@
             status.textContent = code === 'HTTP-409' || code === 'DISABLED'
                 ? 'Le preferenze sono state aggiornate. Ricarica la pagina e riprova.'
                 : 'Impossibile salvare il consenso (' + code + '). Riprova oppure scegli Accetta solo necessari.';
-            if (accountSaved) status.textContent += ' La preferenza account è stata salvata.';
+            if (accountSaved) status.textContent += guestMode ? ' La preferenza per il prossimo accesso è stata salvata.' : ' La preferenza account è stata salvata.';
             status.hidden = false;
         } finally {
             pending = false;
@@ -418,5 +425,31 @@
     window.addEventListener('storage', function (event) { if (event.key === key || event.key === null) recheck(); });
     window.addEventListener('pageshow', function (event) { if (event.persisted) recheck(); });
     document.addEventListener('visibilitychange', function () { if (!document.hidden && !pending) recheck(); });
+    // No new modal: consume only an explicit, unexpired guest choice kept by Laravel.
+    if (personal && !guestMode && personal.dataset.claim === '1') {
+        window.f19PersonalClaim = (async () => {
+            try {
+                const csrf = document.querySelector('meta[name="csrf-token"]');
+                let token = csrf && csrf.content ? csrf.content : await refreshToken(csrf);
+                const post = () => request('/statistics-personal/claim', {
+                    method: 'POST',
+                    headers: {'Content-Type':'application/json','Accept':'application/json','X-CSRF-TOKEN':token},
+                    body: JSON.stringify({account:personal.dataset.account})
+                });
+                let res = await post();
+                if (res.status === 419) {
+                    token = await refreshToken(csrf);
+                    res = await post();
+                }
+                if (!res.ok) throw consentError('PERSONAL-CLAIM-' + res.status);
+                const data = await res.json();
+                if (!validPersonal(data)) throw consentError('PERSONAL-CLAIM-RESPONSE');
+                return data;
+            } catch (_) {
+                // Leave the server-side choice available for another page load, never grant locally.
+                return null;
+            }
+        })();
+    }
     recheck();
 })();

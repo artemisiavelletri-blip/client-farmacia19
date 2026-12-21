@@ -1,3 +1,8 @@
+@php
+    $f19PersonalEnabled = (bool) config('f19-analytics.personal_enabled', false);
+    $f19PersonalGuest = !auth()->check();
+    $f19PersonalCustomer = auth()->check() && auth()->user()->role === 'user' && !auth()->user()->deleted_at;
+@endphp
 <section id="f19-cookie-banner" class="f19-cookie" hidden>
     <div class="f19-cookie-dialog" role="dialog" aria-modal="true" aria-labelledby="f19-cookie-title" aria-describedby="f19-cookie-description" tabindex="-1">
     <div class="f19-cookie-top">
@@ -5,10 +10,10 @@
         <div><h2 id="f19-cookie-title">Le tue preferenze cookie</h2></div>
     </div>
     <p id="f19-cookie-description">Utilizziamo cookie necessari per la sicurezza, l’accesso e il carrello. @if(config('f19-analytics.enabled', false))Misuriamo inoltre l’utilizzo del catalogo tramite statistiche interne aggregate, senza collegarle all’account. @endif Puoi navigare e acquistare senza accettare gli strumenti facoltativi.</p>
-    @if(config('f19-analytics.personal_enabled', false) && auth()->check() && auth()->user()->role === 'user' && !auth()->user()->deleted_at)
+    @if($f19PersonalEnabled && $f19PersonalCustomer)
     <p>Le scelte sui cookie non modificano le statistiche del tuo account. Per autorizzarle o revocarle, apri Personalizza preferenze e salva la tua scelta.</p>
     @else
-    <p>Le eventuali statistiche personalizzate hanno una preferenza separata, gestibile dopo l’accesso all’account.</p>
+    <p>Le statistiche personalizzate richiedono una scelta esplicita, distinta dalle preferenze dei cookie. Puoi indicarla anche prima di accedere.</p>
     @endif
     <div class="f19-cookie-policy-links">
         <a class="f19-cookie-policy" data-f19-cookie-policy-link href="{{ url('/privacy-policy') }}">Privacy Policy</a>
@@ -32,15 +37,35 @@
             <span><strong>Statistiche facoltative</strong><small>Misurazione delle visite tramite eventuali strumenti esterni. @unless(config('f19-cookies.analytics_enabled', false)) Non disponibili al momento. @endunless</small></span>
             <input id="f19-cookie-analytics" type="checkbox" @unless(config('f19-cookies.analytics_enabled', false)) disabled @endunless>
         </label>
-        @if(config('f19-analytics.personal_enabled', false) && auth()->check() && auth()->user()->role === 'user' && !auth()->user()->deleted_at)
+        @if($f19PersonalEnabled && $f19PersonalCustomer)
         <label class="f19-cookie-option" for="f19-cookie-personal">
             <span><strong>Statistiche personalizzate</strong><small>Consenti di associare al tuo account alcune ricerche e consultazioni di prodotti non sensibili per migliorare il catalogo. Lo storico è conservato per un massimo di 90 giorni; puoi revocare il consenso ed eliminarlo in qualsiasi momento. La scelta vale sul sito e sull’app.</small></span>
             <input id="f19-cookie-personal" type="checkbox" disabled
-                data-account="{{ (int) auth()->id() }}" data-endpoint="/statistics-personal/preference" aria-describedby="f19-cookie-personal-status">
+                data-account="{{ (int) auth()->id() }}" data-claim="{{ \App\Services\F19PersonalStatistics::validGuestChoice(session(\App\Services\F19PersonalStatistics::GUEST_KEY)) ? 1 : 0 }}" data-endpoint="/statistics-personal/preference" aria-describedby="f19-cookie-personal-status">
         </label>
         <p id="f19-cookie-personal-status" role="status" aria-live="polite">Caricamento preferenza account…</p>
+        @elseif($f19PersonalEnabled && $f19PersonalGuest)
+        <label class="f19-cookie-option" for="f19-cookie-personal">
+            <span><strong>Statistiche personalizzate</strong><small>Acconsento ad associare alcune ricerche e consultazioni future di prodotti non sensibili al primo account cliente con cui accederò in questa sessione, entro 24 ore. La scelta sarà applicata automaticamente se l’account non ha già espresso una preferenza. Nessuno storico individuale prima dell’accesso. Conservazione fino a 90 giorni; puoi revocare il consenso ed eliminare lo storico dall’account in qualsiasi momento.</small></span>
+            <input id="f19-cookie-personal" type="checkbox" disabled
+                data-mode="guest" data-endpoint="/statistics-personal/guest-preference" aria-describedby="f19-cookie-personal-status">
+        </label>
+        <p id="f19-cookie-personal-status" role="status" aria-live="polite">Caricamento preferenza…</p>
+        @else
+        <div class="f19-cookie-option">
+            <div>
+                <strong>Statistiche personalizzate</strong>
+                <small>Consultazioni e ricerche di prodotti non sensibili associati all’account soltanto con il tuo consenso.
+                    @if(!$f19PersonalEnabled)
+                        Il servizio non è attualmente abilitato.
+                    @else
+                        Accedi con il tuo account cliente per gestire questa preferenza.
+                    @endif
+                </small>
+            </div>
+            <span class="f19-cookie-badge">{{ $f19PersonalEnabled ? 'Accedi' : 'Non disponibili' }}</span>
+        </div>
         @endif
-        <div class="f19-cookie-option"><div><strong>Marketing</strong><small>Profilazione e pubblicità personalizzata.</small></div><span class="f19-cookie-badge">Non attivo</span></div>
         <button class="f19-cookie-button f19-cookie-save" type="button" data-f19-cookie-action="save">Salva preferenze</button>
     </div>
     <p id="f19-cookie-status" role="status" hidden></p>

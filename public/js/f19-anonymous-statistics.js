@@ -7,7 +7,7 @@
         const dim=event==='view'?String(data.id):data.term;
         if (!dim||dim==='other') return;
         // Status request does not contain browsing data. Server rechecks consent on every write.
-        personalStatus ||= fetch('/statistics-personal/status',{credentials:'same-origin',cache:'no-store',headers:{Accept:'application/json'},referrerPolicy:'no-referrer'}).then(r=>r.ok?r.json():null).catch(()=>null);
+        personalStatus ||= Promise.resolve(window.f19PersonalClaim).then(()=>fetch('/statistics-personal/status',{credentials:'same-origin',cache:'no-store',headers:{Accept:'application/json'},referrerPolicy:'no-referrer'})).then(r=>r.ok?r.json():null).catch(()=>null);
         personalStatus.then(p=>{
             if (!p?.enabled || !(event==='view'?p.products:p.terms)?.includes(dim)) return;
             const csrf=document.querySelector('meta[name="csrf-token"]')?.content || cfg.dataset.csrf;

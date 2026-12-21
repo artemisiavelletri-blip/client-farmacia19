@@ -45,6 +45,32 @@ class F19PersonalStatistics {
             return self::status($id);
         },3);
     }
+    public const GUEST_KEY = 'f19_guest_personal_choice';
+    public static function validGuestChoice($choice): bool {
+        return config('f19-analytics.personal_enabled') && is_array($choice)
+            && ($choice['version']??null)===config('f19-analytics.personal_version')
+            && is_int($choice['chosen_at']??null)
+            && $choice['chosen_at']<=now()->timestamp
+            && $choice['chosen_at']>now()->subDay()->timestamp;
+    }
+    // A guest's explicit choice applies once, to the next customer of the same session.
+    // Never override a previous account decision, including an expired or revoked grant.
+    public static function claimGuest(int $id,$choice): array {
+        return DB::transaction(function() use ($id,$choice) {
+            abort_unless(self::user($id)->lockForUpdate()->first(),403);
+            $row=DB::table('f19_personal_consents')->where('user_id',$id)->first();
+            if (!$row && self::validGuestChoice($choice)) {
+                self::erase($id);
+                $granted=\Illuminate\Support\Carbon::createFromTimestamp($choice['chosen_at'],config('app.timezone','UTC'));
+                DB::table('f19_personal_consents')->insert([
+                    'user_id'=>$id,'enabled'=>true,'version'=>$choice['version'],
+                    'generation'=>(string)Str::uuid(),'granted_at'=>$granted,'revoked_at'=>null,
+                    'expires_at'=>$granted->copy()->addDays((int)config('f19-analytics.personal_days',90)),
+                ]);
+            }
+            return self::status($id);
+        },3);
+    }
     // Must run under users row lock for every grant, revoke, write or cleanup.
     private static function erase(int $id): void {
         DB::table('f19_personal_daily')->where('user_id',$id)->delete();
