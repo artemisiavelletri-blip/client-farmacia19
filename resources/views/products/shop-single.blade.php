@@ -12,6 +12,10 @@
     ])->values()->all() : [];
 @endphp
 
+@section('css')
+    <link rel="stylesheet" href="{{ asset('css/f19-product-detail.css') }}?v=1">
+@endsection
+
 @section('content')
     <div class="search-popup">
         <button class="close-search"><span class="far fa-times"></span></button>
@@ -31,12 +35,12 @@
             <div class="progress"></div>
         </div>
         <!-- shop single -->
-        <div class="shop-single py-90">
+        <div class="shop-single f19-product-detail py-90">
             <div class="container">
                 <div class="row">
                     <div class="col-md-9 col-lg-6 col-xxl-5">
                         <div class="shop-single-gallery product-img-single">
-                            <img id="variant-main-image" src="{{ asset('/storage-admin/' . $groupImagePath) }}" alt="#" onerror="this.onerror=null;this.src='{{ addslashes(asset('/storage-admin/products/file-non-disponibile.jpg')) }}';">
+                            <img id="variant-main-image" src="{{ asset('/storage-admin/' . $groupImagePath) }}" alt="{{ $isGrouped ? ($product->productGroup?->name ?? $product->name) : $product->name }}" onerror="this.onerror=null;this.src='{{ addslashes(asset('/storage-admin/products/file-non-disponibile.jpg')) }}';">
                         </div>
                     </div>
                     <div id="prod-info" class="col-md-12 col-lg-6 col-xxl-6">
@@ -59,15 +63,49 @@
                                     <small id="variant-feedback" aria-live="polite">Seleziona una variante.</small>
                                 </div>
                             @endif
-                            <div class="shop-single-cs">                                
-                                <div class="row">
-                                    <div class="col-md-12">
-                                        <div class="shop-single-size">
-                                            <h6>Quantità</h6>
-                                            <div class="shop-cart-qty f19-quantity-control" style="display: inline-flex; align-items: center;">
-                                                <button type="button" class="f19-qty-minus" data-f19-qty="-1" aria-label="Riduci quantità" {{ $isGrouped || $product->stock <= 0 ? 'disabled' : '' }}><span aria-hidden="true">−</span></button>
-                                                <input class="f19-quantity-input" id="quantity" type="number" readonly tabindex="-1" aria-label="Quantità selezionata" min="1" step="1" value="1" max="{{ $isGrouped ? 0 : max(0, (int) $product->stock) }}" {{ $isGrouped || $product->stock <= 0 ? 'disabled' : '' }}>
-                                                <button type="button" class="f19-qty-plus" data-f19-qty="1" aria-label="Aumenta quantità" {{ $isGrouped || $product->stock <= 0 ? 'disabled' : '' }}><span aria-hidden="true">+</span></button>
+                            <div class="f19-stock-state" aria-live="polite">
+                                <span id="variant-stock">{{ $isGrouped ? 'Seleziona una variante' : ($product->stock > 0 ? 'Disponibile' : 'Non disponibile') }}</span>
+                            </div>
+                            <div class="row">
+                                <div id="variant-price" class="col-md-12 d-flex align-items-center gap-2">
+                                    @if($isGrouped)
+                                        Seleziona una variante per vedere il prezzo
+                                    @elseif(!$product->discountPrice)
+                                        <h3 class="mb-0">€{{number_format((float)$product->price, 2, '.', '')}}</h3>
+                                    @elseif($product->price == $product->discountPrice)
+                                        <h3 class="mb-0">€{{number_format((float)$product->price, 2, '.', '')}}</h3>
+                                    @else
+                                        <small class="strike mb-0">€{{number_format((float)$product->price, 2, '.', '')}}</small>
+                                        <h3 class="mb-0">€{{number_format((float)$product->discountPrice, 2, '.', '')}}</h3>
+                                    @endif
+                                </div>
+                            </div>
+                            <div class="f19-buy-row">
+                                <div class="shop-single-cs">                                
+                                    <div class="row">
+                                        <div class="col-md-12">
+                                            <div class="shop-single-size">
+                                                <h6>Quantità</h6>
+                                                <div class="shop-cart-qty f19-quantity-control" style="display: inline-flex; align-items: center;">
+                                                    <button type="button" class="f19-qty-minus" data-f19-qty="-1" aria-label="Riduci quantità" {{ $isGrouped || $product->stock <= 0 ? 'disabled' : '' }}><span aria-hidden="true">−</span></button>
+                                                    <input class="f19-quantity-input" id="quantity" type="number" readonly tabindex="-1" aria-label="Quantità selezionata" min="1" step="1" value="1" max="{{ $isGrouped ? 0 : max(0, (int) $product->stock) }}" {{ $isGrouped || $product->stock <= 0 ? 'disabled' : '' }}>
+                                                    <button type="button" class="f19-qty-plus" data-f19-qty="1" aria-label="Aumenta quantità" {{ $isGrouped || $product->stock <= 0 ? 'disabled' : '' }}><span aria-hidden="true">+</span></button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="shop-single-action">
+                                    <div class="row align-items-center">
+                                        <div class="col-md-12">
+                                            <div class="shop-single-btn" id="variant-cart-action">
+                                                @if($isGrouped)
+                                                    <span class="theme-btn theme-btn-disabled">Seleziona una variante</span>
+                                                @elseif($product->stock > 0)
+                                                    <span class="add-to-cart theme-btn" data-id="{{$product->id}}"><span class="far fa-shopping-bag"></span>Aggiungi al Carrello</span>
+                                                @else
+                                                    <span class="theme-btn theme-btn-disabled" disabled><span class="far fa-shopping-bag"></span>Prodotto Non Disponibile</span>
+                                                @endif
                                             </div>
                                         </div>
                                     </div>
@@ -75,13 +113,6 @@
                             </div>
                             <div class="shop-single-sortinfo">
                                 <ul>
-                                    <li>Stock: <span id="variant-stock">
-                                        @if($product->stock > 0)
-                                            Disponibile
-                                        @else
-                                            Non Disponibile
-                                        @endif
-                                    </span></li>
                                     <li>Ean: <span id="variant-ean">{{$product->ean}}</span></li>
                                     <li>Minsan: <span id="variant-minsan">{{$product->minsan}}</span></li>
                                     <li>Brand: <a href="/shop-search?brand={{$product->brand()->id}}">{{$product->brand()->name}}</a></li>
@@ -113,33 +144,6 @@
                                         </li>
                                     </div>
                                 </ul>
-                            </div>
-                            <div class="row">
-                                <div id="variant-price" class="col-md-12 d-flex align-items-center gap-2">
-                                    @if(!$product->discountPrice)
-                                        <h3 class="mb-0">€{{number_format((float)$product->price, 2, '.', '')}}</h3>
-                                    @elseif($product->price == $product->discountPrice)
-                                        <h3 class="mb-0">€{{number_format((float)$product->price, 2, '.', '')}}</h3>
-                                    @else
-                                        <small class="strike mb-0">€{{number_format((float)$product->price, 2, '.', '')}}</small>
-                                        <h3 class="mb-0">€{{number_format((float)$product->discountPrice, 2, '.', '')}}</h3>
-                                    @endif
-                                </div>
-                            </div>
-                            <div class="shop-single-action">
-                                <div class="row align-items-center">
-                                    <div class="col-md-12">
-                                        <div class="shop-single-btn" id="variant-cart-action">
-                                            @if($isGrouped)
-                                                <span class="theme-btn theme-btn-disabled">Seleziona una variante</span>
-                                            @elseif($product->stock > 0)
-                                                <span class="add-to-cart theme-btn" data-id="{{$product->id}}"><span class="far fa-shopping-bag"></span>Aggiungi al Carrello</span>
-                                            @else
-                                                <span class="theme-btn theme-btn-disabled" disabled><span class="far fa-shopping-bag"></span>Prodotto Non Disponibile</span>
-                                            @endif
-                                        </div>
-                                    </div>
-                                </div>
                             </div>
                         </div>
                     </div>
@@ -181,6 +185,9 @@
                                         <div class="product-item">
                                             <div class="product-img">
                                                 <a href="/shop-single/{{ !empty($relatedProduct->minsan) ? $relatedProduct->minsan : $relatedProduct->ean }}"><img src="{{asset('/storage-admin/' . $relatedProduct->image) }}" alt="" onerror="this.onerror=null;this.src='{{ addslashes(asset('/storage-admin/products/file-non-disponibile.jpg')) }}';"></a>
+                                                @if((float)$relatedProduct->price > 0 && (float)$relatedProduct->discountPrice > 0 && (float)$relatedProduct->discountPrice < (float)$relatedProduct->price)
+                                                    <span class="f19-related-discount">-{{ round(100 * (1 - (float)$relatedProduct->discountPrice / (float)$relatedProduct->price)) }}%</span>
+                                                @endif
                                                 <div class="product-action-wrap">
                                                     <div class="product-action">
                                                     </div>
@@ -189,8 +196,9 @@
                                             <div class="product-content">
                                                 <h3 class="product-title"><a href="/shop-single/{{ !empty($relatedProduct->minsan) ? $relatedProduct->minsan : $relatedProduct->ean }}">{{$relatedProduct->name}}</a></h3>
                                                 <div class="product-bottom">
+                                                    <div class="f19-related-stock {{ (int)$relatedProduct->stock > 0 ? 'is-available' : 'is-unavailable' }}">{{ (int)$relatedProduct->stock > 0 ? 'Disponibile' : 'Non disponibile' }}</div>
                                                     <div class="product-price">
-                                                        @if(!$relatedProduct->discountPrice)
+                                                        @if(!$relatedProduct->discountPrice || (float)$relatedProduct->discountPrice >= (float)$relatedProduct->price)
                                                             <span>€{{ number_format($relatedProduct->price, 2, '.', '') }}</span>
                                                         @else
                                                             <small class="strike">
@@ -223,6 +231,19 @@
             </div>
         </div>
         <!-- shop single end -->
+        <div id="f19-mobile-buy" class="f19-mobile-buy" hidden>
+            <div class="f19-mobile-buy-inner">
+                <div class="f19-mobile-buy-summary">
+                    <span id="f19-mobile-buy-old" hidden></span>
+                    <strong id="f19-mobile-buy-price"></strong>
+                    <small id="f19-mobile-buy-note"></small>
+                </div>
+                <button type="button" id="f19-mobile-buy-button" disabled>
+                    <span class="far fa-shopping-bag" aria-hidden="true"></span>
+                    <span id="f19-mobile-buy-label">Aggiungi al carrello</span>
+                </button>
+            </div>
+        </div>
 
     </main>
 @endsection
@@ -626,4 +647,5 @@
             });
         });
     </script>
+    <script src="{{ asset('js/f19-product-detail.js') }}?v=1" defer></script>
 @endsection
