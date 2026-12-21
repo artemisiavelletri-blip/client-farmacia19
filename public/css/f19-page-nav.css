@@ -60,21 +60,45 @@
         display:flex!important;flex:1 1 auto!important;flex-direction:column!important;
         min-width:0!important;width:100%!important;box-sizing:border-box!important;padding:0!important;
     }
+    /* Due righe esatte: un unico line-height anche sul link del titolo.
+       L'ellissi evita che compaia la parte superiore di una terza riga. */
     .f19-catalog #products-wrapper .product-title,
     .f19-catalog.f19-list-mode #products-wrapper .product-title {
-        font-size:13px!important;line-height:1.35!important;
-        height:4.05em!important;min-height:4.05em!important;max-height:4.05em!important;flex:none!important;
-        margin:0 0 6px!important;overflow:hidden!important;overflow-wrap:anywhere!important;
+        font-size:13px!important;line-height:18px!important;
+        height:36px!important;min-height:36px!important;max-height:36px!important;
+        flex:none!important;box-sizing:border-box!important;
+        margin:0 0 6px!important;padding:0!important;
+        overflow:hidden!important;overflow-wrap:anywhere!important;
     }
-    .f19-catalog #products-wrapper .product-title a {
-        display:-webkit-box!important;-webkit-box-orient:vertical;-webkit-line-clamp:3;
-        overflow:hidden!important;white-space:normal!important;line-height:inherit!important;
+    .f19-catalog #products-wrapper .product-title a,
+    .f19-catalog.f19-list-mode #products-wrapper .product-title a {
+        display:-webkit-box!important;-webkit-box-orient:vertical!important;
+        -webkit-line-clamp:2!important;line-clamp:2;
+        font-size:inherit!important;line-height:18px!important;
+        box-sizing:border-box!important;margin:0!important;padding:0!important;
+        max-height:36px!important;min-height:0!important;
+        width:100%!important;max-width:100%!important;
+        overflow:hidden!important;text-overflow:ellipsis!important;
+        white-space:normal!important;overflow-wrap:anywhere!important;
+        word-break:normal!important;
     }
     /* Riserva lo stesso spazio ai prezzi con/senza sconto e alla disponibilità. */
     .f19-catalog #products-wrapper .product-bottom {
         display:flex!important;flex-direction:column!important;align-items:stretch!important;
         justify-content:flex-end!important;gap:4px!important;min-height:57px!important;
         margin:auto 0 8px!important;min-width:0!important;width:100%!important;
+    }
+    /* Bootstrap col-6 era largo il 50% anche dopo il passaggio a colonna. */
+    .f19-catalog #products-wrapper .product-bottom > .col-6:not(.product-price) {
+        display:flex!important;align-items:center!important;
+        flex:none!important;width:100%!important;max-width:100%!important;min-width:0!important;
+        height:16px!important;min-height:16px!important;
+        padding:0!important;margin:0!important;
+        font-size:12px!important;line-height:16px!important;white-space:nowrap!important;
+    }
+    .f19-catalog #products-wrapper .product-bottom > .col-6:not(.product-price) > span {
+        font-size:12px!important;line-height:16px!important;
+        white-space:nowrap!important;word-break:normal!important;overflow-wrap:normal!important;
     }
     .f19-catalog #products-wrapper .product-price {
         display:flex!important;flex-direction:column!important;align-items:flex-start!important;
