@@ -23,6 +23,11 @@
         <summary>{{ $menu19[$active19][1] }} <i class="fas fa-chevron-down" aria-hidden="true"></i></summary>
         <nav aria-label="Impostazioni account">
             @foreach($menu19 as $index19 => [$path19,$label19,$icon19])
+                @if($path19 === 'logout')
+                    <a href="{{ url('/privacy-policy') }}#cookie-policy" data-f19-cookie-open>
+                        <i class="fas fa-shield-alt" aria-hidden="true"></i>Preferenze privacy<i class="fas fa-chevron-right" aria-hidden="true"></i>
+                    </a>
+                @endif
                 <a href="{{ $path19 === 'logout' ? '/logout' : '/settings/'.$path19 }}" @if($active19 === $index19) aria-current="page" @endif>
                     <i class="fas fa-{{ $icon19 }}" aria-hidden="true"></i>{{ $label19 }}<i class="fas fa-chevron-right" aria-hidden="true"></i>
                 </a>

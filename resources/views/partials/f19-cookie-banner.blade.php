@@ -39,7 +39,6 @@
                 data-account="{{ (int) auth()->id() }}" data-endpoint="/statistics-personal/preference" aria-describedby="f19-cookie-personal-status">
         </label>
         <p id="f19-cookie-personal-status" role="status" aria-live="polite">Caricamento preferenza account…</p>
-        <p><a class="f19-cookie-policy" href="{{ url('/settings/statistics-privacy') }}">Privacy e statistiche dell’account</a></p>
         @endif
         <div class="f19-cookie-option"><div><strong>Marketing</strong><small>Profilazione e pubblicità personalizzata.</small></div><span class="f19-cookie-badge">Non attivo</span></div>
         <button class="f19-cookie-button f19-cookie-save" type="button" data-f19-cookie-action="save">Salva preferenze</button>

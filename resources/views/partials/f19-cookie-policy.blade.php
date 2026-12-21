@@ -31,7 +31,7 @@
     <h4>Statistiche personalizzate</h4>
     @if(config('f19-analytics.personal_enabled', false))
       <p>Solo con un consenso specifico, alcune consultazioni e ricerche relative a termini e prodotti non sensibili selezionati possono essere associate all’account per migliorare il catalogo. Non viene conservato il testo libero delle ricerche nello storico individuale. Lo storico è conservato per un massimo di 90 giorni; la scelta è separata dai cookie facoltativi e vale per sito e app. La revoca elimina lo storico individuale e non incide sugli ordini o sui contatori aggregati.</p>
-      <p>Puoi consultare o modificare la scelta in <a href="{{ url('/settings/statistics-privacy') }}">Privacy e statistiche dell’account</a> oppure tramite Gestisci preferenze cookie quando hai effettuato l’accesso.</p>
+      <p>Per consultare, modificare o revocare questa scelta, accedi al tuo account e apri <strong>Gestisci preferenze privacy</strong>. Nella finestra delle preferenze trovi la voce Statistiche personalizzate: modifica la selezione e premi Salva preferenze.</p>
     @else
       <p>La raccolta di nuove statistiche individuali è attualmente disattivata.</p>
     @endif
@@ -50,7 +50,7 @@
     <h3>Modifica delle preferenze</h3>
     <p>Puoi rifiutare i cookie facoltativi, accettare quelli disponibili oppure modificare o revocare la scelta in qualsiasi momento, senza perdere le funzionalità essenziali del negozio. Le scelte sono memorizzate sul dispositivo; le ricevute tecniche delle scelte registrate dal server sono conservate per {{ config('f19-cookies.receipt_days',365) }} giorni, senza registrare i dati dei prodotti, l'indirizzo IP o l'identificativo dell'account nella ricevuta.</p>
     <p>Puoi inoltre cancellare i cookie e i dati locali dalle impostazioni del browser. Per richieste riguardanti il trattamento dei dati: <a href="mailto:info@farmacia19.it">info@farmacia19.it</a>.</p>
-    <button type="button" class="f19-privacy-manage" data-f19-cookie-open>Gestisci preferenze cookie</button>
+    <button type="button" class="f19-privacy-manage" data-f19-cookie-open>Gestisci preferenze privacy</button>
     </section>
     </div>
 </article>

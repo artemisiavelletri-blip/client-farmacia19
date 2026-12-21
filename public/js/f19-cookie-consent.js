@@ -254,7 +254,7 @@
                 : 'Statistiche personalizzate non disponibili.';
         } catch (_) {
             if (seq !== personalLoad || banner.hidden) return;
-            personalStatus.textContent = 'Impossibile leggere la preferenza account. Riapri le preferenze o usa il link Privacy e statistiche.';
+            personalStatus.textContent = 'Impossibile leggere la preferenza account. Riprova riaprendo Personalizza preferenze oppure ricarica la pagina.';
         }
     }
 
@@ -321,7 +321,7 @@
                     await savePersonal(personalChoice);
                     accountSaved = true;
                 } catch (_) {
-                    personalStatus.textContent = 'Impossibile confermare il salvataggio del consenso account. Riprova o verifica la scelta in Privacy e statistiche.';
+                    personalStatus.textContent = 'Impossibile confermare il salvataggio del consenso account. Riprova oppure riapri Personalizza preferenze per verificare la scelta.';
                     status.textContent = 'Preferenza account non confermata. Nessuna modifica ai cookie effettuata.';
                     status.hidden = false;
                     return;
