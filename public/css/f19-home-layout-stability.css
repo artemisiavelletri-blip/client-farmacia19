@@ -1,0 +1,30 @@
+/* Reserve the promotional slider space before lazy images decode.
+   The current banners have dimensions 2043x770 / 3000x1130 (about 2.65:1). */
+#carouselExampleIndicators .carousel-inner {
+    aspect-ratio: 2043 / 770;
+    overflow: hidden;
+    overflow-anchor: none;
+}
+#carouselExampleIndicators .carousel-item,
+#carouselExampleIndicators .carousel-item > a {
+    height: 100%;
+}
+#carouselExampleIndicators .carousel-item > a {
+    display: block;
+}
+#carouselExampleIndicators .carousel-item img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+}
+/* The fixed navbar no longer participates in normal document layout.
+   Preserve its ORIGINAL height, not the height of the expanded sticky bar. */
+.header .main-navigation:has(> .navbar.fixed-top) {
+    min-height: var(--f19-home-nav-height, 59px);
+}
+@media (max-width: 991.98px) {
+    .header .main-navigation:has(> .navbar.fixed-top) {
+        min-height: var(--f19-home-nav-height, 70px);
+    }
+}

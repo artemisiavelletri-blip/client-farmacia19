@@ -19,3 +19,8 @@
         defer
     ></script>
 @endif
+
+@if(request()->routeIs('index'))
+    <link rel="stylesheet" href="{{ asset('css/f19-home-layout-stability.css') }}?v=1">
+    <script src="{{ asset('js/f19-home-layout-stability.js') }}?v=1" defer></script>
+@endif
