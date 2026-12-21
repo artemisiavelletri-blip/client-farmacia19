@@ -11,6 +11,8 @@
     const options = document.getElementById('f19-cookie-options');
     const checkbox = document.getElementById('f19-cookie-analytics');
     const status = document.getElementById('f19-cookie-status');
+    const continueNecessary = document.getElementById('f19-cookie-continue-necessary');
+    const rejectionWarningKey = 'f19_personal_revoke_warning';
     const personal = document.getElementById('f19-cookie-personal');
     const personalStatus = document.getElementById('f19-cookie-personal-status');
     const guestMode = personal?.dataset.mode === 'guest';
@@ -144,6 +146,7 @@
         options.hidden = true;
         customize.setAttribute('aria-expanded', 'false');
         status.hidden = true;
+        if (continueNecessary) continueNecessary.hidden = true;
         const target = opener || previousFocus;
         const position = previousScroll;
         opener = null;
@@ -263,13 +266,15 @@
         }
     }
 
-    async function savePersonal(enabled) {
+    async function savePersonal(enabled, choiceVersion = personalState?.version) {
+        if (window.f19PersonalClaim) await window.f19PersonalClaim;
+        if (!choiceVersion) throw consentError('PERSONAL-VERSION');
         const csrf = document.querySelector('meta[name="csrf-token"]');
         let token = csrf && csrf.content ? csrf.content : await refreshToken(csrf);
         const post = () => request(personal.dataset.endpoint, {
             method: 'POST',
             headers: {'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': token},
-            body: JSON.stringify({...(guestMode ? {} : {account: personal.dataset.account}), enabled, version: personalState.version})
+            body: JSON.stringify({...(guestMode ? {} : {account: personal.dataset.account}), enabled, version: choiceVersion})
         });
         let res = await post();
         if (res.status === 419) {
@@ -310,28 +315,42 @@
         return data;
     }
 
-    async function save(analytics, includePersonal = false) {
+    function showRejectionWarning() {
+        status.textContent = 'Cookie facoltativi disattivati. Non è stato possibile confermare la revoca delle statistiche personalizzate sul server. Riprova oppure continua senza cookie facoltativi.';
+        status.hidden = false;
+        if (continueNecessary) continueNecessary.hidden = false;
+    }
+
+    async function save(analytics, includePersonal = false, directPersonal = null) {
         if (pending) return;
-        const personalChoice = includePersonal && personal && !personal.disabled && personalState && personalState.available
-            ? personal.checked : null;
+        const isDirect = directPersonal !== null;
+        if (isDirect) personalLoad++; // Ignore a stale status response after an explicit global choice.
+        const personalChoice = personal && isDirect ? directPersonal
+            : (includePersonal && personal && !personal.disabled && personalState && personalState.available ? personal.checked : null);
         pending = true;
         if (personal) personal.disabled = true;
         analytics = analyticsEnabled && analytics;
         const prior = current && current.receipt;
         banner.querySelectorAll('button').forEach(button => button.disabled = true);
         status.hidden = true;
+        if (continueNecessary) continueNecessary.hidden = true;
         let accountSaved = false;
+        let rejectionFailed = false;
         try {
-            // Only the explicit account checkbox in Personalizza preferenze can change this consent.
-            if (personalChoice !== null && personalChoice !== personalState.enabled) {
+            // Direct buttons explicitly cover all available categories; custom saves are independent.
+            if (personalChoice !== null && (isDirect || personalChoice !== personalState?.enabled)) {
                 try {
-                    await savePersonal(personalChoice);
+                    await savePersonal(personalChoice, isDirect ? personal.dataset.version : personalState.version);
                     accountSaved = true;
                 } catch (_) {
                     personalStatus.textContent = 'Impossibile confermare il salvataggio del consenso account. Riprova oppure riapri Personalizza preferenze per verificare la scelta.';
-                    status.textContent = 'Preferenza account non confermata. Nessuna modifica ai cookie effettuata.';
-                    status.hidden = false;
-                    return;
+                    if (isDirect && personalChoice === false) {
+                        rejectionFailed = true;
+                    } else {
+                        status.textContent = 'Preferenza delle statistiche personalizzate non confermata. Nessuna modifica ai cookie effettuata.';
+                        status.hidden = false;
+                        return;
+                    }
                 }
             }
             if (!analytics) {
@@ -345,11 +364,15 @@
                 // Keepalive records the withdrawal even on navigation.
                 const promise = record(false, prior);
                 if (active) {
+                    if (rejectionFailed) {
+                        try { sessionStorage.setItem(rejectionWarningKey,'1'); } catch (_) {}
+                    }
                     promise.catch(() => {});
                     location.reload();
                     return;
                 }
-                closeBanner();
+                if (rejectionFailed) showRejectionWarning();
+                else closeBanner();
                 try {
                     const data = await promise;
                     if (current === denied && !read()?.analytics) { current = data; store(data); }
@@ -389,9 +412,10 @@
         event.preventDefault();
         event.stopPropagation();
         switch (button.dataset.f19CookieAction) {
-            case 'reject': save(false); break;
-            case 'accept': save(true); break;
+            case 'reject': save(false, false, false); break;
+            case 'accept': save(true, false, true); break;
             case 'save': save(checkbox.checked, true); break;
+            case 'continue-necessary': if (!pending) closeBanner(); break;
             case 'customize':
                 options.hidden = !options.hidden;
                 customize.setAttribute('aria-expanded', String(!options.hidden));
@@ -452,4 +476,11 @@
         })();
     }
     recheck();
+    try {
+        if (sessionStorage.getItem(rejectionWarningKey) === '1') {
+            sessionStorage.removeItem(rejectionWarningKey);
+            openBanner(false);
+            showRejectionWarning();
+        }
+    } catch (_) {}
 })();
