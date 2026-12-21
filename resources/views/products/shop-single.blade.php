@@ -17,6 +17,9 @@
 @endsection
 
 @section('content')
+    @if(config('f19-analytics.enabled'))
+        @include('partials.f19-stat-event', ['event'=>'view', 'id'=>$product->id])
+    @endif
     <main class="main">
         <div id="cart-banner" class="banner">
             Prodotto aggiunto al carrello

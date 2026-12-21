@@ -7,6 +7,9 @@
 @endsection
 
 @section('content')
+    @if(config('f19-analytics.enabled') && is_string(request('search')) && trim(request('search')) !== '' && (int)request('page',1) === 1 && !request()->ajax() && method_exists($products,'total'))
+        @include('partials.f19-stat-event', ['event'=>'search','term'=>\App\Services\F19AnonymousStatistics::term(request('search')),'zero'=>$products->total()===0])
+    @endif
 @php
     $typed = request()->query('search', '');
     $typed = is_string($typed) ? trim(mb_substr($typed, 0, 160)) : '';
