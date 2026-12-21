@@ -71,14 +71,16 @@
         let userPaused = reduced.matches;
         const invalid = new Set();
         const interval = 6000;
-        const pause = document.createElement('button');
-        pause.type='button'; pause.className='f19-hero-pause';
-        indicatorBar.appendChild(pause);
-
-        function setPauseLabel() {
-            pause.textContent=userPaused?'▶':'Ⅱ';
-            pause.setAttribute('aria-label',userPaused?'Avvia presentazione automatica':'Metti in pausa la presentazione');
-            pause.setAttribute('title',userPaused?'Avvia':'Pausa');
+        // Use the active indicator to pause/resume; no separate button.
+        function syncIndicators() {
+            root.classList.toggle('f19-hero-paused',userPaused);
+            dots.forEach((dot,i)=>{
+                const selected=i===index;
+                const label='Promozione '+(i+1)+' di '+slides.length;
+                const action=userPaused?'Avvia presentazione automatica':'Metti in pausa la presentazione';
+                dot.setAttribute('aria-label',selected?label+' — '+action:label);
+                dot.setAttribute('title',selected?action:label);
+            });
         }
         function show(i) {
             index=i;
@@ -90,8 +92,8 @@
                 s.inert=!selected;
                 dots[j].classList.toggle('active',selected);
                 dots[j].setAttribute('aria-current',selected?'true':'false');
-                dots[j].setAttribute('aria-label','Promozione '+(j+1)+' di '+slides.length);
             });
+            syncIndicators();
         }
         function stop(){ if(timer!==null){ clearTimeout(timer); timer=null; } }
         function shouldRun(){
@@ -144,8 +146,10 @@
         }
         prev.addEventListener('click',()=>change(available(index,-1)));
         next.addEventListener('click',()=>change(available(index,1)));
-        dots.forEach((dot,i)=>dot.addEventListener('click',()=>change(i)));
-        pause.addEventListener('click',()=>{userPaused=!userPaused;setPauseLabel();schedule();});
+        dots.forEach((dot,i)=>dot.addEventListener('click',()=>{
+            if(i===index){userPaused=!userPaused;syncIndicators();schedule();}
+            else change(i);
+        }));
         root.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse'){pointerOver=true;stop();}});
         root.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'){pointerOver=false;schedule();}});
         root.addEventListener('focusin',()=>{focusInside=true;stop();});
@@ -180,9 +184,9 @@
             },{threshold:[0,.2]}).observe(root);
         }
         document.addEventListener('visibilitychange',schedule);
-        if(reduced.addEventListener)reduced.addEventListener('change',()=>{userPaused=reduced.matches;setPauseLabel();schedule();});
+        if(reduced.addEventListener)reduced.addEventListener('change',()=>{userPaused=reduced.matches;syncIndicators();schedule();});
         if(slides.length===1)root.classList.add('f19-hero-single');
-        show(index);setPauseLabel();prefetch();schedule();
+        show(index);syncIndicators();prefetch();schedule();
     }
     if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});
     else init();
