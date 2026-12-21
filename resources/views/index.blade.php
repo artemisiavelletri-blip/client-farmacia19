@@ -178,14 +178,6 @@
     --f19-home-border: #dce5e9;
 }
 .f19-home-categories { padding: clamp(30px, 4vw, 56px) 0 clamp(28px, 3.5vw, 48px); }
-.f19-home-categories__title {
-    display: flex; align-items: center; gap: 12px; margin: 0 0 20px;
-    color: var(--f19-home-ink); font-size: clamp(22px, 2.2vw, 30px);
-    font-weight: 750; line-height: 1.25;
-}
-.f19-home-categories__title::before {
-    content: ""; flex: 0 0 32px; height: 4px; background: var(--f19-home-teal); border-radius: 6px;
-}
 .f19-home-categories__grid {
     display: grid; grid-template-columns: repeat(6,minmax(0,1fr)); gap: 14px;
 }
@@ -255,8 +247,6 @@
 }
 @media (max-width:767.98px) {
     .f19-home-categories__grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; }
-    .f19-home-categories__title { gap: 9px; margin-bottom: 14px; }
-    .f19-home-categories__title::before { flex-basis: 22px; }
     .f19-home-category { border-radius: 11px; }
     .f19-home-category__media { aspect-ratio: 1.4; border-radius: 10px 10px 0 0; }
     .f19-home-category__content { gap: 6px; padding: 10px 6px 11px; }
@@ -273,11 +263,118 @@
     .f19-home-trust__icon { flex-basis: 40px; width: 40px; height: 40px; }
 }
 @media (prefers-reduced-motion: reduce) { .f19-home-category { transition: none; } }
+/* Solo homepage: i testi non si selezionano; i campi editabili restano utilizzabili. */
+.f19-home-page, .f19-home-page * {
+    -webkit-user-select: none;
+    user-select: none;
+}
+.f19-home-page input, .f19-home-page textarea,
+.f19-home-page [contenteditable]:not([contenteditable="false"]),
+.f19-home-page [contenteditable]:not([contenteditable="false"]) * {
+    -webkit-user-select: text;
+    user-select: text;
+}
+
+/* Banner coupon e spedizione: stesso linguaggio visivo delle nuove sezioni. */
+.f19-home-promo {
+    --f19-promo-ink: #07364c;
+    --f19-promo-teal: #00857b;
+    --f19-promo-muted: #526473;
+    padding: 0 0 clamp(30px, 4vw, 54px);
+}
+.f19-home-promo__panel {
+    display: grid;
+    grid-template-columns: 64px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 18px;
+    min-width: 0;
+    padding: 22px 24px;
+    background: #eef9f8;
+    border: 1px solid #c9e8e4;
+    border-radius: 14px;
+}
+.f19-home-promo--shipping .f19-home-promo__panel { background: #f3faf9; }
+.f19-home-promo--coupon .f19-home-promo__panel { cursor: pointer; }
+.f19-home-promo__icon {
+    display: grid; place-items: center;
+    width: 64px; height: 64px;
+    border-radius: 50%; background: #dff4f1;
+    color: var(--f19-promo-teal);
+    font-size: 32px; font-weight: 750; line-height: 1;
+}
+.f19-home-promo__icon i { line-height: 1; }
+.f19-home-promo__content { min-width: 0; }
+.f19-home-promo__eyebrow {
+    margin: 0 0 5px;
+    color: var(--f19-promo-teal);
+    font-size: 11px; font-weight: 700; line-height: 1.3;
+    text-transform: uppercase; letter-spacing: .095em;
+}
+.f19-home-promo__title {
+    margin: 0 0 6px;
+    color: var(--f19-promo-ink);
+    font-size: clamp(18px, 1.7vw, 24px);
+    font-weight: 750; line-height: 1.25;
+    overflow-wrap: anywhere;
+}
+.f19-home-promo__text {
+    margin: 0; color: var(--f19-promo-muted);
+    font-size: 13px; line-height: 1.5;
+}
+.f19-home-promo__text strong { color: var(--f19-promo-teal); }
+.f19-home-promo__actions { display: flex; align-items: center; justify-content: flex-end; gap: 10px; }
+.f19-home-promo__button {
+    display: inline-flex; align-items: center; justify-content: center; gap: 9px;
+    min-height: 44px; padding: 10px 16px;
+    color: #fff; background: var(--f19-promo-teal);
+    border: 1px solid var(--f19-promo-teal); border-radius: 9px;
+    font-size: 14px; font-weight: 700; line-height: 1.3;
+    text-decoration: none; text-align: center;
+    transition: background .15s ease, color .15s ease, border-color .15s ease;
+}
+.f19-home-promo__button:hover { color: #fff; background: #006a62; border-color: #006a62; }
+.f19-home-promo__button--outline { color: var(--f19-promo-teal); background: transparent; }
+.f19-home-promo__button--outline:hover { background: #dff4f1; color: #006a62; }
+.f19-home-promo__button:focus-visible { outline: 2px solid #07364c; outline-offset: 3px; }
+.f19-home-promo__threshold {
+    display: flex; align-items: center; justify-content: center; gap: 10px;
+    padding: 12px 16px; border: 1px solid #a9d8d2; border-radius: 10px;
+    background: #fff;
+}
+.f19-home-promo__check {
+    display: grid; place-items: center; flex: 0 0 34px;
+    width: 34px; height: 34px; border-radius: 50%;
+    color: var(--f19-promo-teal); background: #e6f7f4; font-weight: 750; font-size: 19px;
+}
+.f19-home-promo__threshold small {
+    display: block; color: var(--f19-promo-muted); font-weight: 700;
+    font-size: 10px; line-height: 1.3; letter-spacing: .035em;
+}
+.f19-home-promo__threshold strong {
+    display: block; color: var(--f19-promo-teal); font-weight: 750; font-size: 24px; line-height: 1.2;
+}
+@media (max-width: 991.98px) {
+    .f19-home-promo__panel { grid-template-columns: 54px minmax(0,1fr); gap: 12px 15px; padding: 18px; }
+    .f19-home-promo__icon { width: 54px; height: 54px; font-size: 27px; align-self: start; }
+    .f19-home-promo__actions, .f19-home-promo__threshold { grid-column: 2; justify-self: start; }
+}
+@media (max-width: 575.98px) {
+    .f19-home-promo__panel { grid-template-columns: 42px minmax(0,1fr); gap: 12px; padding: 14px; border-radius: 12px; }
+    .f19-home-promo__icon { width: 42px; height: 42px; font-size: 22px; }
+    .f19-home-promo__title { font-size: 18px; }
+    .f19-home-promo__eyebrow { font-size: 10px; }
+    .f19-home-promo__text { font-size: 12px; }
+    .f19-home-promo__actions { grid-column: 1 / -1; width: 100%; }
+    .f19-home-promo__button { flex: 1; padding: 10px 9px; font-size: 13px; }
+    .f19-home-promo__threshold { grid-column: 1 / -1; width: 100%; padding: 10px; }
+    .f19-home-promo__threshold strong { font-size: 21px; }
+}
+@media (prefers-reduced-motion: reduce) { .f19-home-promo__button { transition: none; } }
 </style>
 @endsection
 
 @section('content')
-    <main class="main">
+    <main class="main f19-home-page">
 
         <!-- hero slider -->
 
@@ -339,7 +436,9 @@
             @endphp
             <section class="f19-home-categories" aria-labelledby="f19-home-categories-title">
                 <div class="container">
-                    <h2 class="f19-home-categories__title" id="f19-home-categories-title">Categorie in evidenza</h2>
+                    <div class="site-heading-inline">
+                        <h2 class="site-title" id="f19-home-categories-title">Categorie in evidenza</h2>
+                    </div>
                     <div class="f19-home-categories__grid">
                         @foreach($categories as $category)
                             @php
@@ -387,175 +486,38 @@
         </section>
         <!-- feature area end -->
         @auth
-
-            {{-- =====================================================
-                 UTENTE REGISTRATO
-            ====================================================== --}}
-
-            <div
-                class="big-banner pb-100 coupon-home-banner"
-                style="cursor: pointer;"
-                onclick="window.location.href='/coupon'"
-            >
-                <div
-                    class="container wow fadeInUp"
-                    data-wow-delay=".25s"
-                    style="visibility: visible; animation-delay: 0.25s; animation-name: fadeInUp;"
-                >
-
-                    <div class="coupon-home-wrap">
-
-                        <div class="coupon-home-circle coupon-home-circle-1"></div>
-                        <div class="coupon-home-circle coupon-home-circle-2"></div>
-
-                        <div class="row align-items-center">
-
-                            <div class="col-auto d-none d-md-block">
-
-                                <div class="coupon-home-icon">
-                                    %
-                                </div>
-
-                            </div>
-
-
-                            <div class="col">
-
-                                <div class="coupon-home-content">
-
-                                    <h6>
-                                        COUPON ESCLUSIVI
-                                    </h6>
-
-                                    <h2>
-                                        Scopri tutti i coupon a te riservati!
-                                    </h2>
-
-                                    <p>
-                                        Approfitta delle promozioni disponibili
-                                        e risparmia sui tuoi acquisti.
-                                    </p>
-
-                                </div>
-
-                            </div>
-
-
-                            <div class="col-lg-auto mt-4 mt-lg-0">
-
-                                <div class="coupon-home-cta">
-
-                                    <span>
-                                        Scopri i coupon
-                                    </span>
-
-                                    <span class="coupon-home-arrow">
-                                        →
-                                    </span>
-
-                                </div>
-
-                            </div>
-
+            <section class="f19-home-promo f19-home-promo--coupon" aria-labelledby="f19-coupon-title">
+                <div class="container">
+                    <div class="f19-home-promo__panel" onclick="window.location.href='/coupon'">
+                        <span class="f19-home-promo__icon" aria-hidden="true">%</span>
+                        <div class="f19-home-promo__content">
+                            <p class="f19-home-promo__eyebrow">Coupon esclusivi</p>
+                            <h2 class="f19-home-promo__title" id="f19-coupon-title">Scopri tutti i coupon a te riservati!</h2>
+                            <p class="f19-home-promo__text">Approfitta delle promozioni disponibili e risparmia sui tuoi acquisti.</p>
                         </div>
-
+                        <div class="f19-home-promo__actions">
+                            <a class="f19-home-promo__button" href="/coupon" onclick="event.stopPropagation();">Scopri i coupon <span aria-hidden="true">→</span></a>
+                        </div>
                     </div>
-
                 </div>
-            </div>
-
-
+            </section>
         @else
-
-
-            {{-- =====================================================
-                 UTENTE NON REGISTRATO / NON AUTENTICATO
-            ====================================================== --}}
-
-            <div
-                class="big-banner pb-100 coupon-home-banner"
-                style="cursor: pointer;"
-                onclick="window.location.href='/register'"
-            >
-                <div
-                    class="container wow fadeInUp"
-                    data-wow-delay=".25s"
-                    style="visibility: visible; animation-delay: 0.25s; animation-name: fadeInUp;"
-                >
-
-                    <div class="coupon-home-wrap coupon-home-wrap-guest">
-
-                        <div class="coupon-home-circle coupon-home-circle-1"></div>
-                        <div class="coupon-home-circle coupon-home-circle-2"></div>
-
-                        <div class="row align-items-center">
-
-                            <div class="col-auto d-none d-md-block">
-
-                                <div class="coupon-home-icon">
-                                    %
-                                </div>
-
-                            </div>
-
-
-                            <div class="col">
-
-                                <div class="coupon-home-content">
-
-                                    <h6>
-                                        VANTAGGI ESCLUSIVI
-                                    </h6>
-
-                                    <h2>
-                                        Accedi ai tuoi sconti esclusivi
-                                    </h2>
-
-                                    <p>
-                                        Accedi al tuo account oppure registrati gratuitamente
-                                        per scoprire coupon e promozioni riservate ai nostri clienti.
-                                    </p>
-
-                                </div>
-
-                            </div>
-
-
-                            <div class="col-lg-auto mt-4 mt-lg-0">
-
-                                <div class="coupon-home-actions">
-
-                                    <a
-                                        href="/login?redirect={{ urlencode('/coupon') }}"
-                                        class="coupon-home-login"
-                                        onclick="event.stopPropagation();"
-                                    >
-                                        Accedi
-                                    </a>
-
-                                    <a
-                                        href="/register?redirect={{ urlencode('/coupon') }}"
-                                        class="coupon-home-cta"
-                                        onclick="event.stopPropagation();"
-                                    >
-                                        <span>Registrati gratis</span>
-
-                                        <span class="coupon-home-arrow">
-                                            →
-                                        </span>
-                                    </a>
-
-                                </div>
-
-                            </div>
-
+            <section class="f19-home-promo f19-home-promo--coupon" aria-labelledby="f19-coupon-title">
+                <div class="container">
+                    <div class="f19-home-promo__panel" onclick="window.location.href='/register'">
+                        <span class="f19-home-promo__icon" aria-hidden="true">%</span>
+                        <div class="f19-home-promo__content">
+                            <p class="f19-home-promo__eyebrow">Vantaggi esclusivi</p>
+                            <h2 class="f19-home-promo__title" id="f19-coupon-title">Accedi ai tuoi sconti esclusivi</h2>
+                            <p class="f19-home-promo__text">Accedi al tuo account oppure registrati gratuitamente per scoprire coupon e promozioni riservate ai nostri clienti.</p>
                         </div>
-
+                        <div class="f19-home-promo__actions">
+                            <a class="f19-home-promo__button f19-home-promo__button--outline" href="/login?redirect={{ urlencode('/coupon') }}" onclick="event.stopPropagation();">Accedi</a>
+                            <a class="f19-home-promo__button" href="/register?redirect={{ urlencode('/coupon') }}" onclick="event.stopPropagation();">Registrati gratis <span aria-hidden="true">→</span></a>
+                        </div>
                     </div>
-
                 </div>
-            </div>
-
+            </section>
         @endauth
 
         <!-- small banner -->
@@ -661,100 +623,22 @@
         </section>
         <!-- popular item end -->
 
-        <div class="big-banner pb-100 shipping-home-banner">
-
-            <div
-                class="container wow fadeInUp"
-                data-wow-delay=".25s"
-                style="
-                    visibility: visible;
-                    animation-delay: 0.25s;
-                    animation-name: fadeInUp;
-                "
-            >
-
-                <div class="shipping-home-wrap">
-
-                    {{-- Decorazioni --}}
-                    <div class="shipping-home-circle shipping-home-circle-1"></div>
-                    <div class="shipping-home-circle shipping-home-circle-2"></div>
-
-                    <div class="row align-items-center">
-
-                        {{-- =========================================
-                             ICONA
-                        ========================================== --}}
-
-                        <div class="col-auto d-none d-md-block">
-
-                            <div class="shipping-home-icon">
-                                🚚
-                            </div>
-
-                        </div>
-
-
-                        {{-- =========================================
-                             TESTO
-                        ========================================== --}}
-
-                        <div class="col">
-
-                            <div class="shipping-home-content">
-
-                                <h6>
-                                    SPEDIZIONE GRATUITA
-                                </h6>
-
-                                <h2>
-                                    Ricevi il tuo ordine senza costi di spedizione
-                                </h2>
-
-                                <p>
-                                    La spedizione è gratuita per tutti gli ordini
-                                    superiori a <strong>€ 49,90</strong>.
-                                </p>
-
-                            </div>
-
-                        </div>
-
-
-                        {{-- =========================================
-                             SOGLIA SPEDIZIONE
-                        ========================================== --}}
-
-                        <div class="col-lg-auto mt-4 mt-lg-0">
-
-                            <div class="shipping-home-threshold">
-
-                                <div class="shipping-home-threshold-icon">
-                                    ✓
-                                </div>
-
-                                <div class="shipping-home-threshold-text">
-
-                                    <small>
-                                        SPEDIZIONE GRATUITA DA
-                                    </small>
-
-                                    <strong>
-                                        € 49,90
-                                    </strong>
-
-                                </div>
-
-                            </div>
-
-                        </div>
-
+        <section class="f19-home-promo f19-home-promo--shipping" aria-labelledby="f19-shipping-title">
+            <div class="container">
+                <div class="f19-home-promo__panel">
+                    <span class="f19-home-promo__icon" aria-hidden="true"><i class="fal fa-truck"></i></span>
+                    <div class="f19-home-promo__content">
+                        <p class="f19-home-promo__eyebrow">Spedizione gratuita</p>
+                        <h2 class="f19-home-promo__title" id="f19-shipping-title">Ricevi il tuo ordine senza costi di spedizione</h2>
+                        <p class="f19-home-promo__text">La spedizione è gratuita per tutti gli ordini superiori a <strong>€ 49,90</strong>.</p>
                     </div>
-
+                    <div class="f19-home-promo__threshold">
+                        <span class="f19-home-promo__check" aria-hidden="true">✓</span>
+                        <div><small>Spedizione gratuita da</small><strong>€ 49,90</strong></div>
+                    </div>
                 </div>
-
             </div>
-
-        </div>
+        </section>
 
 
         <!-- trending item -->
