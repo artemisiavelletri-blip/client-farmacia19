@@ -1,30 +1,85 @@
-/* Reserve the promotional slider space before lazy images decode.
-   The current banners have dimensions 2043x770 / 3000x1130 (about 2.65:1). */
+/* A real in-flow ratio spacer keeps the height even while an image is loading. */
+#carouselExampleIndicators { position:relative; isolation:isolate; }
 #carouselExampleIndicators .carousel-inner {
-    aspect-ratio: 2043 / 770;
-    overflow: hidden;
-    overflow-anchor: none;
+    position:relative; width:100%; height:auto!important; aspect-ratio:auto!important;
+    overflow:hidden; overflow-anchor:none; background:#edf6f5;
 }
-#carouselExampleIndicators .carousel-item,
-#carouselExampleIndicators .carousel-item > a {
-    height: 100%;
+#carouselExampleIndicators .carousel-inner::before {
+    content:""; display:block; padding-top:37.69%;
 }
-#carouselExampleIndicators .carousel-item > a {
-    display: block;
+#carouselExampleIndicators .carousel-item {
+    position:absolute; inset:0; float:none; margin:0; width:100%; height:100%;
 }
+#carouselExampleIndicators .carousel-item > a {display:block;width:100%;height:100%;}
 #carouselExampleIndicators .carousel-item img {
-    width: 100%;
-    height: 100%;
-    object-fit: contain;
-    display: block;
+    display:block; width:100%; height:100%; max-height:none; object-fit:contain;
 }
-/* The fixed navbar no longer participates in normal document layout.
-   Preserve its ORIGINAL height, not the height of the expanded sticky bar. */
-.header .main-navigation:has(> .navbar.fixed-top) {
-    min-height: var(--f19-home-nav-height, 59px);
+#carouselExampleIndicators.f19-hero-ready .carousel-item {
+    display:block!important; transform:none!important; transition:opacity .55s ease,visibility 0s linear .55s!important;
+    opacity:0; visibility:hidden; pointer-events:none; z-index:1;
 }
-@media (max-width: 991.98px) {
-    .header .main-navigation:has(> .navbar.fixed-top) {
-        min-height: var(--f19-home-nav-height, 70px);
-    }
+#carouselExampleIndicators.f19-hero-ready .carousel-item.active {
+    opacity:1; visibility:visible; pointer-events:auto; z-index:2;
+    transition:opacity .55s ease,visibility 0s!important;
+}
+#carouselExampleIndicators.f19-hero-ready {touch-action:pan-y pinch-zoom;}
+#carouselExampleIndicators.f19-hero-ready .carousel-control-prev,
+#carouselExampleIndicators.f19-hero-ready .carousel-control-next {
+    display:grid;place-items:center;top:50%;bottom:auto;transform:translateY(-50%);
+    width:46px;height:46px;opacity:1;border:1px solid rgba(255,255,255,.75);
+    border-radius:50%;background:rgba(3,44,59,.69);z-index:5;transition:background .15s ease;
+}
+#carouselExampleIndicators.f19-hero-ready .carousel-control-prev {left:clamp(10px,2.2vw,34px);}
+#carouselExampleIndicators.f19-hero-ready .carousel-control-next {right:clamp(10px,2.2vw,34px);}
+#carouselExampleIndicators.f19-hero-ready .carousel-control-prev:hover,
+#carouselExampleIndicators.f19-hero-ready .carousel-control-next:hover,
+#carouselExampleIndicators.f19-hero-ready .f19-hero-pause:hover {background:#007e77;}
+#carouselExampleIndicators.f19-hero-ready .carousel-control-prev-icon,
+#carouselExampleIndicators.f19-hero-ready .carousel-control-next-icon {width:18px;height:18px;}
+#carouselExampleIndicators.f19-hero-ready .carousel-indicators {
+    position:absolute;bottom:clamp(7px,1.3vw,20px);left:50%;right:auto;transform:translateX(-50%);
+    margin:0;display:flex;align-items:center;justify-content:center;gap:7px;
+    background:rgba(3,44,59,.67);border-radius:100px;padding:4px 10px;z-index:6;
+    width:max-content;max-width:90%;
+}
+#carouselExampleIndicators.f19-hero-ready .carousel-indicators > button:not(.f19-hero-pause){
+    width:22px;height:28px;flex:0 0 22px;box-sizing:border-box;padding:0;
+    border:0;background:none;margin:0;opacity:1;text-indent:0;display:grid;place-items:center;
+}
+#carouselExampleIndicators.f19-hero-ready .carousel-indicators > button:not(.f19-hero-pause)::before {
+    content:"";width:7px;height:7px;border-radius:20px;background:#d3e2e1;
+    transition:width .25s ease,background .25s;
+}
+#carouselExampleIndicators.f19-hero-ready .carousel-indicators > button.active::before{
+    width:20px;background:#fff;
+}
+#carouselExampleIndicators.f19-hero-ready .f19-hero-pause{
+    width:30px;height:30px;flex:0 0 30px;padding:0;margin:0;border:0;border-radius:50%;
+    color:#fff;background:transparent;opacity:1;text-indent:0;font:700 13px/1 system-ui;
+    display:grid;place-items:center;
+}
+#carouselExampleIndicators.f19-hero-ready button:focus-visible,
+#carouselExampleIndicators.f19-hero-ready a:focus-visible {
+    outline:2px solid #fff;outline-offset:-3px;box-shadow:0 0 0 2px #007e77;
+}
+#carouselExampleIndicators.f19-hero-ready.f19-hero-single .carousel-indicators,
+#carouselExampleIndicators.f19-hero-ready.f19-hero-single .carousel-control-prev,
+#carouselExampleIndicators.f19-hero-ready.f19-hero-single .carousel-control-next {display:none!important;}
+@media (max-width:600px){
+    #carouselExampleIndicators.f19-hero-ready .carousel-control-prev,
+    #carouselExampleIndicators.f19-hero-ready .carousel-control-next {width:35px;height:35px;}
+    #carouselExampleIndicators.f19-hero-ready .carousel-control-prev-icon,
+    #carouselExampleIndicators.f19-hero-ready .carousel-control-next-icon {width:14px;height:14px;}
+    #carouselExampleIndicators.f19-hero-ready .carousel-indicators {gap:3px;padding:1px 5px;}
+    #carouselExampleIndicators.f19-hero-ready .carousel-indicators > button:not(.f19-hero-pause) {width:18px;height:23px;flex-basis:18px;}
+    #carouselExampleIndicators.f19-hero-ready .carousel-indicators > button.active::before {width:15px;}
+    #carouselExampleIndicators.f19-hero-ready .f19-hero-pause {width:25px;height:25px;flex-basis:25px;}
+}
+@media (prefers-reduced-motion:reduce){
+    #carouselExampleIndicators.f19-hero-ready .carousel-item,
+    #carouselExampleIndicators.f19-hero-ready .carousel-indicators button::before {transition:none!important;}
+}
+.header .main-navigation:has(> .navbar.fixed-top) {min-height:var(--f19-home-nav-height,59px);}
+@media (max-width:991.98px){
+    .header .main-navigation:has(> .navbar.fixed-top) {min-height:var(--f19-home-nav-height,70px);}
 }
