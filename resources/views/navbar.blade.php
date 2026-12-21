@@ -138,33 +138,33 @@
                     </div>
                     <button class="navbar-toggler" type="button" data-bs-toggle="offcanvas"
                         data-bs-target="#offcanvasNavbar" aria-controls="offcanvasNavbar"
-                        aria-label="Toggle navigation">
+                        aria-label="Apri menu di navigazione">
                         <span></span>
                         <span></span>
                         <span></span>
                     </button>
                 </div>
-                <div class="offcanvas offcanvas-start" tabindex="-1" id="offcanvasNavbar"
+                <div class="offcanvas offcanvas-start f19-full-mobile-menu" tabindex="-1" id="offcanvasNavbar"
                     aria-labelledby="offcanvasNavbarLabel">
                     <div class="offcanvas-header">
-                        <a href="index.html" class="offcanvas-brand" id="offcanvasNavbarLabel">
-                            <img src="{{ asset('/img/logo/logo.png') }}" alt="">
+                        <a href="/" class="offcanvas-brand" id="offcanvasNavbarLabel">
+                            <img src="{{ asset('/img/logo/logo.png') }}" alt="Farmacia19">
                         </a>
                         <button type="button" class="btn-close" data-bs-dismiss="offcanvas"
-                            aria-label="Close"></button>
+                            aria-label="Chiudi menu"></button>
                     </div>
                     <div class="offcanvas-body">
                         <ul class="navbar-nav flex-grow-1">
-                            <li class="nav-item d-lg-none"><button type="button" class="nav-link f19-mobile-category-link" data-f19-panel="categories" aria-controls="f19-panel-categories" aria-expanded="false"><i class="fas fa-list-ul" aria-hidden="true"></i> Tutte le Categorie</button></li>
-                            <li class="nav-item"><a class="nav-link {{ request()->routeIs('index') ? 'active' : '' }}" href="/">Home</a></li>
-                            <li class="nav-item"><a class="nav-link {{ request()->route('type') === 'offerts' ? 'active' : '' }}" href="/shop-search/offerts">Offerte</a></li>
-                            <li class="nav-item"><a class="nav-link {{ request()->route('type') === 'new' ? 'active' : '' }}" href="/shop-search/new">Novità</a></li>
-                            <li class="nav-item"><a class="nav-link {{ request()->routeIs('brand') ? 'active' : '' }}" href="/brand">Brand</a></li>
-                            <li class="nav-item"><a class="nav-link {{ request()->routeIs('contact') ? 'active' : '' }}" href="/contact">Contatti</a></li>
+                            <li class="nav-item d-lg-none"><button type="button" class="nav-link f19-mobile-category-link" data-f19-panel="categories" aria-controls="f19-panel-categories" aria-expanded="false"><i class="far fa-list-ul f19-mobile-menu-icon" aria-hidden="true"></i><span>Tutte le categorie</span><i class="far fa-chevron-right f19-mobile-menu-chevron" aria-hidden="true"></i></button></li>
+                            <li class="nav-item"><a class="nav-link {{ request()->routeIs('index') ? 'active' : '' }}" href="/"><i class="far fa-house f19-mobile-menu-icon d-lg-none" aria-hidden="true"></i>Home</a></li>
+                            <li class="nav-item"><a class="nav-link {{ request()->route('type') === 'offerts' ? 'active' : '' }}" href="/shop-search/offerts"><i class="far fa-tag f19-mobile-menu-icon d-lg-none" aria-hidden="true"></i>Offerte</a></li>
+                            <li class="nav-item"><a class="nav-link {{ request()->route('type') === 'new' ? 'active' : '' }}" href="/shop-search/new"><i class="far fa-sparkles f19-mobile-menu-icon d-lg-none" aria-hidden="true"></i>Novità</a></li>
+                            <li class="nav-item"><a class="nav-link {{ request()->routeIs('brand') ? 'active' : '' }}" href="/brand"><i class="far fa-grid-2 f19-mobile-menu-icon d-lg-none" aria-hidden="true"></i>Brand</a></li>
+                            <li class="nav-item"><a class="nav-link {{ request()->routeIs('contact') ? 'active' : '' }}" href="/contact"><i class="far fa-comment-dots f19-mobile-menu-icon d-lg-none" aria-hidden="true"></i>Contatti</a></li>
                         </ul>
                         <!-- nav-right -->
                         <div class="nav-right">
-                            <a class="nav-right-link" href="/order-list"><i class="fal fa-truck-fast"></i> Traccia Il Mio Ordine</a>
+                            <a class="nav-right-link" href="/order-list"><i class="fal fa-truck-fast" aria-hidden="true"></i> Traccia Il Mio Ordine</a>
                         </div>
                     </div>
                 </div>
@@ -178,6 +178,7 @@
 @include('partials.f19-header-panels')
 <link rel="stylesheet" href="{{ asset('css/f19-header-panels.css') }}?v={{ filemtime(public_path('css/f19-header-panels.css')) }}">
 <script defer src="{{ asset('js/f19-header-panels.js') }}?v={{ filemtime(public_path('js/f19-header-panels.js')) }}"></script>
+<link rel="stylesheet" href="{{ asset('css/f19-mobile-menu.css') }}?v=1">
 <!-- mobile popup search -->
     <div class="search-popup">
         <button class="close-search"><span class="far fa-times"></span></button>
