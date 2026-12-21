@@ -30,16 +30,6 @@
                     @endif
                     <p class="f19-search-count">{{ number_format((int)$products->total(), 0, ',', '.') }} {{ (int)$products->total() === 1 ? 'prodotto trovato' : 'prodotti trovati' }}</p>
                 </div>
-                <form method="GET" action="{{ url()->current() }}" class="f19-search-refine" role="search" aria-label="Cerca nei risultati">
-                    @foreach($retainedFilters as $key=>$filter)
-                        <input type="hidden" name="{{ $key }}" value="{{ $filter }}">
-                    @endforeach
-                    <label class="visually-hidden" for="f19-result-query">Cerca prodotto</label>
-                    <div class="f19-search-input">
-                        <input id="f19-result-query" name="search" type="search" maxlength="160" placeholder="Cerca un prodotto..." value="{{ $typed }}">
-                        <button type="submit" aria-label="Cerca prodotto"><i class="far fa-search" aria-hidden="true"></i></button>
-                    </div>
-                </form>
             </section>
 
             @if($products->isEmpty())
