@@ -1,0 +1,130 @@
+    public function shop_grid_category(Request $request, $token)
+    {
+        $category = Category::where('token', $token)->firstOrFail();
+        $subcategory = $category->subCategories()->orderBy('name')->get();
+        $search = null;
+        $isFootwear = mb_strtolower($category->name) === 'calzature';
+
+        $categoryQuery = Product::where('category_id', $category->id);
+        $query = clone $categoryQuery;
+
+        if (request('sub_category')) {
+            $query->where('subcategory_id', request('sub_category'));
+        }
+
+        if (request('search')) {
+            $query->where(function ($q) {
+                $q->where('name', 'LIKE', '%' . request('search') . '%')
+                    ->orWhereHas('productGroup', function ($group) {
+                        $group->where('name', 'LIKE', '%' . request('search') . '%');
+                    });
+            });
+            $search = request('search');
+        }
+
+        if (request()->filled('brands')) {
+            $query->whereIn('brand_id', request('brands'));
+        }
+
+        // F19 catalogo: prezzo effettivo mostrato nella scheda, prima del raggruppamento.
+        $effectivePrice = 'CASE WHEN products.discountPrice > 0 AND products.discountPrice < products.price THEN products.discountPrice ELSE products.price END';
+        $parsePrice = static function ($value) {
+            if (!is_scalar($value)) {
+                return null;
+            }
+            $value = str_replace(',', '.', trim((string) $value));
+            return $value !== '' && is_numeric($value) && (float) $value >= 0 && (float) $value <= 999999
+                ? round((float) $value, 2)
+                : null;
+        };
+        $minPrice = $parsePrice($request->query('min_price'));
+        $maxPrice = $parsePrice($request->query('max_price'));
+        if ($minPrice !== null && $maxPrice !== null && $minPrice > $maxPrice) {
+            [$minPrice, $maxPrice] = [$maxPrice, $minPrice];
+        }
+        if ($minPrice !== null) {
+            $query->whereRaw("($effectivePrice) >= ?", [$minPrice]);
+        }
+        if ($maxPrice !== null) {
+            $query->whereRaw("($effectivePrice) <= ?", [$maxPrice]);
+        }
+        if ($request->query('available') === '1') {
+            $query->where('products.stock', '>', 0);
+        }
+
+        if ($isFootwear) {
+            $query = $this->groupFootwearProducts($query);
+        }
+
+        switch ($request->query('sort', 'default')) {
+            case 'price_asc':
+                $query->orderByRaw("$effectivePrice ASC")->orderBy('products.id');
+                break;
+            case 'price_desc':
+                $query->orderByRaw("$effectivePrice DESC")->orderBy('products.id');
+                break;
+            case 'newest':
+                $query->orderByDesc('products.created_at')->orderByDesc('products.id');
+                break;
+            case 'name_asc':
+                $query->orderBy('products.name')->orderBy('products.id');
+                break;
+            default:
+                // Mantiene l'ordinamento precedente (nessuna clausola aggiunta).
+                break;
+        }
+
+        $products = $query->with('productGroup')
+            ->paginate(12)->onEachSide(0)
+            ->appends($request->except(['_partial', 'page']));
+
+        $viewData = [
+            'category' => $category,
+            'subcategory' => $subcategory,
+            'products' => $products,
+            'search' => $search,
+        ];
+
+        // La sidebar mostra i conteggi della categoria intera, indipendenti
+        // dai filtri AJAX. Per le calzature conta una scheda per gruppo.
+        // COUNT(DISTINCT ...) ignora i NULL; COUNT(CASE ...) conta i singoli.
+        $countExpression = $isFootwear
+            ? 'COUNT(DISTINCT products.product_group_id) + COUNT(CASE WHEN products.product_group_id IS NULL THEN 1 END)'
+            : 'COUNT(*)';
+
+        $viewData['categoryProductCount'] = (int) (clone $categoryQuery)
+            ->reorder()
+            ->selectRaw($countExpression . ' AS product_count')
+            ->toBase()
+            ->first()->product_count;
+
+        $viewData['subcategoryCounts'] = (clone $categoryQuery)
+            ->reorder()
+            ->whereNotNull('products.subcategory_id')
+            ->select('products.subcategory_id')
+            ->selectRaw($countExpression . ' AS product_count')
+            ->groupBy('products.subcategory_id')
+            ->pluck('product_count', 'subcategory_id');
+
+        $viewData['brandCounts'] = (clone $categoryQuery)
+            ->reorder()
+            ->whereNotNull('products.brand_id')
+            ->select('products.brand_id')
+            ->selectRaw($countExpression . ' AS product_count')
+            ->groupBy('products.brand_id')
+            ->pluck('product_count', 'brand_id');
+
+        $viewData['categoryBrands'] = Brand::whereIn('id', $viewData['brandCounts']->keys())
+            ->orderBy('name')
+            ->get();
+
+        // La Blade richiede espressamente il frammento HTML e questo header.
+        if ($request->query('_partial') === '1') {
+            return response()->view('products.partials', $viewData)
+                ->header('X-Farmacia19-Partial', 'products')
+                ->header('X-Farmacia19-Total', (string) $products->total());
+        }
+
+        return view('products.shop-grid', $viewData);
+    }
+
