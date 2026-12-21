@@ -1,0 +1,74 @@
+/* Only the public search results page; catalog, offers and news keep their own layouts. */
+.f19-search-results .f19-search-heading {
+    display:flex; align-items:center; justify-content:space-between; gap:18px;
+    background:#dff1ee; border-radius:12px; padding:20px; margin:0 0 16px;
+}
+.f19-search-results .f19-search-heading-copy {min-width:0; flex:1 1 0%;}
+.f19-search-results .f19-search-heading .site-heading-inline {margin:0 0 6px;}
+.f19-search-results .f19-search-heading .site-title {
+    font-size:clamp(20px,2.4vw,27px); line-height:1.28; margin:0; color:var(--f19-ink);
+    overflow-wrap:anywhere; text-transform:none;
+}
+.f19-search-results .f19-search-context,
+.f19-search-results .f19-search-count {line-height:1.45; color:var(--f19-muted); margin:4px 0 0; font-size:13px;}
+.f19-search-results .f19-search-context {overflow-wrap:anywhere;}
+.f19-search-results .f19-search-refine {width:340px; max-width:100%; min-width:0; margin:0;}
+.f19-search-results .f19-search-input {
+    display:flex; align-items:center; gap:7px; width:100%; min-width:0;
+}
+.f19-search-results .f19-search-input input[type=search] {
+    flex:1 1 0%; min-width:0!important; width:0!important; height:44px!important;
+    box-sizing:border-box!important; margin:0!important; padding:0 12px!important;
+    border-radius:8px; border:1px solid #cddbe0; background:#fff; color:var(--f19-ink);
+    font-size:16px!important; line-height:1.4;
+}
+.f19-search-results .f19-search-input button {
+    display:grid;place-items:center; height:44px;width:44px;flex:0 0 44px;
+    padding:0;border:0;border-radius:8px;background:var(--f19-teal);color:white;cursor:pointer;
+}
+.f19-search-results .f19-search-input button:hover {background:#006c64;}
+.f19-search-results .f19-search-input input:focus-visible,
+.f19-search-results .f19-search-input button:focus-visible {outline:2px solid #005e58;outline-offset:2px;}
+/* The shared partial also renders the old navigation; remove its wrappers, not the new nav. */
+.f19-search-results #products-wrapper > :has(.pagination):not(:has(.product-item)) {display:none!important;}
+.f19-search-results .f19-search-empty {
+    padding:34px 18px; text-align:center; border-radius:12px; background:white;
+    border:1px solid var(--f19-border); color:var(--f19-ink);
+}
+.f19-search-results .f19-search-empty-icon {
+    display:grid;place-items:center;margin:0 auto 13px;width:52px;height:52px;
+    border-radius:50%;background:#e5f4f1;color:var(--f19-teal);font-size:22px;
+}
+.f19-search-results .f19-search-empty h2 {font-size:19px;margin:0 0 6px;}
+.f19-search-results .f19-search-empty p {margin:0;color:var(--f19-muted);}
+.f19-search-results .f19-search-clear {
+    display:inline-flex; margin-top:15px; padding:9px 14px; background:var(--f19-teal);
+    border-radius:8px;color:white;font-size:13px;font-weight:650;
+}
+.f19-search-results .f19-search-clear:hover {background:#006c64;color:white;}
+/* Desktop card titles use a stable two-line box with the same line-height on the anchor. */
+@media(min-width:768px) {
+    .f19-search-results #products-wrapper .product-title {
+        font-size:14px!important;line-height:20px!important;
+        height:40px!important;min-height:40px!important;max-height:40px!important;
+        margin:0 0 8px!important;padding:0!important;overflow:hidden!important;
+        box-sizing:border-box!important;flex:none!important;
+    }
+    .f19-search-results #products-wrapper .product-title a {
+        display:-webkit-box!important;-webkit-box-orient:vertical!important;-webkit-line-clamp:2!important;
+        font-size:inherit!important;line-height:20px!important;padding:0!important;margin:0!important;
+        max-height:40px!important;overflow:hidden!important;text-overflow:ellipsis!important;
+        white-space:normal!important;overflow-wrap:anywhere!important;
+    }
+    .f19-search-results #products-wrapper .product-bottom > .col-6:not(.product-price) {
+        padding:0!important;font-size:12px!important;white-space:nowrap!important;
+    }
+    .f19-search-results #products-wrapper .product-bottom > .col-6:not(.product-price) > span {
+        font-size:12px!important;white-space:nowrap!important;
+    }
+}
+@media(max-width:767.98px) {
+    .f19-search-results .f19-search-heading {display:grid;grid-template-columns:minmax(0,1fr);gap:12px;padding:14px;margin-bottom:12px;}
+    .f19-search-results .f19-search-refine {width:100%;}
+    .f19-search-results .f19-search-heading .site-title {font-size:20px;}
+}
