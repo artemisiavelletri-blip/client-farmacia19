@@ -26,7 +26,7 @@ class F19PersonalStatistics {
             'expires_at'=>$active?$row->expires_at:null];
     }
     public static function change(int $id,bool $enabled,string $version,?string $scope=null): array {
-        return DB::transaction(function() use($id,$enabled,$version) {
+        return DB::transaction(function() use($id,$enabled,$version,$scope) {
             abort_unless(self::user($id)->lockForUpdate()->first(),403);
             $row=DB::table('f19_personal_consents')->where('user_id',$id)->first();
             if ($enabled) {
