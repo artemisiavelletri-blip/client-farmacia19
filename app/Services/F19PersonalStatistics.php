@@ -77,8 +77,8 @@ class F19PersonalStatistics {
         if (Schema::hasTable('product_views')) DB::table('product_views')->where('user_id',$id)->delete();
     }
     public static function record(int $id,array $data,string $channel): void {
-        // Old mobile clients cannot submit the new expanded scope or arbitrary search text.
-        if ($channel!=='web'||!config('f19-analytics.personal_enabled')) return;
+        // Web and new app events use server-issued encrypted catalog tokens.
+        if (!in_array($channel,['web','app'],true)||!config('f19-analytics.personal_enabled')) return;
         $token=$data['token']??null; $generation=$data['generation']??null;
         if (!is_string($token)||strlen($token)>2048||!is_string($generation)||strlen($generation)!==36) return;
         try { $eventData=json_decode(Crypt::decryptString($token),true,512,JSON_THROW_ON_ERROR); }
