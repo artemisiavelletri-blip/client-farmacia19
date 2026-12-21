@@ -9,3 +9,89 @@
 .f19-catalog .f19-page-disabled {opacity:.4;pointer-events:none}
 .f19-catalog .f19-page-ellipsis{color:#526473;font-size:14px;min-width:13px}
 @media(max-width:575.98px){.f19-catalog .f19-page-links {gap:4px}.f19-catalog .f19-page-link{min-width:33px;height:40px;padding:0 6px;font-size:12px}.f19-catalog .f19-page-status{font-size:14px}}
+
+/* F19: allineamento schede smartphone, condiviso da Catalogo, Offerte e Novità. */
+@media (max-width:767.98px) {
+    .f19-catalog #products-wrapper .f19-result-grid,
+    .f19-catalog #products-wrapper .row:has(> div > .product-item) {
+        display:grid!important;
+        grid-template-columns:repeat(2,minmax(0,1fr))!important;
+        grid-auto-rows:1fr!important;
+        align-items:stretch!important;
+        gap:9px!important;
+        padding:0!important;
+        margin:0!important;
+        width:100%!important;
+    }
+    /* La vecchia paginazione non deve creare una riga vuota alta quanto le schede. */
+    .f19-catalog #products-wrapper .f19-result-grid > :has(.pagination):not(:has(.product-item)),
+    .f19-catalog #products-wrapper .row:has(> div > .product-item) > :has(.pagination):not(:has(.product-item)) {display:none!important}
+    .f19-catalog #products-wrapper .f19-result-grid > .f19-result-cell:not(.product-item),
+    .f19-catalog #products-wrapper .row:has(> div > .product-item) > div:has(> .product-item) {
+        width:100%!important;max-width:100%!important;min-width:0!important;
+        height:100%!important;box-sizing:border-box!important;align-self:stretch!important;
+        margin:0!important;padding:0!important;
+    }
+    .f19-catalog #products-wrapper .product-item,
+    .f19-catalog.f19-list-mode #products-wrapper .product-item {
+        display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:0!important;
+        width:100%!important;max-width:100%!important;min-width:0!important;
+        height:100%!important;min-height:0!important;box-sizing:border-box!important;
+        margin:0!important;padding:8px!important;border-radius:9px!important;
+    }
+    .f19-catalog #products-wrapper .product-img,
+    .f19-catalog.f19-list-mode #products-wrapper .product-img {
+        display:block!important;position:relative!important;flex:0 0 auto!important;
+        width:100%!important;max-width:100%!important;min-width:0!important;
+        height:auto!important;min-height:0!important;max-height:none!important;
+        aspect-ratio:1.32!important;box-sizing:border-box!important;
+        padding:0!important;margin:0 0 8px!important;
+    }
+    .f19-catalog #products-wrapper .product-img > a {
+        display:flex!important;position:absolute!important;inset:2px!important;
+        align-items:center!important;justify-content:center!important;
+        width:auto!important;height:auto!important;min-width:0!important;
+    }
+    .f19-catalog #products-wrapper .product-img img {
+        width:100%!important;height:100%!important;max-height:100%!important;
+        min-width:0!important;object-fit:contain!important;
+    }
+    .f19-catalog #products-wrapper .product-content {
+        display:flex!important;flex:1 1 auto!important;flex-direction:column!important;
+        min-width:0!important;width:100%!important;box-sizing:border-box!important;padding:0!important;
+    }
+    .f19-catalog #products-wrapper .product-title,
+    .f19-catalog.f19-list-mode #products-wrapper .product-title {
+        font-size:13px!important;line-height:1.35!important;
+        height:4.05em!important;min-height:4.05em!important;max-height:4.05em!important;flex:none!important;
+        margin:0 0 6px!important;overflow:hidden!important;overflow-wrap:anywhere!important;
+    }
+    .f19-catalog #products-wrapper .product-title a {
+        display:-webkit-box!important;-webkit-box-orient:vertical;-webkit-line-clamp:3;
+        overflow:hidden!important;white-space:normal!important;line-height:inherit!important;
+    }
+    /* Riserva lo stesso spazio ai prezzi con/senza sconto e alla disponibilità. */
+    .f19-catalog #products-wrapper .product-bottom {
+        display:flex!important;flex-direction:column!important;align-items:stretch!important;
+        justify-content:flex-end!important;gap:4px!important;min-height:57px!important;
+        margin:auto 0 8px!important;min-width:0!important;width:100%!important;
+    }
+    .f19-catalog #products-wrapper .product-price {
+        display:flex!important;flex-direction:column!important;align-items:flex-start!important;
+        justify-content:flex-end!important;gap:2px!important;min-height:34px!important;
+        width:100%!important;min-width:0!important;margin:0!important;line-height:1.15!important;
+    }
+    .f19-catalog #products-wrapper .product-price span {font-size:16px!important;line-height:1.15!important}
+    .f19-catalog #products-wrapper .product-price .strike,
+    .f19-catalog #products-wrapper .product-price del {font-size:11px!important;line-height:1.15!important}
+    .f19-catalog #products-wrapper .shop-single-action {margin:0!important;width:100%!important;flex:none!important;box-sizing:border-box!important}
+    .f19-catalog #products-wrapper .shop-single-action .row {margin:0!important;padding:0!important}
+    .f19-catalog #products-wrapper .shop-single-action .row > div {margin:0!important;padding:0!important;width:100%!important}
+    .f19-catalog #products-wrapper .product-content a.theme-btn,
+    .f19-catalog #products-wrapper .shop-single-btn .theme-btn {
+        display:flex!important;align-items:center!important;justify-content:center!important;
+        width:100%!important;max-width:100%!important;box-sizing:border-box!important;
+        height:40px!important;min-height:40px!important;padding:5px 3px!important;
+        font-size:12px!important;line-height:1.2!important;text-align:center!important;
+    }
+}
