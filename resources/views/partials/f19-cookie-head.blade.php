@@ -21,6 +21,6 @@
 @endif
 
 @if(request()->routeIs('index'))
-    <link rel="stylesheet" href="{{ asset('css/f19-home-layout-stability.css') }}?v=3">
-    <script src="{{ asset('js/f19-home-layout-stability.js') }}?v=3" defer></script>
+    <link rel="stylesheet" href="{{ asset('css/f19-home-layout-stability.css') }}?v=4">
+    <script src="{{ asset('js/f19-home-layout-stability.js') }}?v=4" defer></script>
 @endif

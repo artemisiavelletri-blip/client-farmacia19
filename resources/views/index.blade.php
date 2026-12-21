@@ -178,7 +178,8 @@
 
         <!-- hero slider -->
 
-        <div id="carouselExampleIndicators" class="carousel slide" data-bs-ride="carousel">
+        @if($sliders->isNotEmpty())
+        <div id="carouselExampleIndicators" class="carousel slide {{ $sliders->contains(fn($s) => !empty($s->mobile_path)) ? 'f19-hero-has-mobile' : '' }}" data-bs-ride="carousel">
             <div class="carousel-indicators">
                 @foreach($sliders as $slider)
                     <button type="button" data-bs-target="#carouselExampleIndicators" data-bs-slide-to="{{ $loop->index }}" class="{{ $loop->first ? 'active' : '' }}" aria-current="true" aria-label="Slide {{ $loop->index + 1 }}"></button>
@@ -187,7 +188,22 @@
             <div class="carousel-inner">
                 @foreach($sliders as $slider)
                     <div class="carousel-item {{ $loop->first ? 'active' : '' }}">
-                        <a href="{{$slider->link}}"><img src="{{asset('/storage-admin/' . $slider->path) }}" class="d-block w-100" alt="..." decoding="async" @if($loop->first) fetchpriority="high" @else loading="lazy" @endif></a>
+                        @if(!empty($slider->link))
+                            <a href="{{ $slider->link }}">
+                        @else
+                            <div class="f19-slide-content">
+                        @endif
+                            <picture>
+                                @if(!empty($slider->mobile_path))
+                                    <source media="(max-width: 767.98px)" srcset="{{ asset('/storage-admin/'.$slider->mobile_path) }}">
+                                @endif
+                                <img src="{{ asset('/storage-admin/'.$slider->path) }}" class="d-block w-100" alt="Promozione {{ $loop->iteration }}" decoding="async" @if($loop->first) fetchpriority="high" @else loading="lazy" @endif>
+                            </picture>
+                        @if(!empty($slider->link))
+                            </a>
+                        @else
+                            </div>
+                        @endif
                     </div>
                 @endforeach
             </div>
@@ -202,6 +218,7 @@
         </div>
 
         
+        @endif
         <!-- hero slider end -->
 
 

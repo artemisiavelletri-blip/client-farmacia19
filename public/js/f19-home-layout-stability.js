@@ -2,7 +2,7 @@
     'use strict';
     function init() {
         const nav = document.querySelector('.header .main-navigation > .navbar');
-        if (!nav || !document.getElementById('carouselExampleIndicators')) return;
+        if (!nav) return;
         const wrapper = nav.parentElement;
         if (wrapper.dataset.f19HomeStable === '1') return;
         wrapper.dataset.f19HomeStable = '1';
