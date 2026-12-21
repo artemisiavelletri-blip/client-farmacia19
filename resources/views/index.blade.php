@@ -170,6 +170,109 @@
         transition: none;
     }
 }
+/* Home: solo categorie in evidenza e fasce informative. */
+.f19-home-categories, .f19-home-services, .f19-home-trust {
+    --f19-home-ink: #07364c;
+    --f19-home-teal: #008b82;
+    --f19-home-muted: #526473;
+    --f19-home-border: #dce5e9;
+}
+.f19-home-categories { padding: clamp(30px, 4vw, 56px) 0 clamp(28px, 3.5vw, 48px); }
+.f19-home-categories__title {
+    display: flex; align-items: center; gap: 12px; margin: 0 0 20px;
+    color: var(--f19-home-ink); font-size: clamp(22px, 2.2vw, 30px);
+    font-weight: 750; line-height: 1.25;
+}
+.f19-home-categories__title::before {
+    content: ""; flex: 0 0 32px; height: 4px; background: var(--f19-home-teal); border-radius: 6px;
+}
+.f19-home-categories__grid {
+    display: grid; grid-template-columns: repeat(6,minmax(0,1fr)); gap: 14px;
+}
+.f19-home-category {
+    display: flex; flex-direction: column; min-width: 0; height: 100%;
+    overflow: hidden; border: 1px solid var(--f19-home-border); border-radius: 14px;
+    color: var(--f19-home-ink); background: #fff; text-align: center;
+    text-decoration: none; transition: box-shadow .18s ease, border-color .18s ease;
+}
+.f19-home-category:hover, .f19-home-category:focus-visible {
+    color: var(--f19-home-ink); border-color: var(--f19-home-teal);
+    box-shadow: 0 5px 16px rgba(7,54,76,.09);
+}
+.f19-home-category:focus-visible { outline: 2px solid var(--f19-home-teal); outline-offset: 3px; }
+.f19-home-category__media {
+    display: block; width: 100%; aspect-ratio: 1.12; overflow: hidden;
+    background: #edf5f4; border-radius: 13px 13px 0 0;
+}
+.f19-home-category__media img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.f19-home-category__media--fallback img { object-fit: contain; padding: 18px; }
+.f19-home-category__content {
+    display: flex; flex: 1 1 auto; flex-direction: column; align-items: center;
+    justify-content: space-between; gap: 8px; padding: 13px 8px 14px;
+}
+.f19-home-category__name {
+    color: var(--f19-home-ink); font-size: clamp(14px, 1.15vw, 17px);
+    line-height: 1.26; font-weight: 700; margin: 0; overflow-wrap: anywhere;
+}
+.f19-home-category__count { color: var(--f19-home-teal); font-size: 13px; line-height: 1.4; margin: 0; }
+.f19-home-services { padding: 0 0 clamp(30px, 4vw, 54px); }
+.f19-home-trust { padding: 0 0 clamp(30px, 4vw, 54px); }
+.f19-home-services__grid, .f19-home-trust__grid {
+    display: grid; overflow: hidden; border-radius: 13px; margin: 0;
+}
+.f19-home-services__grid {
+    grid-template-columns: repeat(4,minmax(0,1fr)); border: 1px solid var(--f19-home-border);
+    background: #fff; padding: 16px 0;
+}
+.f19-home-trust__grid { grid-template-columns: repeat(3,minmax(0,1fr)); background: #eef8f7; padding: 17px 0; }
+.f19-home-services__item, .f19-home-trust__item {
+    display: flex; align-items: center; gap: 11px; min-width: 0;
+    padding: 9px clamp(10px,1.3vw,20px);
+}
+.f19-home-services__item + .f19-home-services__item,
+.f19-home-trust__item + .f19-home-trust__item { border-left: 1px solid var(--f19-home-border); }
+.f19-home-services__icon {
+    display: grid; place-items: center; flex: 0 0 48px; width: 48px; height: 48px;
+    border-radius: 50%; background: #e6f7f4; color: var(--f19-home-teal); font-size: 25px;
+}
+.f19-home-services__icon i { line-height: 1; }
+.f19-home-trust__icon { flex: 0 0 48px; width: 48px; height: 48px; object-fit: contain; }
+.f19-home-services__copy, .f19-home-trust__copy { min-width: 0; }
+.f19-home-services__copy h3, .f19-home-trust__copy h3 {
+    margin: 0 0 4px; color: var(--f19-home-ink); font-size: 16px; font-weight: 700; line-height: 1.3;
+}
+.f19-home-services__copy p, .f19-home-trust__copy p {
+    margin: 0; color: var(--f19-home-muted); font-size: 13px; line-height: 1.4;
+    overflow-wrap: anywhere;
+}
+@media (max-width:1199.98px) {
+    .f19-home-categories__grid { grid-template-columns: repeat(3,minmax(0,1fr)); }
+    .f19-home-category__media { aspect-ratio: 1.55; }
+    .f19-home-services__grid { grid-template-columns: repeat(2,minmax(0,1fr)); padding: 0 12px; }
+    .f19-home-services__item { padding: 14px 12px; }
+    .f19-home-services__item:nth-child(odd) { border-left: 0; }
+    .f19-home-services__item:nth-child(n+3) { border-top: 1px solid var(--f19-home-border); }
+}
+@media (max-width:767.98px) {
+    .f19-home-categories__grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; }
+    .f19-home-categories__title { gap: 9px; margin-bottom: 14px; }
+    .f19-home-categories__title::before { flex-basis: 22px; }
+    .f19-home-category { border-radius: 11px; }
+    .f19-home-category__media { aspect-ratio: 1.4; border-radius: 10px 10px 0 0; }
+    .f19-home-category__content { gap: 6px; padding: 10px 6px 11px; }
+    .f19-home-category__name { font-size: 14px; }
+    .f19-home-category__count { font-size: 12px; }
+    .f19-home-services__grid { padding: 0 7px; }
+    .f19-home-services__item { gap: 7px; padding: 11px 6px; align-items: flex-start; }
+    .f19-home-services__icon { flex-basis: 34px; width: 34px; height: 34px; font-size: 19px; }
+    .f19-home-services__copy h3, .f19-home-trust__copy h3 { font-size: 14px; }
+    .f19-home-services__copy p, .f19-home-trust__copy p { font-size: 12px; }
+    .f19-home-trust__grid { grid-template-columns: 1fr; padding: 0 12px; }
+    .f19-home-trust__item { padding: 12px 4px; }
+    .f19-home-trust__item + .f19-home-trust__item { border-left: 0; border-top: 1px solid var(--f19-home-border); }
+    .f19-home-trust__icon { flex-basis: 40px; width: 40px; height: 40px; }
+}
+@media (prefers-reduced-motion: reduce) { .f19-home-category { transition: none; } }
 </style>
 @endsection
 
@@ -223,82 +326,65 @@
 
 
         <!-- category area -->
-        <div class="category-area2 pt-80 pb-100">
-            <div class="container">
-                <div class="category-slider owl-carousel owl-theme wow fadeInUp" data-wow-delay=".25s">
-                    @foreach($categories as $category)
-                        <div class="category-item">
-                            <a href="/shop-grid/{{$category->token}}">
-                                <div class="category-info">
-                                    <div class="icon">
-                                        <img src="{{asset('/storage-admin/' . $category->image)}}" alt="" loading="lazy" decoding="async">
-                                    </div>
-                                    <div class="content">
-                                        <h4 class="category-title">{{$category->name}}</h4>
-                                        <p>{{$category->products_count}} Prodotti</p>
-                                    </div>
+        @if(count($categories))
+            @php
+                $f19HomeCategoryImages = [
+                    'vitamine-e-integratori' => 'vitamine-e-integratori.webp',
+                    'salute-e-bellezza' => 'salute-e-bellezza.webp',
+                    'igiene-dentale' => 'igiene-dentale.webp',
+                    'prima-infanzia' => 'prima-infanzia.webp',
+                    'farmaci' => 'farmaci.webp',
+                    'trattamento-per-capelli' => 'trattamento-per-capelli.webp',
+                ];
+            @endphp
+            <section class="f19-home-categories" aria-labelledby="f19-home-categories-title">
+                <div class="container">
+                    <h2 class="f19-home-categories__title" id="f19-home-categories-title">Categorie in evidenza</h2>
+                    <div class="f19-home-categories__grid">
+                        @foreach($categories as $category)
+                            @php
+                                $f19HomeCategoryImage = $f19HomeCategoryImages[\Illuminate\Support\Str::slug($category->name)] ?? null;
+                            @endphp
+                            <a class="f19-home-category" href="/shop-grid/{{$category->token}}">
+                                <div class="f19-home-category__media{{ $f19HomeCategoryImage ? '' : ' f19-home-category__media--fallback' }}">
+                                    <img src="{{ $f19HomeCategoryImage ? asset('img/home-categories/' . $f19HomeCategoryImage) : asset('/storage-admin/' . $category->image) }}"
+                                         alt="" loading="lazy" decoding="async">
+                                </div>
+                                <div class="f19-home-category__content">
+                                    <h3 class="f19-home-category__name">{{$category->name}}</h3>
+                                    <p class="f19-home-category__count">{{$category->products_count}} Prodotti</p>
                                 </div>
                             </a>
-                        </div>
-                    @endforeach
+                        @endforeach
+                    </div>
                 </div>
-            </div>
-        </div>
+            </section>
+        @endif
         <!-- category area end-->
 
         <!-- feature area -->
-        <div class="feature-area pb-100">
-            <div class="container wow fadeInUp" data-wow-delay=".25s">
-                <div class="feature-wrap">
-                    <div class="row g-0">
-                        <div class="col-12 col-md-6 col-lg-3">
-                            <div class="feature-item">
-                                <div class="feature-icon">
-                                    <i class="mt-15 fal fa-truck"></i>
-                                </div>
-                                <div class="feature-content">
-                                    <h4>Spedizione Gratuita</h4>
-                                    <p>Ordini superiori a €49,90</p>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="col-12 col-md-6 col-lg-3">
-                            <div class="feature-item">
-                                <div class="feature-icon">
-                                    <i class="mt-15 fal fa-sync"></i>
-                                </div>
-                                <div class="feature-content">
-                                    <h4>Resi</h4>
-                                    <p>Resi entro 14 giorni</p>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="col-12 col-md-6 col-lg-3">
-                            <div class="feature-item">
-                                <div class="feature-icon">
-                                    <i class="mt-15 fal fa-wallet"></i>
-                                </div>
-                                <div class="feature-content">
-                                    <h4>Pagamenti Sicuri</h4>
-                                    <p>100% Pagamenti sicuri</p>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="col-12 col-md-6 col-lg-3">
-                            <div class="feature-item">
-                                <div class="feature-icon">
-                                    <i class="mt-15 fal fa-headset"></i>
-                                </div>
-                                <div class="feature-content">
-                                    <h4>Supporto</h4>
-                                    <p>Chatta con noi</p>
-                                </div>
-                            </div>
-                        </div>
+        <section class="f19-home-services" aria-label="Servizi Farmacia19">
+            <div class="container">
+                <div class="f19-home-services__grid">
+                    <div class="f19-home-services__item">
+                        <span class="f19-home-services__icon" aria-hidden="true"><i class="fal fa-truck"></i></span>
+                        <div class="f19-home-services__copy"><h3>Spedizione gratuita</h3><p>Ordini superiori a €49,90</p></div>
+                    </div>
+                    <div class="f19-home-services__item">
+                        <span class="f19-home-services__icon" aria-hidden="true"><i class="fal fa-sync"></i></span>
+                        <div class="f19-home-services__copy"><h3>Resi</h3><p>Resi entro 14 giorni</p></div>
+                    </div>
+                    <div class="f19-home-services__item">
+                        <span class="f19-home-services__icon" aria-hidden="true"><i class="fal fa-wallet"></i></span>
+                        <div class="f19-home-services__copy"><h3>Pagamenti sicuri</h3><p>100% pagamenti sicuri</p></div>
+                    </div>
+                    <div class="f19-home-services__item">
+                        <span class="f19-home-services__icon" aria-hidden="true"><i class="fal fa-headset"></i></span>
+                        <div class="f19-home-services__copy"><h3>Supporto</h3><p>Chatta con noi</p></div>
                     </div>
                 </div>
             </div>
-        </div>
+        </section>
         <!-- feature area end -->
         @auth
 
@@ -473,34 +559,24 @@
         @endauth
 
         <!-- small banner -->
-        <div class="small-banner pb-100">
-            <div class="container wow fadeInUp" data-wow-delay=".25s">
-                <div class="row g-4">
-                    <!-- @foreach($promotions as $promotion)
-                        <div class="col-12 col-md-6 col-lg-4">
-                            <div class="banner-item">
-                                <img src="{{asset('/storage-admin/' . $promotion->path)}}" alt="">
-                            </div>
-                        </div>
-                    @endforeach -->
-                    <div class="col-12 col-md-6 col-lg-4 text-center">
-                        <img class="img-small-banner" src="{{ asset('/img/doctor.png') }}">
-                        <h4 class="mt-15 mb-15">PROFESSIONALITA'</h4>
-                        <span>Rapporto di massima disponibilità con i clienti</span>
+        <section class="f19-home-trust" aria-label="I nostri valori">
+            <div class="container">
+                <div class="f19-home-trust__grid">
+                    <div class="f19-home-trust__item">
+                        <img class="f19-home-trust__icon" src="{{ asset('img/home-trust/professionalita.webp') }}" alt="" loading="lazy" decoding="async">
+                        <div class="f19-home-trust__copy"><h3>Professionalità</h3><p>Rapporto di massima disponibilità con i clienti</p></div>
                     </div>
-                    <div class="col-12 col-md-6 col-lg-4 text-center">
-                        <img class="img-small-banner" src="{{ asset('/img/shield.png') }}">
-                        <h4 class="mt-15 mb-15">AFFIDABILITA'</h4>
-                        <span>Garantisce sempre un livello di servizio elevato</span>
+                    <div class="f19-home-trust__item">
+                        <img class="f19-home-trust__icon" src="{{ asset('img/home-trust/affidabilita.webp') }}" alt="" loading="lazy" decoding="async">
+                        <div class="f19-home-trust__copy"><h3>Affidabilità</h3><p>Garantisce sempre un livello di servizio elevato</p></div>
                     </div>
-                    <div class="col-12 col-md-6 col-lg-4 text-center">
-                        <img class="img-small-banner" src="{{ asset('/img/pharmacy.png') }}">
-                        <h4 class="mt-15 mb-15">AL SERVIZIO DELLA SALUTE</h4>
-                        <span>Con i migliori prodotti sul mercato e al miglior prezzo</span>
+                    <div class="f19-home-trust__item">
+                        <img class="f19-home-trust__icon" src="{{ asset('img/home-trust/salute.webp') }}" alt="" loading="lazy" decoding="async">
+                        <div class="f19-home-trust__copy"><h3>Al servizio della salute</h3><p>Con i migliori prodotti sul mercato e al miglior prezzo</p></div>
                     </div>
                 </div>
             </div>
-        </div>
+        </section>
         <!-- small banner end -->       
 
 
