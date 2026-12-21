@@ -1,7 +1,7 @@
 .f19-cookie[hidden],.f19-cookie [hidden]{display:none!important}
 .f19-cookie{position:fixed;inset:0;display:grid;grid-template-rows:minmax(0,1fr);place-items:center;overflow:auto;overscroll-behavior:contain;z-index:2147482000;background:rgba(3,43,60,.55);padding:24px;padding-top:max(24px,env(safe-area-inset-top));padding-bottom:max(24px,env(safe-area-inset-bottom));box-sizing:border-box}
 .f19-cookie-dialog{width:min(100%,520px);max-height:100%;min-height:0;overflow:auto;overscroll-behavior:contain;background:#fff;color:#10384c;border:1px solid #dfe9e8;border-radius:22px;padding:28px;box-shadow:0 24px 80px rgba(3,43,60,.28);font-family:inherit;font-size:14px;line-height:1.55;box-sizing:border-box;text-align:left}
-body.f19-cookie-modal-open{overflow:hidden!important}
+html.f19-cookie-modal-open,body.f19-cookie-modal-open{overflow:hidden!important;overscroll-behavior:none!important;scroll-behavior:auto!important;overflow-anchor:none}
 .f19-cookie *{box-sizing:border-box}
 .f19-cookie-policy-links{display:flex;flex-wrap:wrap;gap:8px 20px;margin-top:8px}
 .f19-cookie-top{display:flex;align-items:center;gap:12px;margin-bottom:12px}

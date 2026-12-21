@@ -2,7 +2,8 @@
     'use strict';
     const cfg = document.getElementById('f19-cookie-config');
     const banner = document.getElementById('f19-cookie-banner');
-    if (!cfg || !banner) return;
+    if (!cfg || !banner || banner.dataset.f19CookieBound === '1') return;
+    banner.dataset.f19CookieBound = '1';
     const version = cfg.dataset.version;
     const days = Number(cfg.dataset.days) || 185;
     const analyticsEnabled = cfg.dataset.analytics === '1';
@@ -17,6 +18,7 @@
     let current = null;
     let opener = null;
     let previousFocus = null;
+    let previousScroll = null;
     const lockedElements = new Set();
 
     function read() {
@@ -100,6 +102,7 @@
     }
 
     function lockBackground() {
+        document.documentElement.classList.add('f19-cookie-modal-open');
         document.body.classList.add('f19-cookie-modal-open');
         // Also works when the banner is included inside a layout wrapper.
         let node = banner;
@@ -117,6 +120,7 @@
         lockedElements.forEach(element => { element.inert = false; });
         lockedElements.clear();
         document.body.classList.remove('f19-cookie-modal-open');
+        document.documentElement.classList.remove('f19-cookie-modal-open');
     }
 
     function focusable() {
@@ -125,24 +129,37 @@
     }
 
     function closeBanner() {
-        const wasOpen = !banner.hidden;
+        // A visibility/storage event must not change focus or scroll on a normal page.
+        if (banner.hidden) return;
         banner.hidden = true;
         unlockBackground();
         options.hidden = true;
         customize.setAttribute('aria-expanded', 'false');
         status.hidden = true;
         const target = opener || previousFocus;
+        const position = previousScroll;
         opener = null;
         previousFocus = null;
-        if (wasOpen && target && document.contains(target) && !target.inert) target.focus({preventScroll: true});
+        previousScroll = null;
+        if (target && target !== document.body && target !== document.documentElement &&
+            document.contains(target) && !target.inert && typeof target.focus === 'function') {
+            target.focus({preventScroll: true});
+        }
+        // Restore only if locking/unlocking actually moved the document.
+        if (position && (window.scrollX !== position.x || window.scrollY !== position.y)) {
+            window.scrollTo({left: position.x, top: position.y, behavior: 'instant'});
+        }
     }
 
     function openBanner(expand) {
         if (pending) return;
         const wasHidden = banner.hidden;
-        if (wasHidden) previousFocus = document.activeElement;
-        banner.hidden = false;
-        lockBackground();
+        if (wasHidden) {
+            previousFocus = document.activeElement;
+            previousScroll = {x: window.scrollX, y: window.scrollY};
+            banner.hidden = false;
+            lockBackground();
+        }
         options.hidden = !expand;
         customize.setAttribute('aria-expanded', String(!!expand));
         checkbox.checked = Boolean(current && current.analytics && analyticsEnabled);
@@ -159,20 +176,19 @@
         }
         if (event.key !== 'Tab') return;
         const items = focusable();
-        if (!items.length) { event.preventDefault(); dialog.focus(); return; }
+        if (!items.length) { event.preventDefault(); dialog.focus({preventScroll: true}); return; }
         const index = items.indexOf(document.activeElement);
         if (event.shiftKey && index <= 0) {
             event.preventDefault();
-            items[items.length - 1].focus();
+            items[items.length - 1].focus({preventScroll: true});
         } else if (!event.shiftKey && (index < 0 || index === items.length - 1)) {
             event.preventDefault();
-            items[0].focus();
+            items[0].focus({preventScroll: true});
         }
     }, true);
 
-    document.addEventListener('focusin', function (event) {
-        if (!banner.hidden && !dialog.contains(event.target)) dialog.focus({preventScroll: true});
-    });
+    // Background elements are inert; avoid global focusin refocusing loops
+    // with carousels, autocomplete, preloader or other dialogs.
 
     function consentError(code) {
         const error = new Error('Cookie consent: ' + code);
@@ -284,6 +300,8 @@
         }
         const button = event.target.closest('[data-f19-cookie-action]');
         if (!button) return;
+        event.preventDefault();
+        event.stopPropagation();
         switch (button.dataset.f19CookieAction) {
             case 'reject': save(false); break;
             case 'accept': save(true); break;
@@ -298,10 +316,11 @@
         const trigger = event.target.closest('[data-f19-cookie-open]');
         if (!trigger) return;
         event.preventDefault();
+        event.stopImmediatePropagation();
         opener = trigger;
         current = read();
         openBanner(true);
-    });
+    }, true);
     function recheck() {
         const next = read();
         if (active && (!next || !next.analytics)) {

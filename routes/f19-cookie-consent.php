@@ -14,7 +14,7 @@ Route::get('/cookie-preferences', function () {
 
 Route::post('/cookie-preferences', function (Request $request) {
     $data = $request->validate([
-        'version' => 'required|string|max:32',
+        'version' => 'required|string|max:128',
         'analytics' => 'required|boolean',
         'previous' => 'nullable|uuid',
     ]);

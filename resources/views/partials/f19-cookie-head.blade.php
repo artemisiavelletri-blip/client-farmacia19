@@ -1,6 +1,6 @@
-<link rel="stylesheet" href="{{ asset('css/f19-cookie-consent.css') }}?v=2">
+<link rel="stylesheet" href="{{ asset('css/f19-cookie-consent.css') }}?v=3">
 <script
-    src="{{ asset('js/f19-cookie-consent.js') }}?v=4"
+    src="{{ asset('js/f19-cookie-consent.js') }}?v=5"
     defer
     id="f19-cookie-config"
     data-version="{{ config('f19-cookies.version') }}"
