@@ -430,7 +430,7 @@
         event.stopImmediatePropagation();
         opener = trigger;
         current = read();
-        openBanner(true);
+        openBanner(false);
     }, true);
     function recheck() {
         const next = read();

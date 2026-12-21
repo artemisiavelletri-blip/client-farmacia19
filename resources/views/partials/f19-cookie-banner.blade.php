@@ -9,15 +9,27 @@
         <span class="f19-cookie-icon" aria-hidden="true"><i class="far fa-shield-check"></i></span>
         <div><h2 id="f19-cookie-title">Le tue preferenze cookie</h2></div>
     </div>
-    <p id="f19-cookie-description">Utilizziamo cookie necessari per la sicurezza, l’accesso e il carrello. @if(config('f19-analytics.enabled', false))Misuriamo inoltre l’utilizzo del catalogo tramite statistiche interne aggregate, senza collegarle all’account. @endif Puoi navigare e acquistare senza accettare gli strumenti facoltativi.</p>
-    <p>Con <strong>Accetta tutti</strong> autorizzi gli strumenti statistici facoltativi disponibili.
-    @if($f19PersonalEnabled && $f19PersonalCustomer)
-        Autorizzi anche le statistiche personalizzate: alcune future consultazioni e ricerche di prodotti non sensibili saranno associate al tuo account per migliorare il catalogo, per un massimo di 90 giorni.
-    @elseif($f19PersonalEnabled && $f19PersonalGuest)
-        Autorizzi anche le statistiche personalizzate per il primo account cliente con cui accederai nella stessa sessione entro 24 ore, se non ha già una scelta registrata. Riguardano solo future consultazioni e ricerche di prodotti non sensibili per migliorare il catalogo, conservate fino a 90 giorni; nessuno storico individuale prima del login.
-    @endif
+    <p id="f19-cookie-description">
+        Utilizziamo cookie necessari per la sicurezza, l’accesso e il carrello.
+        @if(config('f19-analytics.enabled', false))
+            Raccogliamo inoltre statistiche anonime sull’utilizzo del catalogo, senza associarle al tuo account.
+        @endif
     </p>
-    <p>Con <strong>Accetta solo necessari</strong> escludi le preferenze facoltative@if($f19PersonalEnabled && $f19PersonalCustomer), revocando il consenso individuale ed eliminando il relativo storico@endif. Puoi modificare ciascuna scelta in qualsiasi momento tramite Personalizza preferenze.</p>
+    <p>
+        Con <strong>Accetta tutti</strong> autorizzi le statistiche facoltative disponibili.
+        @if($f19PersonalEnabled && $f19PersonalCustomer)
+            Autorizzi anche le statistiche personalizzate: alcune future consultazioni e ricerche di prodotti non sensibili saranno associate al tuo account per migliorare il catalogo, per un massimo di 90 giorni.
+        @elseif($f19PersonalEnabled && $f19PersonalGuest)
+            Autorizzi anche le statistiche personalizzate per il primo account con cui accederai nella stessa sessione entro 24 ore, se non ha già una preferenza registrata. Riguardano solo consultazioni e ricerche future di prodotti non sensibili, conservate fino a 90 giorni per migliorare il catalogo.
+        @endif
+    </p>
+    <p>
+        Con <strong>Accetta solo necessari</strong> disattivi tutte le statistiche facoltative.
+        @if($f19PersonalEnabled && $f19PersonalCustomer)
+            Se avevi autorizzato le statistiche personalizzate, il consenso viene revocato e lo storico individuale eliminato.
+        @endif
+        Puoi cambiare la tua scelta in qualsiasi momento.
+    </p>
     <div class="f19-cookie-policy-links">
         <a class="f19-cookie-policy" data-f19-cookie-policy-link href="{{ url('/privacy-policy') }}">Privacy Policy</a>
         <a class="f19-cookie-policy" data-f19-cookie-policy-link href="{{ url('/privacy-policy') }}#cookie-policy">Cookie Policy</a>
