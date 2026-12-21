@@ -241,6 +241,7 @@
         personalState = null;
         personal.disabled = true;
         personal.checked = false;
+        personalStatus.hidden = false;
         personalStatus.textContent = 'Caricamento preferenza account…';
         try {
             if (window.f19PersonalClaim) await window.f19PersonalClaim;
@@ -258,10 +259,12 @@
             personalStatus.textContent = data.available
                 ? (guestMode
                     ? (data.enabled ? 'Scelta salvata per il prossimo accesso nella stessa sessione.' : 'Seleziona e salva per autorizzare le statistiche dopo l’accesso.')
-                    : (data.enabled ? 'Consenso attivo. Deseleziona e salva per revocarlo ed eliminare lo storico.' : 'Consenso non attivo. Seleziona e salva per autorizzare la raccolta.'))
+                    : (data.enabled ? 'Consenso attivo. Deseleziona e salva per revocarlo ed eliminare lo storico.' : ''))
                 : 'Statistiche personalizzate non disponibili.';
+            personalStatus.hidden = !personalStatus.textContent;
         } catch (_) {
             if (seq !== personalLoad || banner.hidden) return;
+            personalStatus.hidden = false;
             personalStatus.textContent = 'Impossibile leggere la preferenza account. Riprova riaprendo Personalizza preferenze oppure ricarica la pagina.';
         }
     }
@@ -286,6 +289,7 @@
         if (!validPersonal(data) || data.enabled !== enabled || (enabled && data.scope !== personal.dataset.scope)) throw consentError('PERSONAL-RESPONSE');
         personalState = data;
         personal.checked = data.enabled;
+        personalStatus.hidden = false;
         personalStatus.textContent = guestMode
             ? (enabled ? 'Scelta salvata per il prossimo accesso.' : 'Scelta per il prossimo accesso rimossa.')
             : (enabled ? 'Consenso account salvato.' : 'Consenso revocato e storico individuale eliminato.');
@@ -343,6 +347,7 @@
                     await savePersonal(personalChoice, isDirect ? personal.dataset.version : personalState.version);
                     accountSaved = true;
                 } catch (_) {
+                    personalStatus.hidden = false;
                     personalStatus.textContent = 'Impossibile confermare il salvataggio del consenso account. Riprova oppure riapri Personalizza preferenze per verificare la scelta.';
                     if (isDirect && personalChoice === false) {
                         rejectionFailed = true;
@@ -413,7 +418,7 @@
         event.stopPropagation();
         switch (button.dataset.f19CookieAction) {
             case 'reject': save(false, false, false); break;
-            case 'accept': save(true); break;
+            case 'accept': save(true, false, personal && !guestMode ? true : null); break;
             case 'save': save(checkbox.checked, true); break;
             case 'continue-necessary': if (!pending) closeBanner(); break;
             case 'customize':

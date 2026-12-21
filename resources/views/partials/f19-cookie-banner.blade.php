@@ -16,7 +16,9 @@
         @endif
     </p>
     <p>Con <strong>Accetta tutti</strong> autorizzi gli strumenti statistici facoltativi disponibili. Con <strong>Accetta solo necessari</strong> disattivi le preferenze facoltative.</p>
-    @if($f19PersonalEnabled)
+    @if($f19PersonalEnabled && $f19PersonalCustomer)
+        <p>Con <strong>Accetta tutti</strong> acconsenti espressamente anche alle statistiche personalizzate: Farmacia19 associa al tuo account le future consultazioni dei prodotti e le ricerche riconosciute nel catalogo, inclusi farmaci e termini che possono rivelare informazioni sulla salute, per analizzare l’utilizzo del catalogo. Lo storico è visibile al personale autorizzato per un massimo di 90 giorni. Puoi scegliere separatamente in <strong>Personalizza preferenze</strong> e revocare il consenso senza conseguenze sugli acquisti.</p>
+    @elseif($f19PersonalEnabled)
         <p>Le statistiche personalizzate relative al catalogo possono rivelare informazioni sulla salute. Per autorizzarle devi accedere al tuo account e selezionare la relativa preferenza in <strong>Personalizza preferenze</strong>. La scelta è facoltativa e revocabile.</p>
     @endif
     <div class="f19-cookie-policy-links">
