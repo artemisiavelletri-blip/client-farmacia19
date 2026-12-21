@@ -32,7 +32,15 @@
 .f19-filter-input,.f19-catalog select {display:block;width:100%;min-width:0;min-height:40px;padding:8px 10px;border:1px solid #cddbe0;border-radius:7px;background:#fff;color:var(--f19-ink);font-size:13px;line-height:1.4}
 .f19-filter-input:focus,.f19-catalog select:focus {border-color:var(--f19-teal);outline:2px solid #c3e9e3;outline-offset:1px}
 .f19-filter-search {display:flex;gap:6px;align-items:center}
-.f19-filter-search .f19-filter-input {flex:1}
+/* Uniforma i campi dei filtri e impedisce lo sconfinamento anche con il CSS del template. */
+.f19-catalog .f19-filter-panel,
+.f19-catalog .f19-filter-group,
+.f19-catalog .f19-filter-body {box-sizing:border-box;min-width:0;max-width:100%}
+.f19-catalog .f19-filter-panel input.f19-filter-input {display:block !important;box-sizing:border-box !important;width:100% !important;min-width:0 !important;max-width:100% !important;height:40px !important;min-height:40px !important;padding:8px 10px !important;border:1px solid #cddbe0;border-radius:7px;background:#fff;color:var(--f19-ink);font-size:13px !important;line-height:1.4;float:none;position:static}
+.f19-catalog .f19-filter-panel input.f19-brand-search {margin:0 0 8px !important}
+.f19-catalog .f19-filter-search {width:100%;min-width:0;box-sizing:border-box}
+.f19-catalog .f19-filter-search input.f19-filter-input {flex:1 1 0% !important;width:0 !important;margin:0 !important}
+.f19-catalog .f19-filter-search button {box-sizing:border-box;width:38px;max-width:38px;padding:0}
 .f19-filter-search button {flex:0 0 38px;min-height:40px;display:grid;place-items:center;background:var(--f19-teal);color:#fff;border:0;border-radius:7px;cursor:pointer}
 .f19-filter-scroll {max-height:230px;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#b8cbd0 transparent;padding-right:3px}
 .f19-filter-scroll ul {list-style:none;padding:0;margin:0}
@@ -47,9 +55,11 @@
 .f19-filter-check span {flex:1;min-width:0;overflow-wrap:anywhere}
 .f19-filter-check small {color:var(--f19-muted);font-size:12px}
 .f19-filter-empty {font-size:12px;color:var(--f19-muted);margin:7px 0}
-.f19-price-fields {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
-.f19-price-fields label {font-size:12px;color:var(--f19-muted);display:block;margin:0}
-.f19-price-fields input {margin-top:4px}
+.f19-catalog #f19-price-form {width:100%;min-width:0;box-sizing:border-box}
+.f19-catalog #f19-price-form .f19-price-fields {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;width:100%;min-width:0;box-sizing:border-box}
+.f19-catalog #f19-price-form .f19-price-fields label {font-size:12px;color:var(--f19-muted);display:block;width:100%;min-width:0;max-width:100%;margin:0 !important;padding:0;box-sizing:border-box}
+.f19-catalog #f19-price-form .f19-price-fields input[type=number] {display:block;width:100% !important;min-width:0 !important;max-width:100% !important;box-sizing:border-box !important;float:none;margin:4px 0 0 !important;height:40px !important;min-height:40px !important;padding:8px 10px !important;font-size:13px;line-height:1.4}
+.f19-catalog #f19-price-form .f19-apply {box-sizing:border-box;max-width:100%}
 .f19-catalog .f19-apply {display:flex;align-items:center;justify-content:center;min-height:36px;width:100%;margin-top:8px;border:1px solid var(--f19-teal);border-radius:7px;background:#fff;color:var(--f19-teal);font-size:13px;font-weight:650;cursor:pointer}
 .f19-catalog .f19-apply:hover {background:#e6f7f4}
 .f19-shipping-mini {display:flex;gap:10px;align-items:center;padding:13px;margin-top:12px;background:#eaf7f5;border:1px solid #d5ece8;border-radius:10px;color:var(--f19-ink);font-size:12px;line-height:1.4}
