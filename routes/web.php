@@ -325,3 +325,6 @@ Route::middleware('doctor')->group(function () {
 
 // Farmacia19: consenso cookie, route web con CSRF.
 require __DIR__ . '/f19-cookie-consent.php';
+
+// Farmacia19: consenso individuale e preferenze ospite.
+require __DIR__ . '/f19-personal-web.php';
