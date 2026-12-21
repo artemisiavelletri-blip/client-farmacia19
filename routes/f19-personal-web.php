@@ -17,6 +17,21 @@ Route::middleware('auth')->group(function () {
         abort_unless($r->user()->role==='user' && !$r->user()->deleted_at,403);
         return response()->json(F19PersonalStatistics::status($r->user()->id))->header('Cache-Control','private, no-store');
     })->middleware('throttle:120,1');
+    // Separate account preference: never infer personal consent from a cookie receipt.
+    Route::get('/statistics-personal/preference', function(Request $r) {
+        abort_unless($r->user()->role==='user' && !$r->user()->deleted_at,403);
+        $data=$r->validate(['account'=>'required|integer']);
+        abort_unless((int)$data['account']===(int)$r->user()->id,409);
+        $status=F19PersonalStatistics::status((int)$r->user()->id);
+        return response()->json(\Illuminate\Support\Arr::only($status,['available','enabled','version']))->header('Cache-Control','private, no-store');
+    })->middleware('throttle:120,1');
+    Route::post('/statistics-personal/preference', function(Request $r) {
+        abort_unless($r->user()->role==='user' && !$r->user()->deleted_at,403);
+        $data=$r->validate(['account'=>'required|integer','enabled'=>'required|boolean','version'=>'required|string|max:32']);
+        abort_unless((int)$data['account']===(int)$r->user()->id,409);
+        $status=F19PersonalStatistics::change((int)$r->user()->id,(bool)$data['enabled'],$data['version']);
+        return response()->json(\Illuminate\Support\Arr::only($status,['available','enabled','version']))->header('Cache-Control','private, no-store');
+    })->middleware('throttle:20,1');
     Route::post('/statistics-personal/event', function(Request $r) {
         abort_unless($r->user()->role==='user' && !$r->user()->deleted_at,403);
         if (strlen($r->getContent())<=1024) F19PersonalStatistics::record($r->user()->id,$r->only(['event','dimension','generation']),'web');

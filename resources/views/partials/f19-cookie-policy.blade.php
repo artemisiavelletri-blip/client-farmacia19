@@ -31,7 +31,7 @@
     <h4>Statistiche personalizzate</h4>
     @if(config('f19-analytics.personal_enabled', false))
       <p>Solo con un consenso specifico, alcune consultazioni e ricerche relative a termini e prodotti non sensibili selezionati possono essere associate all’account per migliorare il catalogo. Non viene conservato il testo libero delle ricerche nello storico individuale. Lo storico è conservato per un massimo di 90 giorni; la scelta è separata dai cookie facoltativi e vale per sito e app. La revoca elimina lo storico individuale e non incide sugli ordini o sui contatori aggregati.</p>
-      <p>Puoi consultare o modificare la scelta in Impostazioni account, nella sezione Privacy e statistiche.</p>
+      <p>Puoi consultare o modificare la scelta in <a href="{{ url('/settings/statistics-privacy') }}">Privacy e statistiche dell’account</a> oppure tramite Gestisci preferenze cookie quando hai effettuato l’accesso.</p>
     @else
       <p>La raccolta di nuove statistiche individuali è attualmente disattivata.</p>
     @endif

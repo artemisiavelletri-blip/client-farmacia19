@@ -5,7 +5,11 @@
         <div><h2 id="f19-cookie-title">Le tue preferenze cookie</h2></div>
     </div>
     <p id="f19-cookie-description">Utilizziamo cookie necessari per la sicurezza, l’accesso e il carrello. @if(config('f19-analytics.enabled', false))Misuriamo inoltre l’utilizzo del catalogo tramite statistiche interne aggregate, senza collegarle all’account. @endif Puoi navigare e acquistare senza accettare gli strumenti facoltativi.</p>
-    <p>Le eventuali statistiche personalizzate hanno una preferenza separata, gestibile nelle impostazioni dell’account.</p>
+    @if(config('f19-analytics.personal_enabled', false) && auth()->check() && auth()->user()->role === 'user' && !auth()->user()->deleted_at)
+    <p>Le scelte sui cookie non modificano le statistiche del tuo account. Per autorizzarle o revocarle, apri Personalizza preferenze e salva la tua scelta.</p>
+    @else
+    <p>Le eventuali statistiche personalizzate hanno una preferenza separata, gestibile dopo l’accesso all’account.</p>
+    @endif
     <div class="f19-cookie-policy-links">
         <a class="f19-cookie-policy" data-f19-cookie-policy-link href="{{ url('/privacy-policy') }}">Privacy Policy</a>
         <a class="f19-cookie-policy" data-f19-cookie-policy-link href="{{ url('/privacy-policy') }}#cookie-policy">Cookie Policy</a>
@@ -28,6 +32,15 @@
             <span><strong>Statistiche facoltative</strong><small>Misurazione delle visite tramite eventuali strumenti esterni. @unless(config('f19-cookies.analytics_enabled', false)) Non disponibili al momento. @endunless</small></span>
             <input id="f19-cookie-analytics" type="checkbox" @unless(config('f19-cookies.analytics_enabled', false)) disabled @endunless>
         </label>
+        @if(config('f19-analytics.personal_enabled', false) && auth()->check() && auth()->user()->role === 'user' && !auth()->user()->deleted_at)
+        <label class="f19-cookie-option" for="f19-cookie-personal">
+            <span><strong>Statistiche personalizzate</strong><small>Consenti di associare al tuo account alcune ricerche e consultazioni di prodotti non sensibili per migliorare il catalogo. Lo storico è conservato per un massimo di 90 giorni; puoi revocare il consenso ed eliminarlo in qualsiasi momento. La scelta vale sul sito e sull’app.</small></span>
+            <input id="f19-cookie-personal" type="checkbox" disabled
+                data-account="{{ (int) auth()->id() }}" data-endpoint="/statistics-personal/preference" aria-describedby="f19-cookie-personal-status">
+        </label>
+        <p id="f19-cookie-personal-status" role="status" aria-live="polite">Caricamento preferenza account…</p>
+        <p><a class="f19-cookie-policy" href="{{ url('/settings/statistics-privacy') }}">Privacy e statistiche dell’account</a></p>
+        @endif
         <div class="f19-cookie-option"><div><strong>Marketing</strong><small>Profilazione e pubblicità personalizzata.</small></div><span class="f19-cookie-badge">Non attivo</span></div>
         <button class="f19-cookie-button f19-cookie-save" type="button" data-f19-cookie-action="save">Salva preferenze</button>
     </div>

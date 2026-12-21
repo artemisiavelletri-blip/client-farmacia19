@@ -11,6 +11,10 @@
     const options = document.getElementById('f19-cookie-options');
     const checkbox = document.getElementById('f19-cookie-analytics');
     const status = document.getElementById('f19-cookie-status');
+    const personal = document.getElementById('f19-cookie-personal');
+    const personalStatus = document.getElementById('f19-cookie-personal-status');
+    let personalState = null;
+    let personalLoad = 0;
     const dialog = banner.querySelector('.f19-cookie-dialog');
     const customize = banner.querySelector('[data-f19-cookie-action="customize"]');
     let active = false;
@@ -132,6 +136,9 @@
         // A visibility/storage event must not change focus or scroll on a normal page.
         if (banner.hidden) return;
         banner.hidden = true;
+        personalLoad++;
+        personalState = null;
+        if (personal) personal.disabled = true;
         unlockBackground();
         options.hidden = true;
         customize.setAttribute('aria-expanded', 'false');
@@ -164,6 +171,7 @@
         customize.setAttribute('aria-expanded', String(!!expand));
         checkbox.checked = Boolean(current && current.analytics && analyticsEnabled);
         if (wasHidden) dialog.focus({preventScroll: true});
+        if (expand && personal) loadPersonal();
     }
 
     document.addEventListener('keydown', function (event) {
@@ -218,6 +226,59 @@
         return data.token;
     }
 
+    function validPersonal(data) {
+        return data && typeof data.available === 'boolean' &&
+            typeof data.enabled === 'boolean' && typeof data.version === 'string';
+    }
+
+    async function loadPersonal() {
+        if (!personal || pending) return;
+        const seq = ++personalLoad;
+        personalState = null;
+        personal.disabled = true;
+        personal.checked = false;
+        personalStatus.textContent = 'Caricamento preferenza account…';
+        try {
+            const res = await request(personal.dataset.endpoint + '?account=' + encodeURIComponent(personal.dataset.account), {
+                method: 'GET', headers: {'Accept': 'application/json'}
+            });
+            if (!res.ok) throw consentError('PERSONAL-' + res.status);
+            const data = await res.json();
+            if (!validPersonal(data)) throw consentError('PERSONAL-RESPONSE');
+            if (seq !== personalLoad || banner.hidden) return;
+            personalState = data;
+            personal.checked = data.enabled;
+            personal.disabled = !data.available || pending;
+            personalStatus.textContent = data.available
+                ? (data.enabled ? 'Consenso attivo. Deseleziona e salva per revocarlo ed eliminare lo storico.' : 'Consenso non attivo. Seleziona e salva per autorizzare la raccolta.')
+                : 'Statistiche personalizzate non disponibili.';
+        } catch (_) {
+            if (seq !== personalLoad || banner.hidden) return;
+            personalStatus.textContent = 'Impossibile leggere la preferenza account. Riapri le preferenze o usa il link Privacy e statistiche.';
+        }
+    }
+
+    async function savePersonal(enabled) {
+        const csrf = document.querySelector('meta[name="csrf-token"]');
+        let token = csrf && csrf.content ? csrf.content : await refreshToken(csrf);
+        const post = () => request(personal.dataset.endpoint, {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': token},
+            body: JSON.stringify({account: personal.dataset.account, enabled, version: personalState.version})
+        });
+        let res = await post();
+        if (res.status === 419) {
+            token = await refreshToken(csrf);
+            res = await post();
+        }
+        if (!res.ok) throw consentError('PERSONAL-' + res.status);
+        const data = await res.json();
+        if (!validPersonal(data) || data.enabled !== enabled) throw consentError('PERSONAL-RESPONSE');
+        personalState = data;
+        personal.checked = data.enabled;
+        personalStatus.textContent = enabled ? 'Consenso account salvato.' : 'Consenso revocato e storico individuale eliminato.';
+    }
+
     async function record(analytics, previous) {
         const csrf = document.querySelector('meta[name="csrf-token"]');
         let token = csrf && csrf.content ? csrf.content : await refreshToken(csrf);
@@ -242,14 +303,30 @@
         return data;
     }
 
-    async function save(analytics) {
+    async function save(analytics, includePersonal = false) {
         if (pending) return;
+        const personalChoice = includePersonal && personal && !personal.disabled && personalState && personalState.available
+            ? personal.checked : null;
         pending = true;
+        if (personal) personal.disabled = true;
         analytics = analyticsEnabled && analytics;
         const prior = current && current.receipt;
         banner.querySelectorAll('button').forEach(button => button.disabled = true);
         status.hidden = true;
+        let accountSaved = false;
         try {
+            // Only the explicit account checkbox in Personalizza preferenze can change this consent.
+            if (personalChoice !== null && personalChoice !== personalState.enabled) {
+                try {
+                    await savePersonal(personalChoice);
+                    accountSaved = true;
+                } catch (_) {
+                    personalStatus.textContent = 'Impossibile confermare il salvataggio del consenso account. Riprova o verifica la scelta in Privacy e statistiche.';
+                    status.textContent = 'Preferenza account non confermata. Nessuna modifica ai cookie effettuata.';
+                    status.hidden = false;
+                    return;
+                }
+            }
             if (!analytics) {
                 // Refusal must work even when the logging endpoint or network is unavailable.
                 const denied = {version, analytics: false, receipt: null, expires: Date.now() + days * 86400000};
@@ -284,9 +361,11 @@
             status.textContent = code === 'HTTP-409' || code === 'DISABLED'
                 ? 'Le preferenze sono state aggiornate. Ricarica la pagina e riprova.'
                 : 'Impossibile salvare il consenso (' + code + '). Riprova oppure scegli Accetta solo necessari.';
+            if (accountSaved) status.textContent += ' La preferenza account è stata salvata.';
             status.hidden = false;
         } finally {
             pending = false;
+            if (personal) personal.disabled = !personalState || !personalState.available;
             banner.querySelectorAll('button').forEach(button => button.disabled = false);
         }
     }
@@ -305,10 +384,11 @@
         switch (button.dataset.f19CookieAction) {
             case 'reject': save(false); break;
             case 'accept': save(true); break;
-            case 'save': save(checkbox.checked); break;
+            case 'save': save(checkbox.checked, true); break;
             case 'customize':
                 options.hidden = !options.hidden;
                 customize.setAttribute('aria-expanded', String(!options.hidden));
+                if (!options.hidden && personal) loadPersonal();
                 break;
         }
     });
