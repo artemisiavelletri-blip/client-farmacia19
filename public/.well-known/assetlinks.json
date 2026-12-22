@@ -1,11 +1,17 @@
 [
   {
-    "relation": ["delegate_permission/common.handle_all_urls"],
+    "relation": [
+      "delegate_permission/common.handle_all_urls",
+      "delegate_permission/common.get_login_creds"
+    ],
     "target": {
       "namespace": "android_app",
       "package_name": "it.farmacia19.app",
       "sha256_cert_fingerprints": [
-        "67:C2:50:69:5C:F9:0F:EB:DA:42:01:4B:52:89:2E:53:C5:FF:34:0E:B0:AE:B2:89:F8:23:19:29:82:16:D4:AA"
+        "67:C2:50:69:5C:F9:0F:EB:DA:42:01:4B:52:89:2E:53:C5:FF:34:0E:B0:AE:B2:89:F8:23:19:29:82:16:D4:AA",
+        "7D:E6:E1:71:D8:18:28:E4:85:66:4F:C6:24:5C:B2:8C:53:31:22:22:15:41:D0:D5:CF:95:13:BB:69:A9:16:5F",
+        "A6:4F:D8:47:4E:F6:77:4C:E7:CE:98:1F:3B:D4:18:3E:F2:13:CA:A7:29:BC:43:E8:11:BB:80:3C:CA:13:BE:94",
+        "7D:AD:EB:8F:43:B9:21:2C:05:03:69:26:F1:7C:F3:1B:C4:59:42:31:F6:F8:BE:6B:E3:4B:74:86:85:C5:53:5B"
       ]
     }
   }
