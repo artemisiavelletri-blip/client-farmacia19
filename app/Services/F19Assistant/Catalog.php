@@ -1,0 +1,97 @@
+<?php
+namespace App\Services\F19Assistant;
+
+use App\Models\Product;
+use App\Services\PublicMeiliClient;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+
+class Catalog {
+    private const PRICE = 'ROUND(CASE WHEN products.discountPrice > 0 THEN products.discountPrice ELSE products.price END, 2)';
+    public function search(array $filter): array {
+        // Global scope originale: prodotti e categorie visibili. Solo articoli disponibili.
+        // Esclude le categorie medicinali e i flag medicinali/veterinari per prudenza.
+        $base=Product::query()->where('products.hidden',0)->where('products.stock','>',0)->whereRaw('('.self::PRICE.') > 0')
+            ->where(fn($q)=>$q->whereNull('products.sop_otc')->orWhere('products.sop_otc',0))
+            ->where(fn($q)=>$q->whereNull('products.vet')->orWhere('products.vet',0))
+            ->whereHas('category',fn($q)=>$q->where('hidden',0)->whereRaw("LOWER(name) NOT LIKE ?",['farmaci%'])
+                ->whereRaw("LOWER(name) NOT LIKE ?",['%omeopatia%']));
+        if ($filter['brand']!=='') {
+            $brand=$this->like($filter['brand']);
+            $base->whereIn('products.brand_id',DB::table('brands')->where('name','like',$brand)->select('id'));
+        }
+        if ($filter['max_price']>0) $base->whereRaw('('.self::PRICE.') <= ?',[$filter['max_price']]);
+        if ($filter['min_price']>0) $base->whereRaw('('.self::PRICE.') >= ?',[$filter['min_price']]);
+        if ($filter['offers']) $base->where('products.discountPrice','>',0)->whereColumn('products.discountPrice','<','products.price');
+        if ($filter['new_only']) $base->where('products.new',1);
+        $term=trim($filter['query']);
+        $words=preg_split('/[^\p{L}\p{N}]+/u',$term,-1,PREG_SPLIT_NO_EMPTY)?:[];
+        $stop=['di','da','per','il','la','le','lo','un','una','con','del','della','e','in'];
+        $words=array_slice(array_values(array_filter($words,fn($w)=>!in_array(mb_strtolower($w),$stop,true))),0,6);
+        $exact=clone $base;
+        if ($words) {
+            foreach ($words as $word) {
+                $like=$this->like($word);
+                $exact->where(function($q) use ($like,$word) {
+                    $q->where('products.name','like',$like)->orWhere('products.ean',$word)->orWhere('products.minsan',$word)
+                        ->orWhereIn('products.brand_id',DB::table('brands')->where('name','like',$like)->select('id'))
+                        ->orWhereIn('products.category_id',DB::table('category')->where('name','like',$like)->select('id'))
+                        ->orWhereIn('products.subcategory_id',DB::table('subcategory')->where('name','like',$like)->select('id'));
+                });
+            }
+        }
+        $ids=[];$similar=false;
+        // Exact matches and price ordering span the complete MySQL catalog. If absent,
+        // Meili supplies typo-tolerant candidate IDs; all current constraints are rechecked.
+        $items=$this->fetch($exact,$filter['sort'],$term);
+        if ($items->isEmpty() && $term!=='' && config('f19-search.enabled') && class_exists(PublicMeiliClient::class)) {
+            try {
+                $client=app(PublicMeiliClient::class);
+                $data=$client->json('POST',$client->path('/search'),['q'=>$term,'limit'=>500,'attributesToRetrieve'=>['id'],'matchingStrategy'=>'all']);
+                $ids=array_values(array_unique(array_filter(array_map(fn($h)=>(int)($h['id']??0),$data['hits']??[]),fn($id)=>$id>0)));
+                if ($ids) {$items=$this->fetch((clone $base)->whereIntegerInRaw('products.id',$ids),$filter['sort'],'',$ids);$similar=true;}
+            } catch (\Throwable) { /* Exact result remains available, no secrets logged. */ }
+        }
+        // Descriptions are a final local fallback only; do not send them to Gemini.
+        if ($items->isEmpty() && $words) {
+            $description=clone $base;
+            foreach ($words as $word) {
+                $description->where('products.description','like',$this->like($word));
+            }
+            $items=$this->fetch($description,$filter['sort'],'');
+            $similar=$items->isNotEmpty();
+        }
+        $origin=rtrim(config('f19-assistant.site_url'),'/');
+        $cards=[];$groups=[];
+        foreach ($items as $p) {
+            $code=$p->minsan?:$p->ean;
+            if (!$code||!preg_match('/^[0-9]{5,20}$/D',(string)$code)) continue;
+            $group=$p->product_group_id?'g'.$p->product_group_id:'p'.$p->id;
+            if(isset($groups[$group]))continue;
+            $groups[$group]=true;
+            $price=(float)$p->assistant_price;
+            $image=trim((string)($p->productGroup?->image?:$p->image));
+            // Images use fixed origin, relative storage paths only.
+            $safeImage=$image!=='' && !str_contains($image,'..') && preg_match('~^[\p{L}\p{N} _./%-]+$~u',$image);
+            $cards[]=['name'=>$p->name,'price'=>round($price,2),'old_price'=>$price<(float)$p->price?round((float)$p->price,2):null,
+                'image'=>$safeImage?$origin.'/storage-admin/'.implode('/',array_map('rawurlencode',explode('/',ltrim($image,'/')))):null,
+                'url'=>$origin.'/shop-single/'.rawurlencode((string)$code),'brand'=>$p->brandRelation?->name??''];
+            if(count($cards)>=6)break;
+        }
+        return ['products'=>$cards,'similar'=>$similar];
+    }
+    private function like(string $s): string {
+        return '%'.str_replace(['\\','%','_'],['\\\\','\\%','\\_'],$s).'%';
+    }
+    private function fetch($query,string $sort,string $term,array $ids=[]){
+        $query->select(['products.id','products.name','products.ean','products.minsan','products.brand_id',
+            'products.product_group_id','products.image','products.price'])
+            ->selectRaw(self::PRICE.' AS assistant_price')
+            ->with(['brandRelation:id,name','productGroup:id,image']);
+        if ($sort==='price_asc'||$sort==='price_desc') $query->orderBy('assistant_price',$sort==='price_asc'?'asc':'desc');
+        elseif ($ids) $query->orderByRaw('FIELD(products.id,'.implode(',',array_map('intval',$ids)).')');
+        elseif ($term!=='') $query->orderByRaw('CASE WHEN products.name = ? THEN 0 WHEN products.name LIKE ? THEN 1 ELSE 2 END',[$term,$term.'%']);
+        $query->orderBy('products.id');
+        return $query->limit(60)->get();
+    }
+}

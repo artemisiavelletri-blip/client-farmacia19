@@ -1,0 +1,45 @@
+<?php
+namespace App\Http\Controllers;
+
+use App\Services\F19Assistant\{Settings,Classifier,Catalog,Conversation};
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\RateLimiter;
+
+class F19AssistantController extends Controller {
+    public function status() {
+        try {$s=Settings::get();}catch(\Throwable){$s=null;}
+        return response()->json(['enabled'=>$s&&(bool)$s->enabled,'welcome'=>$s?->welcome??''],200,['Cache-Control'=>'no-store']);
+    }
+    public function message(Request $request,Classifier $classifier,Catalog $catalog) {
+        $data=$request->validate(['message'=>'required|string|max:350','reset'=>'sometimes|boolean']);
+        try {
+            $s=Settings::get();
+            if(!$s||!$s->enabled)return response()->json(['text'=>'Assistente non disponibile.'],503);
+            // Existing route throttle remains; this limit follows the authenticated account.
+            $key='f19-assistant-user:'.hash('sha256',(string)$request->user()->getAuthIdentifier());
+            $limit=max(1,min(20,(int)($s->per_user_minute_limit??12)));
+            if(RateLimiter::tooManyAttempts($key,$limit))return response()->json(['text'=>'Attendi un minuto prima di continuare.'],429);
+            RateLimiter::hit($key,60);
+            if(!empty($data['reset']))$request->session()->forget('f19_assistant_filters');
+            $m=trim($data['message']);
+            if($blocked=Conversation::privateOrMedical($m)) return response()->json(['text'=>$blocked,'products'=>[]]);
+            if($topic=Conversation::topic($m)) return response()->json(Conversation::answer($topic,$s));
+            $ctx=(array)$request->session()->get('f19_assistant_filters',[]);
+            $filter=$classifier->classify($m,$ctx,$s);
+            if($filter['intent']!=='catalog') return response()->json(Conversation::answer($filter['intent'],$s));
+            if(Conversation::privateOrMedical($filter['query'].' '.$filter['brand']))return response()->json(['text'=>Conversation::MEDICAL]);
+            if($filter['query']===''&&$filter['brand']===''&&!$filter['offers']&&!$filter['new_only'])return response()->json(['text'=>'Quale tipo di prodotto o brand stai cercando?']);
+            if($filter['max_price']>0&&$filter['min_price']>$filter['max_price'])return response()->json(['text'=>'Indica un intervallo di prezzo valido.']);
+            $request->session()->put('f19_assistant_filters',$filter);
+            $result=$catalog->search($filter);
+            $list=$result['products'];
+            $text=$list?($result['similar']?'Ho trovato questi prodotti simili disponibili:':'Ecco alcuni prodotti disponibili che corrispondono alla ricerca:'):'Non ho trovato prodotti disponibili con questi filtri. Prova a cambiare brand, nome o budget.';
+            if($filter['max_price']>0)$text.=' Budget massimo: € '.number_format($filter['max_price'],2,',','.').'.';
+            return response()->json(['text'=>$text,'products'=>$list]);
+        } catch(\Throwable $e) {
+            // Non registrare input, risposta dell'API, chiave o stack con dati personali.
+            $reason=$e->getMessage()==='budget_limit'?'Ho raggiunto il limite di utilizzo. Puoi comunque usare la ricerca del sito.':'Non riesco a completare la ricerca in questo momento. Riprova oppure usa la ricerca del sito.';
+            return response()->json(['text'=>$reason,'products'=>[]],503);
+        }
+    }
+}
