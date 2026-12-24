@@ -19,7 +19,7 @@ class Conversation {
             'returns'=>['resi','politica di reso','come fare un reso'],
             'coupons'=>['coupon','codici sconto','coupon attivi'],
             'contact'=>['contatti','assistenza','parlare con un operatore'],
-            'orders'=>['traccia ordine','stato ordine','dove è il mio ordine','i miei ordini'],
+            'orders'=>['traccia ordine','traccia il mio ordine','traccia il tuo ordine','traccia il mio pacco','stato ordine','stato del mio ordine','dove è il mio ordine','i miei ordini'],
             'privacy'=>['privacy','privacy policy']] as $topic=>$patterns)
             if(in_array($m,$patterns,true))return $topic;
         return null;
@@ -31,7 +31,7 @@ class Conversation {
             'returns'=>['/returns-policy','Politica di reso'],
             'coupons'=>['/shop-search/offerts','Offerte disponibili'],
             'contact'=>['/contact','Contattaci'],
-            'orders'=>['/track','Traccia il tuo ordine'],
+            'orders'=>['/order-list','Traccia il mio ordine'],
             'privacy'=>['/privacy-policy','Privacy policy']];
         if($topic==='medical')return ['text'=>self::MEDICAL,'links'=>[['label'=>'Contatta la farmacia','url'=>$origin.'/contact']]];
         if($topic==='hello')return ['text'=>$settings->welcome,'links'=>[]];
@@ -42,7 +42,7 @@ class Conversation {
             'payments'=>'Puoi pagare con carta, PayPal, bonifico anticipato o contrassegno, secondo le opzioni disponibili al checkout.',
             'returns'=>'Consulta le condizioni di reso nella pagina dedicata.',
             'coupons'=>'Puoi consultare le offerte del sito. La validità dei coupon viene verificata nel carrello; non mostro codici riservati.',
-            'orders'=>'Puoi consultare lo stato della spedizione nella pagina di tracking. Non inserire qui il numero dell’ordine.',
+            'orders'=>'Puoi consultare i tuoi ordini e verificarne lo stato nella tua area personale. Apri l’elenco degli ordini e seleziona quello che vuoi tracciare. Non inserire qui il numero dell’ordine.',
             'privacy'=>'Consulta le informative sul trattamento dei dati personali.',
             default=>'Per ricevere assistenza direttamente dalla farmacia, visita la pagina Contatti.',
         };

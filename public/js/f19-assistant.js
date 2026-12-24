@@ -103,7 +103,9 @@
             if(!['https:','http:'].includes(u.protocol))return null;
             if(kind==='image'&&!u.pathname.startsWith('/storage-admin/'))return null;
             if(kind==='product'&&!/^\/shop-single\/[0-9]+$/.test(u.pathname))return null;
-            if(kind==='link'&&!['/modalita-costi-spedizione','/pagamenti-accettati','/returns-policy','/shop-search/offerts','/contact','/track','/privacy-policy'].includes(u.pathname))return null;
+            // Redirect older locally saved tracking links to the order list too.
+            if(kind==='link'&&u.pathname==='/track'){u.pathname='/order-list';u.search='';u.hash='';}
+            if(kind==='link'&&!['/modalita-costi-spedizione','/pagamenti-accettati','/returns-policy','/shop-search/offerts','/contact','/order-list','/privacy-policy'].includes(u.pathname))return null;
             return u.href;
         }catch{return null;}
     }
@@ -142,7 +144,7 @@
         chat.replaceChildren();resetNext=true;
         bubble(welcome||'Ciao! Come posso aiutarti?');
         const chips=el('div','f19-ai-chips');
-        for(const label of ['Creme viso sotto 30 €','Spedizioni','Pagamenti','Traccia ordine']){
+        for(const label of ['Creme viso sotto 30 €','Spedizioni','Pagamenti','Traccia il mio ordine']){
             const b=el('button','f19-ai-chip',label);b.type='button';b.addEventListener('click',()=>submit(label));chips.append(b);
         }
         chat.append(chips);bottom();
