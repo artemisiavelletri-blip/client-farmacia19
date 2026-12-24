@@ -1,5 +1,5 @@
 @if(\App\Services\F19Assistant\Access::allows(auth()->user()) && \Illuminate\Support\Facades\Route::has('f19.assistant.status'))
-<link rel="stylesheet" href="{{ asset('css/f19-assistant.css') }}?v=1">
+<link rel="stylesheet" href="{{ asset('css/f19-assistant.css') }}?v=2">
 <div class="f19-ai" id="f19-ai" hidden data-status="{{ route('f19.assistant.status',[],false) }}" data-message="{{ route('f19.assistant.message',[],false) }}" data-csrf="{{ csrf_token() }}">
     <button class="f19-ai-launch" id="f19-ai-launch" type="button" aria-controls="f19-ai-panel" aria-expanded="false" aria-label="Apri Assistente Farmacia19">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11.5a8.5 8.5 0 0 1-8.5 8.5 9 9 0 0 1-4-.9L3 20l1-4.3A8.5 8.5 0 1 1 20 11.5Z"/><path d="M8 11.5h.01M12 11.5h.01M16 11.5h.01" stroke-width="2.7"/></svg><span>Assistente</span>
