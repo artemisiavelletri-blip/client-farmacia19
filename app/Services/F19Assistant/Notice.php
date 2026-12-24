@@ -24,7 +24,23 @@ final class Notice
         $request->session()->put(self::SESSION_KEY, [
             'version' => self::VERSION,
             'account' => (string) $request->user()->getAuthIdentifier(),
+            'conversation_id' => bin2hex(random_bytes(16)),
         ]);
+    }
+
+    /** A random identifier binds browser history to the current authorized session. */
+    public static function conversationId(Request $request): ?string
+    {
+        if (!self::accepted($request)) return null;
+        $record = $request->session()->get(self::SESSION_KEY);
+        $id = $record['conversation_id'] ?? null;
+        if (!is_string($id) || !preg_match('/^[a-f0-9]{32}$/D', $id)) {
+            // Existing acknowledgments remain valid after the upgrade.
+            $id = bin2hex(random_bytes(16));
+            $record['conversation_id'] = $id;
+            $request->session()->put(self::SESSION_KEY, $record);
+        }
+        return $id;
     }
 
     public static function end(Request $request): void

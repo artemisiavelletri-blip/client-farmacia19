@@ -37,6 +37,20 @@ class F19AssistantNoticeTest extends TestCase
         $this->assertSame(123,$r->session()->get('cart_test'));
     }
 
+    public function test_history_id_is_opaque_stable_and_removed_on_end(): void
+    {
+        $r=$this->request('35');
+        $this->assertNull(Notice::conversationId($r));
+        Notice::start($r);
+        $id=Notice::conversationId($r);
+        $this->assertMatchesRegularExpression('/^[a-f0-9]{32}$/D',$id);
+        $this->assertSame($id,Notice::conversationId($r));
+        Notice::end($r);
+        $this->assertNull(Notice::conversationId($r));
+        Notice::start($r);
+        $this->assertNotSame($id,Notice::conversationId($r));
+    }
+
     public function test_acknowledgment_is_bound_to_account_and_notice_version(): void
     {
         $r=$this->request('35');

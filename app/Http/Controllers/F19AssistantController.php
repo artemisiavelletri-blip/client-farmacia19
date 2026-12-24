@@ -8,14 +8,14 @@ use Illuminate\Support\Facades\RateLimiter;
 class F19AssistantController extends Controller {
     public function status(Request $request) {
         try {$s=Settings::get();}catch(\Throwable){$s=null;}
-        return response()->json(['enabled'=>$s&&(bool)$s->enabled,'welcome'=>$s?->welcome??'','noticeAccepted'=>Notice::accepted($request)],200,['Cache-Control'=>'no-store']);
+        return response()->json(['enabled'=>$s&&(bool)$s->enabled,'welcome'=>$s?->welcome??'','noticeAccepted'=>Notice::accepted($request),'conversationId'=>($s&&(bool)$s->enabled)?Notice::conversationId($request):null],200,['Cache-Control'=>'no-store']);
     }
     public function begin(Request $request) {
         $request->validate(['notice'=>'required|accepted']);
         $s=Settings::get();
         if(!$s||!$s->enabled)return response()->json(['text'=>'Assistente non disponibile.'],503,['Cache-Control'=>'no-store']);
         if(!Notice::accepted($request))Notice::start($request);
-        return response()->json(['noticeAccepted'=>true],200,['Cache-Control'=>'no-store']);
+        return response()->json(['noticeAccepted'=>true,'conversationId'=>Notice::conversationId($request)],200,['Cache-Control'=>'no-store']);
     }
     public function end(Request $request) {
         Notice::end($request);
@@ -34,20 +34,20 @@ class F19AssistantController extends Controller {
             RateLimiter::hit($key,60);
             if(!empty($data['reset']))$request->session()->forget('f19_assistant_filters');
             $m=trim($data['message']);
-            if($blocked=Conversation::privateOrMedical($m)) return response()->json(['text'=>$blocked,'products'=>[]]);
-            if($topic=Conversation::topic($m)) return response()->json(Conversation::answer($topic,$s));
+            if($blocked=Conversation::privateOrMedical($m)) return response()->json(['text'=>$blocked,'products'=>[],'remember'=>false]);
+            if($topic=Conversation::topic($m)) return response()->json(Conversation::answer($topic,$s)+['remember'=>true]);
             $ctx=(array)$request->session()->get('f19_assistant_filters',[]);
             $filter=$classifier->classify($m,$ctx,$s);
-            if($filter['intent']!=='catalog') return response()->json(Conversation::answer($filter['intent'],$s));
-            if(Conversation::privateOrMedical($filter['query'].' '.$filter['brand']))return response()->json(['text'=>Conversation::MEDICAL]);
-            if($filter['query']===''&&$filter['brand']===''&&!$filter['offers']&&!$filter['new_only'])return response()->json(['text'=>'Quale tipo di prodotto o brand stai cercando?']);
-            if($filter['max_price']>0&&$filter['min_price']>$filter['max_price'])return response()->json(['text'=>'Indica un intervallo di prezzo valido.']);
+            if($filter['intent']!=='catalog') return response()->json(Conversation::answer($filter['intent'],$s)+['remember'=>!in_array($filter['intent'],['medical','other'],true)]);
+            if(Conversation::privateOrMedical($filter['query'].' '.$filter['brand']))return response()->json(['text'=>Conversation::MEDICAL,'remember'=>false]);
+            if($filter['query']===''&&$filter['brand']===''&&!$filter['offers']&&!$filter['new_only'])return response()->json(['text'=>'Quale tipo di prodotto o brand stai cercando?','remember'=>true]);
+            if($filter['max_price']>0&&$filter['min_price']>$filter['max_price'])return response()->json(['text'=>'Indica un intervallo di prezzo valido.','remember'=>true]);
             $request->session()->put('f19_assistant_filters',$filter);
             $result=$catalog->search($filter);
             $list=$result['products'];
             $text=$list?($result['similar']?'Ho trovato questi prodotti simili disponibili:':'Ecco alcuni prodotti disponibili che corrispondono alla ricerca:'):'Non ho trovato prodotti disponibili con questi filtri. Prova a cambiare brand, nome o budget.';
             if($filter['max_price']>0)$text.=' Budget massimo: € '.number_format($filter['max_price'],2,',','.').'.';
-            return response()->json(['text'=>$text,'products'=>$list]);
+            return response()->json(['text'=>$text,'products'=>$list,'remember'=>true]);
         } catch(\Throwable $e) {
             // Non registrare input, risposta dell'API, chiave o stack con dati personali.
             $reason=$e->getMessage()==='budget_limit'?'Ho raggiunto il limite di utilizzo. Puoi comunque usare la ricerca del sito.':'Non riesco a completare la ricerca in questo momento. Riprova oppure usa la ricerca del sito.';
