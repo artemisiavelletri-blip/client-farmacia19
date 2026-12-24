@@ -158,6 +158,7 @@
         @yield('content')
         @include('footer')
         @include('partials.f19-cookie-banner')
+        @include('f19-assistant.widget')
     </body>
     <script src="{{ asset('/js/jquery-3.7.1.min.js') }}"></script>
     <script src="{{ asset('/js/modernizr.min.js') }}"></script>

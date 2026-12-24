@@ -48,8 +48,52 @@ class ProductController extends Controller
             $query->whereIn('brand_id', request('brands'));
         }
 
+        // F19 catalogo: prezzo effettivo mostrato nella scheda, prima del raggruppamento.
+        $effectivePrice = 'CASE WHEN products.discountPrice > 0 AND products.discountPrice < products.price THEN products.discountPrice ELSE products.price END';
+        $parsePrice = static function ($value) {
+            if (!is_scalar($value)) {
+                return null;
+            }
+            $value = str_replace(',', '.', trim((string) $value));
+            return $value !== '' && is_numeric($value) && (float) $value >= 0 && (float) $value <= 999999
+                ? round((float) $value, 2)
+                : null;
+        };
+        $minPrice = $parsePrice($request->query('min_price'));
+        $maxPrice = $parsePrice($request->query('max_price'));
+        if ($minPrice !== null && $maxPrice !== null && $minPrice > $maxPrice) {
+            [$minPrice, $maxPrice] = [$maxPrice, $minPrice];
+        }
+        if ($minPrice !== null) {
+            $query->whereRaw("($effectivePrice) >= ?", [$minPrice]);
+        }
+        if ($maxPrice !== null) {
+            $query->whereRaw("($effectivePrice) <= ?", [$maxPrice]);
+        }
+        if ($request->query('available') === '1') {
+            $query->where('products.stock', '>', 0);
+        }
+
         if ($isFootwear) {
             $query = $this->groupFootwearProducts($query);
+        }
+
+        switch ($request->query('sort', 'default')) {
+            case 'price_asc':
+                $query->orderByRaw("$effectivePrice ASC")->orderBy('products.id');
+                break;
+            case 'price_desc':
+                $query->orderByRaw("$effectivePrice DESC")->orderBy('products.id');
+                break;
+            case 'newest':
+                $query->orderByDesc('products.created_at')->orderByDesc('products.id');
+                break;
+            case 'name_asc':
+                $query->orderBy('products.name')->orderBy('products.id');
+                break;
+            default:
+                // Mantiene l'ordinamento precedente (nessuna clausola aggiunta).
+                break;
         }
 
         $products = $query->with('productGroup')
@@ -99,7 +143,8 @@ class ProductController extends Controller
         // La Blade richiede espressamente il frammento HTML e questo header.
         if ($request->query('_partial') === '1') {
             return response()->view('products.partials', $viewData)
-                ->header('X-Farmacia19-Partial', 'products');
+                ->header('X-Farmacia19-Partial', 'products')
+                ->header('X-Farmacia19-Total', (string) $products->total());
         }
 
         return view('products.shop-grid', $viewData);
@@ -127,7 +172,7 @@ class ProductController extends Controller
         }
 
         // F19: conteggio aggregato, senza associare la consultazione a utente o sessione.
-        $product->increment('views_count');
+        // F19_ANALYTICS: conteggio asincrono con consenso, nessuna scrittura in questa richiesta.
 
 
 
@@ -141,6 +186,11 @@ class ProductController extends Controller
 
     public function shop_search($type = null)
     {
+        // F19 offerte e novità: pagina dedicata.
+        if (in_array($type, ['offerts', 'new'], true)) {
+            return app(\App\Services\PublicOfferCatalog::class)->render(request(), $type);
+        }
+
         $rawSearch = request('search', '');
         $search = is_string($rawSearch) ? trim(mb_substr($rawSearch, 0, 160)) : '';
         $search = preg_replace('/\s+/u', ' ', $search) ?? '';

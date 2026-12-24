@@ -49,6 +49,11 @@ class Product extends Model
 
     public function relatedProducts($limit = 4)
     {
+        // F19 RELATED: usa l’indice dedicato solo se abilitato.
+        if (config('f19-related.enabled', false)) {
+            return app(\App\Services\RelatedProducts::class)->forProduct($this, (int) $limit);
+        }
+
         // Prende i tag del prodotto
         $tagIds = $this->tags()->pluck('tags.id');
 

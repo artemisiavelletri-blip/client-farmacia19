@@ -18,7 +18,7 @@ class DashboardController extends Controller
     {
         $categories = Category::whereNotNull('position')->orderBy('position')
             ->withCount('products')->with('productsBestseller')->get();
-        $productsDiscounted = Product::where('discounted',1)->get();
+        $productsDiscounted = app(\App\Services\F19HomeOffers::class)->products();
         $sliders = Image::where('dashboard',1)->orderBy('position')->get();
         $promotions = Image::where('dashboard',2)->get();
 

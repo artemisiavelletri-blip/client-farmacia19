@@ -44,3 +44,11 @@ Schedule::command('farmacia19:search-sync --changes')
     ->runInBackground()
     ->when(fn () => (bool) config('f19-search.enabled', false)
         && (bool) config('f19-search.live_enabled', false));
+
+// F19 RELATED: schedulazioni indipendenti.
+require __DIR__.'/f19-related.php';
+
+require __DIR__.'/f19-analytics-console.php';
+
+// Rotazione offerte homepage Farmacia19
+require __DIR__.'/f19-home-offers-schedule.php';

@@ -26,27 +26,9 @@ class HomeController extends Controller
                 'products_count' => $category->products_count,
             ]);
 
-        $products = Product::query()
-            ->where('discounted', 1)
-            ->orderBy('id', 'desc')
-            ->limit(20)
-            ->get()
-            ->map(function ($product) {
-                return [
-                    'id' => $product->id,
-                    'name' => $product->name,
-                    'ean' => $product->ean,
-                    'minsan' => $product->minsan,
-                    'price' => (float) $product->price,
-                    'discount_price' =>
-                        $product->discountPrice !== null
-                            ? (float) $product->discountPrice
-                            : null,
-                    'image_url' => $product->image
-                        ? asset('storage-admin/' . $product->image)
-                        : null,
-                ];
-            });
+        // F19 APP HOME OFFERS
+        $products = app(\App\Services\F19HomeOffers::class)->products()
+            ->map(fn ($product) => CategoryProductsController::productJson($product))->values();
 
         $sliders = Image::query()
             ->where('dashboard', 1)
@@ -57,7 +39,9 @@ class HomeController extends Controller
                 'image_url' => $image->path
                     ? asset('storage-admin/' . $image->path)
                     : null,
+                'mobile_image_url' => !empty($image->mobile_path) ? asset('storage-admin/' . $image->mobile_path) : null,
                 'link' => $image->link,
+
             ]);
 
         $bestSellersByCategory = Category::whereNotNull('position')

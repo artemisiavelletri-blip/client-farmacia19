@@ -328,3 +328,7 @@ require __DIR__ . '/f19-cookie-consent.php';
 
 // Farmacia19: consenso individuale e preferenze ospite.
 require __DIR__ . '/f19-personal-web.php';
+
+
+// Farmacia19: Assistente AI V3.
+require __DIR__.'/f19-assistant.php';
