@@ -43,6 +43,10 @@
         resetNext=saved?.resetNext??true;
         if(saved?.open)open(false);else close(false);
     }
+    function syncFloatingButtons(){
+        document.body.classList.toggle('f19-ai-available',!root.hidden);
+        document.body.classList.toggle('f19-ai-panel-open',!root.hidden&&!panel.hidden);
+    }
     const token=()=>document.querySelector('meta[name="csrf-token"]')?.content||root.dataset.csrf;
     function noticeErrorText(text){noticeError.textContent=text;noticeError.hidden=!text;}
     function setNoticeBusy(value){noticeBusy=value;start.disabled=value;end.disabled=value||busy;}
@@ -149,8 +153,8 @@
         }
         chat.append(chips);bottom();
     }
-    function open(focus=true){panel.hidden=false;launch.hidden=true;launch.setAttribute('aria-expanded','true');if(noticeAccepted)displayChat();else if(!noticeBusy)displayNotice();if(focus)$('close').focus();saveState();}
-    function close(focus=true){panel.hidden=true;launch.hidden=false;launch.setAttribute('aria-expanded','false');if(focus)launch.focus();saveState();}
+    function open(focus=true){panel.hidden=false;launch.hidden=true;launch.setAttribute('aria-expanded','true');if(noticeAccepted)displayChat();else if(!noticeBusy)displayNotice();if(focus)$('close').focus();syncFloatingButtons();saveState();}
+    function close(focus=true){panel.hidden=true;launch.hidden=false;launch.setAttribute('aria-expanded','false');if(focus)launch.focus();syncFloatingButtons();saveState();}
     launch.addEventListener('click',()=>open());
     $('close').addEventListener('click',()=>close());
     panel.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();close();}});
@@ -193,11 +197,11 @@
     async function checkStatus(){
         try{
             const r=await fetch(root.dataset.status,{credentials:'same-origin',cache:'no-store',headers:{Accept:'application/json'}});
-            if(r.status===401||r.status===403){displayNotice();root.hidden=true;return;}
+            if(r.status===401||r.status===403){displayNotice();root.hidden=true;syncFloatingButtons();return;}
             if(!r.ok)return; // A transient connection failure must not erase history.
             const data=await r.json();
-            if(!data?.enabled){displayNotice();root.hidden=true;return;}
-            welcome=data.welcome;noticeAccepted=data.noticeAccepted===true;root.hidden=false;
+            if(!data?.enabled){displayNotice();root.hidden=true;syncFloatingButtons();return;}
+            welcome=data.welcome;noticeAccepted=data.noticeAccepted===true;root.hidden=false;syncFloatingButtons();
             if(noticeAccepted){
                 conversationId=validId(data.conversationId)?data.conversationId:null;
                 if(conversationId)restoreHistory();else clearState();
@@ -206,7 +210,7 @@
     }
     window.addEventListener('pagehide',()=>{activePage=false;});
     window.addEventListener('pageshow',e=>{
-        if(e.persisted){root.hidden=true;activePage=true;version++;controller?.abort();setBusy(false);checkStatus();}
+        if(e.persisted){root.hidden=true;syncFloatingButtons();activePage=true;version++;controller?.abort();setBusy(false);checkStatus();}
     });
     checkStatus();
 })();

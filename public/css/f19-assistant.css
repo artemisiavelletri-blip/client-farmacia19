@@ -28,3 +28,25 @@
 .f19-ai .f19-ai-end{display:inline;padding:0;border:0;background:transparent;color:#087d72;font:inherit;text-decoration:underline;text-underline-offset:2px}
 .f19-ai .f19-ai-end:hover{color:#05635b}.f19-ai .f19-ai-end:disabled{opacity:.5;cursor:default}
 @media(max-width:600px){.f19-ai .f19-ai-notice{padding:14px 12px}.f19-ai .f19-ai-notice-card{padding:17px 15px;gap:11px}}
+
+/* Only reposition the existing back-to-top button while the assistant is available. */
+body.f19-ai-available #scroll-top.active {
+    bottom: max(88px, calc(env(safe-area-inset-bottom, 0px) + 66px));
+    right: max(22px, env(safe-area-inset-right, 0px));
+}
+@media (min-width:768px) and (max-width:1199px) {
+    body.f19-ai-available #scroll-top.active {
+        bottom: max(100px, calc(env(safe-area-inset-bottom, 0px) + 66px));
+    }
+}
+@media (max-width:600px) {
+    body.f19-ai-available #scroll-top.active {
+        bottom: max(82px, calc(env(safe-area-inset-bottom, 0px) + 66px));
+        right: max(12px, env(safe-area-inset-right, 0px));
+    }
+}
+body.f19-ai-panel-open #scroll-top {
+    visibility:hidden !important;
+    opacity:0 !important;
+    pointer-events:none !important;
+}
