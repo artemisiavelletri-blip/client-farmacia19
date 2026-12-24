@@ -17,6 +17,7 @@
 
         <nav class="f19-privacy-nav" aria-label="Informative privacy">
             <a href="#privacy-policy">Privacy Policy</a>
+            <a href="#assistente-ai">Assistente AI</a>
             <a href="#cookie-policy">Cookie Policy</a>
         </nav>
 
@@ -54,6 +55,8 @@
                 </section>
             </div>
         </article>
+
+        @include('partials.f19-assistant-privacy')
 
         @include('partials.f19-cookie-policy')
     </div>

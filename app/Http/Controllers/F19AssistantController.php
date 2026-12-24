@@ -1,16 +1,28 @@
 <?php
 namespace App\Http\Controllers;
 
-use App\Services\F19Assistant\{Settings,Classifier,Catalog,Conversation};
+use App\Services\F19Assistant\{Settings,Classifier,Catalog,Conversation,Notice};
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
 
 class F19AssistantController extends Controller {
-    public function status() {
+    public function status(Request $request) {
         try {$s=Settings::get();}catch(\Throwable){$s=null;}
-        return response()->json(['enabled'=>$s&&(bool)$s->enabled,'welcome'=>$s?->welcome??''],200,['Cache-Control'=>'no-store']);
+        return response()->json(['enabled'=>$s&&(bool)$s->enabled,'welcome'=>$s?->welcome??'','noticeAccepted'=>Notice::accepted($request)],200,['Cache-Control'=>'no-store']);
+    }
+    public function begin(Request $request) {
+        $request->validate(['notice'=>'required|accepted']);
+        $s=Settings::get();
+        if(!$s||!$s->enabled)return response()->json(['text'=>'Assistente non disponibile.'],503,['Cache-Control'=>'no-store']);
+        if(!Notice::accepted($request))Notice::start($request);
+        return response()->json(['noticeAccepted'=>true],200,['Cache-Control'=>'no-store']);
+    }
+    public function end(Request $request) {
+        Notice::end($request);
+        return response()->json(['noticeAccepted'=>false],200,['Cache-Control'=>'no-store']);
     }
     public function message(Request $request,Classifier $classifier,Catalog $catalog) {
+        if(!Notice::accepted($request))return response()->json(['noticeRequired'=>true,'text'=>'Leggi l’informativa e avvia la conversazione prima di usare l’assistente.'],428,['Cache-Control'=>'no-store']);
         $data=$request->validate(['message'=>'required|string|max:350','reset'=>'sometimes|boolean']);
         try {
             $s=Settings::get();

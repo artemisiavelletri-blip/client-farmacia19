@@ -10,3 +10,21 @@
 .f19-ai .f19-ai-link:focus-visible{outline:2px solid #08786d;outline-offset:3px}
 @media(max-width:600px){.f19-ai .f19-ai-link{min-height:44px;font-size:13px}}
 @media(prefers-reduced-motion:reduce){.f19-ai .f19-ai-link{transition:none}}
+
+/* Privacy notice: only inside the assistant panel. No impact on the cookie banner. */
+.f19-ai .f19-ai-notice{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;background:#f6faf9;padding:18px 14px;display:flex;align-items:flex-start;justify-content:center}
+.f19-ai .f19-ai-notice-card{width:100%;padding:20px 17px;border-radius:15px;background:#fff;border:1px solid #e1ece9;display:grid;gap:12px}
+.f19-ai .f19-ai-notice-icon{display:grid;place-items:center;width:44px;height:44px;border-radius:12px;background:#e4f5f0;color:#087d72}
+.f19-ai .f19-ai-notice-icon svg{width:24px;height:24px}
+.f19-ai .f19-ai-notice h2{color:var(--ai-navy);font-size:20px;font-weight:750;margin:0;line-height:1.25}
+.f19-ai .f19-ai-notice p{font-size:13px;line-height:1.6;color:#415b65;margin:0}
+.f19-ai .f19-ai-notice-warning{background:#eaf7f4;padding:12px;border-radius:9px;color:#174e4a;font-size:13px;line-height:1.5}
+.f19-ai .f19-ai-notice-policy{font-weight:650;font-size:13px;color:#08786f;text-decoration:underline;text-underline-offset:2px;overflow-wrap:anywhere}
+.f19-ai .f19-ai-start{background:#087d72;color:#fff;border:0;border-radius:9px;padding:12px;font-size:14px;font-weight:700;min-height:44px;width:100%}
+.f19-ai .f19-ai-start:hover:not(:disabled){background:#05635b}
+.f19-ai .f19-ai-start:disabled{opacity:.5;cursor:default}
+.f19-ai .f19-ai-notice-foot{font-size:11px;line-height:1.5;color:var(--ai-muted)}
+.f19-ai .f19-ai-notice-error{color:#a12929}
+.f19-ai .f19-ai-end{display:inline;padding:0;border:0;background:transparent;color:#087d72;font:inherit;text-decoration:underline;text-underline-offset:2px}
+.f19-ai .f19-ai-end:hover{color:#05635b}.f19-ai .f19-ai-end:disabled{opacity:.5;cursor:default}
+@media(max-width:600px){.f19-ai .f19-ai-notice{padding:14px 12px}.f19-ai .f19-ai-notice-card{padding:17px 15px;gap:11px}}
