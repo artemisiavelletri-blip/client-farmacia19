@@ -48,6 +48,18 @@
                                 <li><a href="/order-list">Traccia il tuo ordine</a></li>
                                 <li><a href="/returns-policy">Politiche di reso</a></li>
                             </ul>
+                            <section class="mt-4" aria-label="Scarica la nostra app">
+                                <h4 class="footer-widget-title">Scarica la nostra app</h4>
+                                <p style="color:#dbe8ef;font-size:.875rem;line-height:1.55;margin-bottom:8px;">
+                                    Farmacia19 sempre con te. Acquista e segui i tuoi ordini direttamente dallo smartphone.
+                                </p>
+                                <a href="https://play.google.com/store/apps/details?id=it.farmacia19.app"
+                                   target="_blank" rel="noopener noreferrer" style="display:inline-block;width:180px;max-width:100%;">
+                                    <img src="{{ asset('/img/google-play-badge-it.png') }}"
+                                         alt="Scarica Farmacia19 su Google Play" width="646" height="250"
+                                         loading="lazy" decoding="async" style="display:block;width:100%;height:auto;">
+                                </a>
+                            </section>
                         </div>
                     </div>
                     <div class="col-md-6 col-lg-3">
