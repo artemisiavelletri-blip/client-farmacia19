@@ -1,7 +1,7 @@
 <?php
 namespace App\Http\Controllers;
 
-use App\Services\{F19GiftCards as Gift,F19GiftPaypal,F19OrderBalance,F19BalancePaypal,F19AmendmentPaymentController};
+use App\Services\{F19GiftCards as Gift,F19GiftPaypal,F19OrderBalance,F19BalancePaypal};
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\{DB,Cache,Schema};
 use Illuminate\Support\{Str,Carbon};
@@ -17,7 +17,13 @@ class F19GiftCardController extends Controller
         $this->ready();$s=Gift::settings();abort_unless($s&&Gift::visible(),404);return $s;
     }
     public function index(Request $r){
-        $settings=$this->settings();
+        $this->ready();
+        $settings=Gift::settings();
+        abort_unless($settings,404);
+        // Keep navigation available; only permitted customers may start a payment.
+        if(!Gift::visible()){
+            return response()->view('gift-cards.unavailable')->header('Cache-Control','private, no-store');
+        }
         $nonce=(string)Str::uuid();
         $r->session()->put('f19-gift-form',$nonce);
         $presets=array_values(array_filter(array_map('intval',explode(',',$settings->presets)),fn($c)=>$c>=$settings->min_cents&&$c<=$settings->max_cents));
