@@ -182,6 +182,51 @@
 <link rel="stylesheet" href="{{ asset('css/f19-header-panels.css') }}?v={{ filemtime(public_path('css/f19-header-panels.css')) }}">
 <script defer src="{{ asset('js/f19-header-panels.js') }}?v={{ filemtime(public_path('js/f19-header-panels.js')) }}"></script>
 <link rel="stylesheet" href="{{ asset('css/f19-mobile-menu.css') }}?v=1">
+<style>
+/* Menu desktop: tutti i collegamenti rimangono nel contenitore originale. */
+@media(min-width:992px){
+    .header .main-navigation .navbar > .container{
+        display:flex;flex-wrap:nowrap;align-items:center;gap:clamp(10px,1.3vw,20px);
+        min-width:0;
+    }
+    .header .main-navigation .navbar > .container > .navbar-brand{flex:0 0 auto;margin:0;}
+    .header .main-navigation .navbar .category-all{flex:0 0 auto;margin:0!important;}
+    .header .main-navigation .navbar #offcanvasNavbar{
+        flex:1 1 0%;min-width:0;width:auto!important;
+    }
+    .header .main-navigation .navbar #offcanvasNavbar > .offcanvas-body{
+        display:flex;align-items:center;justify-content:space-between;
+        gap:clamp(10px,1.4vw,24px)!important;
+        min-width:0;padding:0;
+    }
+    .header .main-navigation .navbar #offcanvasNavbar .navbar-nav{
+        display:flex!important;flex:1 1 auto;min-width:0;align-items:center;
+        justify-content:center!important;gap:clamp(10px,1.7vw,26px)!important;
+        flex-wrap:nowrap;margin:0!important;padding:0;
+    }
+    .header .main-navigation .navbar #offcanvasNavbar .navbar-nav > .nav-item{
+        flex:0 0 auto;margin:0!important;padding:0;
+    }
+    .header .main-navigation .navbar #offcanvasNavbar .nav-item > .nav-link{
+        margin:0!important;padding-left:0!important;padding-right:0!important;white-space:nowrap;
+    }
+    .header .main-navigation .navbar #offcanvasNavbar .nav-right{
+        display:flex!important;flex:0 0 auto;margin:0!important;
+    }
+    .header .main-navigation .navbar #offcanvasNavbar .nav-right-link{
+        white-space:nowrap;margin:0!important;
+    }
+    .header .main-navigation .navbar.fixed-top > .container > .navbar-brand img{
+        width:clamp(105px,10vw,145px);
+    }
+}
+@media(min-width:992px) and (max-width:1199.98px){
+    .header .main-navigation .navbar #offcanvasNavbar .navbar-nav{gap:12px!important;}
+    .header .main-navigation .navbar #offcanvasNavbar .nav-link,
+    .header .main-navigation .navbar #offcanvasNavbar .nav-right-link{font-size:14px;}
+    .header .main-navigation .navbar .f19-category-btn{padding-left:12px;padding-right:12px;}
+}
+</style>
 <!-- mobile popup search -->
     <div class="search-popup">
         <button class="close-search"><span class="far fa-times"></span></button>

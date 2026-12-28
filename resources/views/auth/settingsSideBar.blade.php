@@ -9,7 +9,7 @@
         ['logout','Esci','sign-out-alt'],
     ];
     if (\Illuminate\Support\Facades\Schema::hasTable('f19_gift_cards')) {
-        array_splice($menu19,5,0,[['gift-cards','Le mie Gift Card','gift']]);
+        array_splice($menu19,5,0,[['gift-cards','Riscatta Gift Card','ticket-alt']]);
     }
     $active19 = match(true) {
         request()->is('settings/*/billing','settings/billing-address') => 1,
@@ -29,9 +29,6 @@
         <summary>{{ $menu19[$active19][1] }} <i class="fas fa-chevron-down" aria-hidden="true"></i></summary>
         <nav aria-label="Impostazioni account">
             @foreach($menu19 as $index19 => [$path19,$label19,$icon19])
-                @if($path19 === 'logout' && \Illuminate\Support\Facades\Schema::hasTable('f19_gift_cards'))
-                    <a href="{{ url('/settings/gift-cards') }}#riscatta"><i class="fas fa-ticket-alt" aria-hidden="true"></i>Riscatta Gift Card<i class="fas fa-chevron-right" aria-hidden="true"></i></a>
-                @endif
                 @if($path19 === 'logout')
                     <a href="{{ url('/privacy-policy') }}#cookie-policy" data-f19-cookie-open>
                         <i class="fas fa-shield-alt" aria-hidden="true"></i>Preferenze privacy<i class="fas fa-chevron-right" aria-hidden="true"></i>

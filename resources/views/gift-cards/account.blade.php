@@ -4,7 +4,7 @@
 @include('gift-cards.style')
 @endsection
 @section('content')
-<main class="gc-page"><div class="container"><h1>Le mie Gift Card</h1>
+<main class="gc-page"><div class="container"><h1>Riscatta Gift Card</h1>
 <div class="row"><div class="col-lg-3">@include('auth.settingsSideBar')</div><div class="col-lg-9">
 @if(session('success'))<div class="alert alert-success">{{ session('success') }}</div>@endif
 @if($errors->any())<div class="alert alert-danger">{{ $errors->first() }}</div>@endif
