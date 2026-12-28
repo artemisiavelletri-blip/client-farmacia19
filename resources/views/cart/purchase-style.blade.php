@@ -66,8 +66,14 @@
 .f19-order-products {margin:0 0 16px;}
 .f19-order-product {display:grid; grid-template-columns:52px minmax(0,1fr) auto; gap:11px; align-items:center; padding:12px 0; border-bottom:1px solid #edf1f3;}
 .f19-order-product:first-child {padding-top:0;}
-.f19-order-image {width:52px; height:64px; display:grid; place-items:center;}
-.f19-order-image img {width:100%; height:100%; object-fit:contain;}
+.f19-order-image {width:52px; height:64px; display:block; position:relative; overflow:hidden; min-width:0; min-height:0; box-sizing:border-box;}
+/* Keep portrait/landscape packshots inside a fixed thumbnail, even with theme-wide image rules. */
+.f19-purchase .shop-cart-summary .f19-order-image img {
+    position:absolute!important; inset:0!important; display:block!important;
+    width:100%!important; height:100%!important; max-width:100%!important; max-height:100%!important;
+    min-width:0!important; min-height:0!important; margin:0!important; padding:0!important;
+    object-fit:contain!important; object-position:center!important; box-sizing:border-box;
+}
 .f19-order-info {display:flex; flex-direction:column; gap:4px; min-width:0;}
 .f19-order-info a {font-size:13px; font-weight:650; line-height:1.4; color:var(--f19-ink); overflow-wrap:anywhere;}
 .f19-order-info small {color:var(--f19-muted); font-size:12px;}
