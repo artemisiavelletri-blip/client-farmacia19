@@ -1282,8 +1282,6 @@
         #shop-cart-summary .f19-credit-line span{white-space:nowrap}
         #shop-cart-summary .f19-credit-line[hidden],#shop-cart-summary .f19-credit-note[hidden]{display:none!important}
         #shop-cart-summary .f19-credit-note{display:block;margin:10px 0;color:#526b76;font-size:13px}
-        #payForm.f19-credit-enabled #paypalButtons{display:none!important}
-        #payForm.f19-credit-enabled #f19-paypal-option .nav-link{cursor:pointer}
         #payForm.f19-credit-full #checkoutStep3{opacity:.55}
 </style>
     @include('cart.purchase-style')
@@ -1773,7 +1771,7 @@
                                     @include('cart.purchase-shipping')
                                     <a class="f19-coupon-link" href="{{ route('cart.shop_cart') }}"><i class="fas fa-tag" aria-hidden="true"></i> Gestisci il codice sconto nel carrello <i class="fas fa-chevron-right" aria-hidden="true"></i></a>
                                     @php
-                                        $walletCents=\App\Services\F19CreditCheckout::ready()?max(0,\App\Services\F19OrderBalance::balance((int)auth()->id())):0;
+                                        $walletCents=\App\Services\F19CreditCheckout::ready()&&\Illuminate\Support\Facades\Schema::hasColumn('f19_credit_checkout_attempts','credit_deferred')?max(0,\App\Services\F19OrderBalance::availableBalance((int)auth()->id())):0;
                                         $walletTotal=\App\Services\F19OrderBalance::cents($f19CartTotal);
                                         $walletUse=min($walletCents,$walletTotal);
                                     @endphp
@@ -1890,6 +1888,10 @@
         let creditSubmitting=false;
         let standardPaypalActive=false;
         let preparingNexi=false;
+        let creditPaypalAttempt=null;
+        let creditPaypalNavigation=false;
+        let creditPaypalCreating=false;
+        let creditPaypalAbort=false;
 
         function creditEnabled(){return !!creditCheck?.checked;}
         function entireOrderCovered(){
@@ -1949,6 +1951,7 @@
             const shipping=checkoutForm.querySelector('input[name="shipping_address"]:checked');
             if(!shipping){alert('Seleziona un indirizzo di spedizione.');return true;}
             if(entireOrderCovered())method='';
+            if(method==='paypal'){alert('Prosegui dal pulsante PayPal.');return true;}
             if(!entireOrderCovered()&&!['stripe','paypal','bank_transfer','cash_on_delivery','applepay','googlepay'].includes(method)){
                 alert('Seleziona un metodo di pagamento per il residuo.');return true;
             }
@@ -1963,20 +1966,39 @@
             return true;
         }
 
-        // A regular PayPal button uses its existing SDK. When credit is selected,
-        // hide the SDK overlay and submit the selected PayPal residual server-side instead.
-        const paypalTile=document.getElementById('f19-paypal-option');
-        function activateCreditPaypal(e){
-            if(!creditEnabled())return;
-            e.preventDefault();e.stopImmediatePropagation();
-            paymentMethodField.value='paypal';
-            syncCreditSummary();
-            submitCredit('paypal');
+        // Both normal and credit orders use the same PayPal SDK button.
+        // The server prepares a discounted PayPal order only when the checkbox is selected.
+        async function createCreditPaypal(){
+            const shipping=checkoutForm.querySelector('input[name="shipping_address"]:checked');
+            if(!shipping)throw new Error('Seleziona un indirizzo di spedizione.');
+            if(entireOrderCovered())throw new Error('Il credito copre l’intero ordine.');
+            paymentMethodField.value='paypal';syncCreditSummary();
+            const body=new FormData(checkoutForm);
+            body.set('credit_method','paypal');
+            body.set('credit_card','');
+            body.set('credit_confirm','1');
+            standardPaypalActive=true;creditCheck.disabled=true;
+            creditPaypalCreating=true;creditPaypalAbort=false;
+            try {
+                const response=await fetch(@json(route('f19.credit.paypal.create')),{method:'POST',headers:{'Accept':'application/json'},body});
+                const data=await response.json();
+                if(!response.ok||!data.id){
+                    if(data.status_url){creditPaypalNavigation=true;window.location.assign(data.status_url);}
+                    throw new Error(data.message||'Impossibile avviare PayPal.');
+                }
+                creditPaypalAttempt=data;
+                if(creditPaypalAbort){finishCreditPaypal(data.cancel_url);throw new Error('Pagamento PayPal annullato.');}
+                return data.id;
+            } finally {creditPaypalCreating=false;}
         }
-        paypalTile?.addEventListener('click',activateCreditPaypal,true);
-        paypalTile?.addEventListener('keydown',function(e){
-            if(e.key==='Enter'||e.key===' ')activateCreditPaypal(e);
-        },true);
+        function finishCreditPaypal(url,orderId){
+            creditPaypalNavigation=true;
+            const form=document.createElement('form');form.method='POST';form.action=url;
+            const field=(name,value)=>{const input=document.createElement('input');input.type='hidden';input.name=name;input.value=value;form.appendChild(input);};
+            field('_token',checkoutForm.querySelector('input[name="_token"]').value);
+            if(orderId)field('paypal_order_id',orderId);
+            document.body.appendChild(form);HTMLFormElement.prototype.submit.call(form);
+        }
 
         // A keyboard submit cannot accidentally send the full amount when the credit checkbox is active.
         checkoutForm?.addEventListener('submit',function(e){
@@ -2147,7 +2169,8 @@
             },
 
             createOrder: function(data, actions) {
-                if(creditEnabled()||preparingNexi||creditSubmitting)return Promise.reject(new Error('Completa il pagamento già avviato o usa il residuo selezionato.'));
+                if(preparingNexi||creditSubmitting||standardPaypalActive||creditPaypalNavigation)return Promise.reject(new Error('Completa il pagamento già avviato.'));
+                if(creditEnabled())return createCreditPaypal();
                 standardPaypalActive=true;
                 if(creditCheck)creditCheck.disabled=true;
                 return actions.order.create({
@@ -2162,6 +2185,11 @@
             },
 
             onApprove: function(data, actions) {
+                if(creditPaypalAttempt){
+                    if(data.orderID!==creditPaypalAttempt.id){creditPaypalNavigation=true;window.location.assign(creditPaypalAttempt.status_url);return;}
+                    $('.preloader').show();
+                    finishCreditPaypal(creditPaypalAttempt.verify_url,data.orderID);return;
+                }
                 standardPaypalActive=false;
                 if(creditCheck){creditCheck.checked=false;creditCheck.disabled=false;syncCreditSummary();}
                 $('.preloader').show();
@@ -2172,6 +2200,9 @@
             },
 
             onCancel: function(data) {
+                if(creditPaypalNavigation)return;
+                if(creditPaypalCreating){creditPaypalAbort=true;return;}
+                if(creditPaypalAttempt){finishCreditPaypal(creditPaypalAttempt.cancel_url);return;}
                 standardPaypalActive=false;
                 if(creditCheck)creditCheck.disabled=false;
                 $('.preloader').hide();
@@ -2180,11 +2211,14 @@
             },
 
             onError: function(err) {
+                if(creditPaypalNavigation)return;
+                if(creditPaypalCreating){creditPaypalAbort=true;return;}
+                if(creditPaypalAttempt){finishCreditPaypal(creditPaypalAttempt.cancel_url);return;}
                 standardPaypalActive=false;
                 if(creditCheck)creditCheck.disabled=false;
                 $('.preloader').hide();
 
-                alert('Si è verificato un errore con PayPal.');
+                alert(creditEnabled()&&err?.message?err.message:'Si è verificato un errore con PayPal.');
             }
 
         }).render("#paypalButtons");

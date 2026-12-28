@@ -14,11 +14,21 @@ class F19OrderBalance
     public static function ready(): bool { return Schema::hasTable('f19_order_balances') && Schema::hasTable('f19_credit_entries'); }
     public static function record(int $orderId) { return self::ready() ? DB::table('f19_order_balances')->where('order_id',$orderId)->first() : null; }
     public static function balance(int $userId): int { return self::ready() ? (int) DB::table('f19_credit_entries')->where('user_id',$userId)->sum('amount_cents') : 0; }
+    // Pending checkouts reserve spending capacity, not a financial ledger movement.
+    // Old attempts have already debited the ledger and must not be subtracted twice.
+    public static function reserved(int $userId): int {
+        if(!Schema::hasTable('f19_credit_checkout_attempts') || !Schema::hasColumn('f19_credit_checkout_attempts','credit_deferred')) return 0;
+        return (int) DB::table('f19_credit_checkout_attempts')->where('user_id',$userId)->where('credit_deferred',true)
+            ->whereIn('status',['awaiting','creating','approved','capturing','uncertain','paid_pending_order'])->sum('credit_cents');
+    }
+    public static function availableBalance(int $userId): int {
+        return max(0,self::balance($userId)-self::reserved($userId));
+    }
     public static function fail(string $message): never { throw ValidationException::withMessages(['balance'=>$message]); }
     public static function ledger(int $user, ?int $order, int $amount, string $kind, string $description, string $key, ?int $admin = null): void {
         // Caller must hold a row lock on users.id inside the same transaction.
         if ($amount === 0) return;
-        if ($amount < 0 && self::balance($user) < -$amount) self::fail('Credito disponibile insufficiente.');
+        if ($amount < 0 && self::availableBalance($user) < -$amount) self::fail('Credito disponibile insufficiente.');
         DB::table('f19_credit_entries')->insert(['user_id'=>$user,'order_id'=>$order,'amount_cents'=>$amount,'kind'=>$kind,'description'=>$description,'entry_key'=>$key,'admin_id'=>$admin,'created_at'=>now(),'updated_at'=>now()]);
     }
     public static function hasOutstanding(int $userId):bool {

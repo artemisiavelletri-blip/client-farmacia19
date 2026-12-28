@@ -8,7 +8,13 @@
             @if($attempt->verified_at)
                 <p>Il pagamento è stato confermato. Stiamo verificando la registrazione dell'ordine.</p>
             @else
-                <p>Il pagamento non è ancora confermato. Il carrello è conservato e il credito è riservato. Non effettuare un secondo pagamento.</p>
+                <p>Il pagamento non è ancora confermato. Il carrello è conservato.
+                @if(!empty($attempt->credit_deferred))
+                    Il credito non è ancora stato scalato.
+                @else
+                    Il credito è riservato.
+                @endif
+                Non effettuare un secondo pagamento.</p>
             @endif
             <form method="post" action="{{ route('f19.credit.verify',$attempt->request_id) }}" class="mt-3">@csrf
                 <button class="theme-btn w-100" type="submit">Verifica pagamento</button>

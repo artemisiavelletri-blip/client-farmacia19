@@ -17,6 +17,7 @@ Route::match(['GET','POST'],'/order-balance/nexi/callback',[\App\Http\Controller
     ->middleware('throttle:60,1')->name('f19.balance.nexi.callback');
 
 Route::middleware(['auth','throttle:20,1'])->group(function(){
+    Route::post('/checkout/credit/paypal-create',[\App\Http\Controllers\F19CreditCheckoutController::class,'start'])->name('f19.credit.paypal.create');
     Route::get('/checkout/credit/{id}',[\App\Http\Controllers\F19CreditCheckoutController::class,'status'])->whereUuid('id')->name('f19.credit.status');
     Route::get('/checkout/credit/{id}/nexi-back',[\App\Http\Controllers\F19CreditCheckoutController::class,'nexiBack'])->whereUuid('id')->name('f19.credit.nexi.back');
     Route::get('/checkout/credit/{id}/paypal-return',[\App\Http\Controllers\F19CreditCheckoutController::class,'paypalReturn'])->whereUuid('id')->name('f19.credit.paypal.return');

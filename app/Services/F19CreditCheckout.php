@@ -29,7 +29,7 @@ class F19CreditCheckout
         return $items->map(fn($i)=>[(int)$i->id,(int)$i->product_id,(int)$i->quantity])->values()->all();
     }
 
-    // Only a payment attempt and a credit HOLD are saved here, not an Order.
+    // Only a payment attempt is saved here. Neither an Order nor a credit movement exists yet.
     // The existing cart continues to reserve stock until payment succeeds.
     public static function prepare($uid,array $v,$prescriber,?array $selection):object {
         return DB::transaction(function()use($uid,$v,$prescriber,$selection){
@@ -52,7 +52,7 @@ class F19CreditCheckout
             if($coupon && (!$coupon->isValid()||!empty($coupon->archived_at))) Balance::fail('Coupon non più attivo. Aggiorna il carrello.');
             if($coupon && $items->contains(fn($item)=>$item->discounts->count()!==1 || (int)$item->discounts->first()->id!==(int)$coupon->id))
                 Balance::fail('Coupon incoerente. Aggiorna il carrello.');
-            $total=Balance::cents($user->cart_total);$credit=min($total,Balance::balance($uid));
+            $total=Balance::cents($user->cart_total);$credit=min($total,Balance::availableBalance($uid));
             if($total!==(int)$v['expected_total'] || $credit!==(int)$v['expected_credit'] || $credit<=0 || $total<=0) Balance::fail('Totale o credito cambiato. Ricarica il checkout.');
             $due=$total-$credit;
             if($due>0&&!$selection) Balance::fail('Seleziona un metodo di pagamento.');
@@ -83,7 +83,9 @@ class F19CreditCheckout
                 $lines[]=array_merge(['product_id'=>$p->id,'product_name'=>$p->name,'price'=>$p->final_price,
                     'vat_percentage'=>$p->iva->percentage,'quantity'=>$item->quantity,'subtotal'=>$item->subtotalnoiva,'vat_amount'=>$item->totalvat],$snapshot);
             }
-            $data=['user_id'=>$uid,'request_id'=>$v['request_id'],'status'=>'awaiting','method'=>$method,'channel'=>$channel,
+            // Do not start a new checkout before the admin migration and shared balance service are deployed.
+            if(!Schema::hasColumn(self::TABLE,'credit_deferred'))Balance::fail('Il pagamento con credito è temporaneamente non disponibile.');
+            $data=['credit_deferred'=>true,'user_id'=>$uid,'request_id'=>$v['request_id'],'status'=>'awaiting','method'=>$method,'channel'=>$channel,
                 'total_cents'=>$total+$fee,'credit_cents'=>$credit,'due_cents'=>$due+$fee,'cod_fee_cents'=>$fee,
                 'snapshot'=>Crypt::encryptString(json_encode(['order'=>$order,'lines'=>$lines,'cart'=>self::cartIdentity($items),'shipping_id'=>$shipping->id],JSON_THROW_ON_ERROR)),
                 'created_at'=>now(),'updated_at'=>now()];
@@ -93,7 +95,6 @@ class F19CreditCheckout
             if($due>0 && $method==='paypal') $data['capture_key']=(string)Str::uuid();
             DB::table('cart_items')->whereIn('id',$items->pluck('id'))->update(['updated_at'=>now()]);
             DB::table(self::TABLE)->insert($data);
-            Balance::ledger($uid,null,-$credit,'checkout_hold','Credito riservato per pagamento in corso','hold-'.$v['request_id']);
             return self::get($v['request_id']);
         },3);
     }
@@ -105,7 +106,13 @@ class F19CreditCheckout
             if(!$a||$a->status==='cancelled')return;
             if(!in_array($a->status,['awaiting','creating','uncertain','approved'],true)||$a->verified_at||$a->capture_started_at||$a->order_id)
                 Balance::fail('Pagamento da verificare prima di annullare.');
-            Balance::ledger((int)$a->user_id,null,(int)$a->credit_cents,'checkout_release','Credito riservato restituito','release-'.$a->request_id);
+            // Only reverse a real, legacy debit. New attempts have no ledger movement.
+            if(empty($a->credit_deferred)) {
+                $hold=DB::table('f19_credit_entries')->where('entry_key','hold-'.$a->request_id)->lockForUpdate()->first();
+                if(!$hold||$hold->order_id||(int)$hold->amount_cents!==-(int)$a->credit_cents||(int)$hold->user_id!==(int)$a->user_id)
+                    Balance::fail('Prenotazione credito precedente da verificare.');
+                Balance::ledger((int)$a->user_id,null,(int)$a->credit_cents,'checkout_release','Credito riservato restituito','release-'.$a->request_id);
+            }
             DB::table('cart_items')->where('user_id',$a->user_id)->update(['updated_at'=>now()]);
             self::update($a,['status'=>'cancelled']);
         },3);
@@ -124,14 +131,24 @@ class F19CreditCheckout
             $items=$user->cartItems()->orderBy('id')->lockForUpdate()->get();
             // Never silently alter a cart changed by a parallel session or an administrator.
             if(self::cartIdentity($items)!==$snapshot['cart']) Balance::fail('Carrello modificato durante il pagamento. Contatta l’assistenza, non ripetere il pagamento.');
-            $hold=DB::table('f19_credit_entries')->where('entry_key','hold-'.$a->request_id)->lockForUpdate()->first();
-            if(!$hold||$hold->order_id|| (int)$hold->amount_cents!==-(int)$a->credit_cents || (int)$hold->user_id!==(int)$a->user_id)
-                Balance::fail('Prenotazione credito non valida.');
+            $hold=null;
+            if(empty($a->credit_deferred)) {
+                $hold=DB::table('f19_credit_entries')->where('entry_key','hold-'.$a->request_id)->lockForUpdate()->first();
+                if(!$hold||$hold->order_id||(int)$hold->amount_cents!==-(int)$a->credit_cents||(int)$hold->user_id!==(int)$a->user_id)
+                    Balance::fail('Prenotazione credito non valida.');
+            }
             do{$number=strtoupper(Str::random(10));}while(Order::where('order_number',$number)->exists());
             $order=Order::create(array_merge($snapshot['order'],['order_number'=>$number,'payment_status'=>$paid?'paid':'pending',
                 'paid_at'=>$paid?now():null,'transaction_id'=>$a->paypal_order_id??$a->cod_trans]));
             foreach($snapshot['lines'] as $line) OrderItem::create(array_merge($line,['order_id'=>$order->id]));
-            DB::table('f19_credit_entries')->where('id',$hold->id)->update(['order_id'=>$order->id,'kind'=>'checkout_use','description'=>'Credito utilizzato per ordine #'.$number,'updated_at'=>now()]);
+            if($hold) {
+                DB::table('f19_credit_entries')->where('id',$hold->id)->update(['order_id'=>$order->id,'kind'=>'checkout_use','description'=>'Credito utilizzato per ordine #'.$number,'updated_at'=>now()]);
+            } else {
+                // Both the reservation removal and actual debit occur atomically, under the user lock.
+                // A failed ledger insert rolls back order, booking release and all changes.
+                self::update($a,['status'=>'completed','order_id'=>$order->id]);
+                Balance::ledger((int)$a->user_id,$order->id,-(int)$a->credit_cents,'checkout_use','Credito utilizzato per ordine #'.$number,'checkout-'.$a->request_id);
+            }
             DB::table('f19_order_balances')->insert(['order_id'=>$order->id,'user_id'=>$a->user_id,'kind'=>'credit_checkout',
                 'original_cents'=>$a->total_cents,'total_cents'=>$a->total_cents,'original_payment_method'=>$a->method,
                 'selected_payment_method'=>$a->due_cents?$a->method:null,'wallet_used_cents'=>$a->credit_cents,'due_cents'=>$a->due_cents,

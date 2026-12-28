@@ -41,20 +41,31 @@ class F19CreditCheckoutController extends Controller
         }
         return $order;
     }
+    private function sdkPending($a,string $message) {
+        return response()->json(['message'=>$message,'status_url'=>route('f19.credit.status',$a->request_id)],409);
+    }
+    private function cancelled($a) {
+        return redirect()->route('cart.shop_checkout')->with('error',empty($a->credit_deferred)
+            ?'Pagamento annullato. Il credito è nuovamente disponibile.'
+            :'Pagamento annullato. Il credito non è stato utilizzato.');
+    }
     public function start(Request $r) {
         abort_unless(Checkout::ready(),503);
         $user=$r->user();abort_unless($user&&$user->role==='user'&&$user->deleted_at===null,403);
         $uid=(int)$user->id;
+        $sdk=$r->routeIs('f19.credit.paypal.create');
         $v=$r->validate(['shipping_address'=>'required|integer','expected_total'=>'required|integer|min:1','expected_credit'=>'required|integer|min:1',
             'credit_confirm'=>'accepted','request_id'=>'required|uuid','credit_method'=>'nullable|in:stripe,paypal,bank_transfer,cash_on_delivery,applepay,googlepay','credit_card'=>'nullable|string|max:32']);
+        if($sdk && (($v['credit_method']??null)!=='paypal'||(int)$v['expected_credit']>=(int)$v['expected_total']))
+            return response()->json(['message'=>'Seleziona PayPal per il residuo dell’ordine.'],422);
         $lock=$this->lock($uid);
-        if(!$lock->get())return back()->with('error','Checkout occupato. Riprova tra poco.');
+        if(!$lock->get())return $sdk?response()->json(['message'=>'Checkout occupato. Riprova tra poco.'],409):back()->with('error','Checkout occupato. Riprova tra poco.');
         $a=null;
         try {
             if($old=Checkout::get($v['request_id'])) {
-                abort_unless((int)$old->user_id===$uid,404);return $this->result($old);
+                abort_unless((int)$old->user_id===$uid,404);return $sdk?$this->sdkPending($old,'Tentativo già registrato.'): $this->result($old);
             }
-            if($active=Checkout::active($uid))return $this->result($active);
+            if($active=Checkout::active($uid))return $sdk?$this->sdkPending($active,'Pagamento già avviato.'): $this->result($active);
             if(Cache::has('f19-web-nexi-active-'.$uid)) Balance::fail('Un pagamento Nexi precedente è ancora da verificare.');
             foreach(['paypal_checkout_attempts'=>['creating','creation_uncertain','created','approved','capture_uncertain','captured','captured_pending_order'],
                 'nexi_checkout_attempts'=>['created','pending','paid_pending_order']] as $table=>$states) {
@@ -70,8 +81,16 @@ class F19CreditCheckoutController extends Controller
                 $this->finalize($a);$r->session()->forget('prescriber_id');return $this->done(Checkout::get($a->request_id));
             }
             if($a->method==='stripe') return $this->nexi($a,$user);
-            return redirect()->away($this->startPaypal($a));
+            $link=$this->startPaypal($a,$sdk);
+            if($sdk){
+                $a=Checkout::get($a->request_id);
+                return response()->json(['id'=>$a->paypal_order_id,'status_url'=>route('f19.credit.status',$a->request_id),
+                    'verify_url'=>route('f19.credit.verify',$a->request_id),'cancel_url'=>route('f19.credit.cancel',$a->request_id)]);
+            }
+            return redirect()->away($link);
         } catch(ValidationException $e) {
+            if($sdk)return $a?$this->sdkPending($a,$e->errors()['balance'][0]??'Pagamento da verificare.'):
+                response()->json(['message'=>$e->errors()['balance'][0]??'Verifica i dati del checkout.'],422);
             if(!$a)return back()->withErrors($e->errors());
             if(!(int)$a->due_cents||in_array($a->method,['bank_transfer','cash_on_delivery'],true)) {
                 Checkout::release($a);return back()->withErrors($e->errors());
@@ -79,6 +98,7 @@ class F19CreditCheckoutController extends Controller
             return $this->result($a)->with('error',$e->errors()['balance'][0]??'Pagamento da verificare.');
         } catch(\Throwable $e) {
             report($e);
+            if($sdk)return $a?$this->sdkPending($a,'Pagamento da verificare.'):response()->json(['message'=>'Impossibile avviare PayPal.'],500);
             if($a)return $this->result($a)->with('error','Impossibile confermare il pagamento. Verifica prima di riprovare.');
             return back()->with('error','Impossibile avviare il pagamento.');
         } finally {$lock->release();}
@@ -162,22 +182,23 @@ class F19CreditCheckoutController extends Controller
         if(!is_string($token)||$token==='')throw new \RuntimeException('Token PayPal non disponibile.');
         return Http::withToken($token)->acceptJson()->timeout(25);
     }
-    private function startPaypal($a):string {
+    private function startPaypal($a,bool $sdk=false):?string {
         if($a->approval_url)return $this->safePaypalLink($a->approval_url);
         Checkout::update($a,['status'=>'creating']);
         try {
+            $payload=['intent'=>'CAPTURE','purchase_units'=>[['reference_id'=>'default','description'=>'Acquisto Farmacia19',
+                'custom_id'=>'F19-CREDIT-'.$a->request_id,'payee'=>['merchant_id'=>config('services.paypal_checkout.merchant_id')],
+                'amount'=>['currency_code'=>'EUR','value'=>Balance::decimal((int)$a->due_cents)]]]];
+            // In the normal JS SDK flow, the SDK owns approval navigation.
+            // Retain hosted redirects for older clients/explicit direct submissions.
+            if(!$sdk)$payload['payment_source']=['paypal'=>['experience_context'=>['brand_name'=>'Farmacia19','user_action'=>'PAY_NOW','shipping_preference'=>'NO_SHIPPING',
+                'return_url'=>route('f19.credit.paypal.return',$a->request_id),'cancel_url'=>\Illuminate\Support\Facades\URL::signedRoute('f19.credit.paypal.cancel',['id'=>$a->request_id])]]];
             $remote=$this->paypalHttp()->withHeaders(['PayPal-Request-Id'=>$a->request_id,'Prefer'=>'return=representation'])
-                ->post($this->paypalBase().'/v2/checkout/orders',[
-                    'intent'=>'CAPTURE','purchase_units'=>[['reference_id'=>'default','description'=>'Acquisto Farmacia19',
-                        'custom_id'=>'F19-CREDIT-'.$a->request_id,'payee'=>['merchant_id'=>config('services.paypal_checkout.merchant_id')],
-                        'amount'=>['currency_code'=>'EUR','value'=>Balance::decimal((int)$a->due_cents)]]],
-                    'payment_source'=>['paypal'=>['experience_context'=>['brand_name'=>'Farmacia19','user_action'=>'PAY_NOW','shipping_preference'=>'NO_SHIPPING',
-                        'return_url'=>route('f19.credit.paypal.return',$a->request_id),'cancel_url'=>\Illuminate\Support\Facades\URL::signedRoute('f19.credit.paypal.cancel',['id'=>$a->request_id])]]]
-                ])->throw()->json();
+                ->post($this->paypalBase().'/v2/checkout/orders',$payload)->throw()->json();
             $remoteId=$remote['id']??null;
             $link=collect($remote['links']??[])->first(fn($l)=>in_array($l['rel']??null,['payer-action','approve'],true))['href']??null;
             if(!is_string($remoteId)||!preg_match('/^[A-Za-z0-9-]{1,100}$/D',$remoteId))throw new \RuntimeException('ID PayPal non valido.');
-            $link=$this->safePaypalLink($link);
+            $link=$sdk && $link===null?null:$this->safePaypalLink($link);
             Checkout::update($a,['paypal_order_id'=>$remoteId,'approval_url'=>$link,'status'=>'awaiting']);
             return $link;
         }catch(\Throwable $e){Checkout::update($a,['status'=>'uncertain']);throw $e;}
@@ -237,7 +258,9 @@ class F19CreditCheckoutController extends Controller
         return $this->verify($r,$id);
     }
     public function verify(Request $r,string $id) {
-        $a=$this->mine($r,$id);$lock=$this->lock((int)$a->user_id);
+        $a=$this->mine($r,$id);
+        if($r->filled('paypal_order_id'))abort_unless($a->method==='paypal'&&(string)$r->input('paypal_order_id')===$a->paypal_order_id,403);
+        $lock=$this->lock((int)$a->user_id);
         if(!$lock->get())return $this->result($a)->with('error','Pagamento in verifica.');
         try {
             $a=$this->mine($r,$id);
@@ -272,7 +295,7 @@ class F19CreditCheckoutController extends Controller
     public function status(Request $r,string $id) {
         $a=$this->mine($r,$id);
         if($a->order_id){$r->session()->forget('prescriber_id');return $this->done($a);}
-        if($a->status==='cancelled')return redirect()->route('cart.shop_checkout')->with('error','Pagamento annullato. Il credito è nuovamente disponibile.');
+        if($a->status==='cancelled')return $this->cancelled($a);
         // Compatibility with url_back issued before this update.
         if($a->method==='stripe'&&$this->matchesNexiBack($r,$a))return $this->cancel($r,$id);
         return response()->view('cart.f19-credit-payment-pending',['attempt'=>$a])->header('Cache-Control','private, no-store');
@@ -290,7 +313,7 @@ class F19CreditCheckoutController extends Controller
         } catch(\Throwable $e){report($e);return $this->result($a)->with('error','Impossibile confermare l’annullamento.');}
         finally{$lock->release();}
         $a=Checkout::get($a->request_id);
-        if($a->status==='cancelled')return redirect()->route('cart.shop_checkout')->with('error','Pagamento annullato. Il credito è nuovamente disponibile.');
+        if($a->status==='cancelled')return $this->cancelled($a);
         return $this->result($a);
     }
     private function nexiNotFound($a):bool {
