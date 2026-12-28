@@ -31,7 +31,7 @@ class Farmacia19OrdersApiController extends Controller
 
     private function refundAllowed(Order $order): bool
     {
-        if ($order->status === 'cancelled' || $order->returns()->exists()) return false;
+        if (\App\Services\F19OrderBalance::blockLegacy($order) || $order->status === 'cancelled' || $order->returns()->exists()) return false;
         BusinessDay::enable(Carbon::class, 'it-national');
         $start = Carbon::parse($order->created_at)->addBusinessDays(3);
         return now()->between($start, $start->copy()->addDays(15));
@@ -58,6 +58,24 @@ class Farmacia19OrdersApiController extends Controller
             'image_url' => $items->first()['image_url'] ?? asset('/storage-admin/products/file-non-disponibile.jpg'),
         ];
         if ($detail) {
+            $balance = \App\Services\F19OrderBalance::record((int)$order->id);
+            if ($balance && (int)$balance->user_id === (int)$order->user_id) {
+                $data['balance'] = [
+                    'kind' => $balance->kind,
+                    'status' => $balance->status,
+                    'original_cents' => (int)$balance->original_cents,
+                    'total_cents' => (int)$balance->total_cents,
+                    'original_paid_cents' => (int)$balance->original_paid_cents,
+                    'wallet_used_cents' => (int)$balance->wallet_used_cents,
+                    'received_cents' => (int)$balance->received_cents,
+                    'due_cents' => (int)$balance->due_cents,
+                    'cod_fee_cents' => \App\Services\F19OrderBalance::codFee($order, $balance),
+                    'excess_cents' => (int)$balance->excess_cents,
+                    'excess_status' => $balance->excess_status,
+                    'excess_resolution' => \App\Services\F19OrderBalance::excessResolution($balance),
+                    'selected_payment_method' => $balance->selected_payment_method ?? null,
+                ];
+            }
             $data += [
                 'items' => $items->values()->all(),
                 'recipient_name' => $order->recipient_name,

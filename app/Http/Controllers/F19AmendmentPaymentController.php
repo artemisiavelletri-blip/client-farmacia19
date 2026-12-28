@@ -17,6 +17,13 @@ class F19AmendmentPaymentController extends Controller
             && filter_var($endpoint,FILTER_VALIDATE_URL) && parse_url($endpoint,PHP_URL_SCHEME)==='https';
     }
 
+    public function selectApp(Request $request, string $orderNumber) {
+        $request->validate(['method'=>'required|in:bank_transfer,cash_on_delivery']);
+        $order = Order::where('user_id',$request->user()->id)
+            ->where('order_number',$orderNumber)->firstOrFail();
+        return $this->select($request,(int)$order->id);
+    }
+
     public function select(Request $request,int $id) {
         abort_unless(Balance::selectionReady(),503);
         $user=$request->user();
@@ -97,6 +104,7 @@ class F19AmendmentPaymentController extends Controller
                 'Modalità di pagamento ordine #'.$order->order_number.' - Farmacia19',
                 'emails.f19-amendment-payment-selected',['order'=>$order,'balance'=>Balance::record($id)]);
         } catch(\Throwable $e) { report($e); }
+        if ($request->expectsJson()) return response()->json(['success'=>true]);
         return redirect('/order-detail/'.$order->order_number)->with('success',$method==='cash_on_delivery'
             ?'Contrassegno confermato. Trovi l’importo da riscuotere nel riepilogo.':'Bonifico selezionato. Segui le istruzioni nel riepilogo.');
     }

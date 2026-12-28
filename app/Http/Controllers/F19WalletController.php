@@ -64,16 +64,28 @@ class F19WalletController extends Controller
     public function checkout(Request $r) {
         abort_unless(Balance::selectionReady(),503);
         $uid=$this->user($r);
-        $v=$r->validate(['shipping_address'=>'required|integer','expected_total'=>'required|integer|min:1','expected_credit'=>'required|integer|min:1','credit_confirm'=>'accepted']);
+        $v=$r->validate(['shipping_address'=>'required|integer','expected_total'=>'required|integer|min:1','expected_credit'=>'required|integer|min:1','credit_confirm'=>'accepted','request_id'=>$r->expectsJson()?'required|uuid':'nullable|uuid']);
         $lock=Cache::lock('farmacia19:checkout:user:'.$uid,120);
-        if(!$lock->get())return back()->with('error','Checkout occupato. Riprova.');
+        if(!$lock->get()) {
+            if ($r->expectsJson()) return response()->json(['message'=>'Checkout occupato. Verifica gli ordini prima di riprovare.'],409);
+            return back()->with('error','Checkout occupato. Riprova.');
+        }
         try {
+            // The unique ledger key is persisted atomically with the new order.
+            $entryKey = $r->expectsJson() ? 'app-wallet-'.$uid.'-'.$v['request_id'] : null;
+            if ($entryKey) {
+                $previous = DB::table('f19_credit_entries')->where('user_id',$uid)->where('entry_key',$entryKey)->first();
+                if ($previous) {
+                    $existing = Order::where('user_id',$uid)->findOrFail($previous->order_id);
+                    return response()->json(['success'=>true,'order_number'=>$existing->order_number,'total'=>(float)$existing->total]);
+                }
+            }
             if(Cache::has('f19-web-nexi-active-'.$uid)) Balance::fail('Pagamento Nexi avviato: attendi la conferma prima di usare il saldo.');
             foreach(['paypal_checkout_attempts'=>['creating','creation_uncertain','created','approved','capture_uncertain','captured','captured_pending_order'],
                 'nexi_checkout_attempts'=>['created','pending','paid_pending_order']] as $table=>$states) {
                 if(Schema::hasTable($table)&&DB::table($table)->where('user_id',$uid)->whereIn('status',$states)->exists()) Balance::fail('Un pagamento precedente è ancora da verificare.');
             }
-            $order=DB::transaction(function()use($uid,$v,$r){
+            $order=DB::transaction(function()use($uid,$v,$r,$entryKey){
                 $user=User::whereKey($uid)->lockForUpdate()->firstOrFail();
                 $shipping=$user->shippingAddresses()->find($v['shipping_address']);
                 if(!CheckoutDetails::ready($user)||!CheckoutDetails::addressReady($shipping,true)) Balance::fail('Completa i dati di spedizione e fatturazione.');
@@ -96,7 +108,7 @@ class F19WalletController extends Controller
                 $discount=Balance::cents($user->cart_discount);
                 $shippingCents=Balance::cents($user->cart_shipping_cost);
                 if($discount>99999 || $total>99999999) Balance::fail('Totale o coupon non supportato.');
-                $prescriber=$r->session()->get('prescriber_id')??$user->prescriber_id;
+                $prescriber=($r->hasSession()?$r->session()->get('prescriber_id'):null)??$user->prescriber_id;
                 if($coupon?->doctor_id) $prescriber=$discount>0?$coupon->doctor?->token:null;
                 $doctor=$prescriber?Doctor::where('token',$prescriber)->first():null;
                 $noIva=Balance::cents($items->sum->subtotalnoiva);$vat=Balance::cents($items->sum->totalvat);
@@ -121,7 +133,7 @@ class F19WalletController extends Controller
                     OrderItem::create(array_merge(['order_id'=>$order->id,'product_id'=>$p->id,'product_name'=>$p->name,'price'=>$p->final_price,
                         'vat_percentage'=>$p->iva->percentage,'quantity'=>$item->quantity,'subtotal'=>$item->subtotalnoiva,'vat_amount'=>$item->totalvat],$snapshot));
                 }
-                Balance::ledger($uid,$order->id,-$credit,'checkout_use','Credito utilizzato per ordine #'.$number,'checkout-'.$order->id);
+                Balance::ledger($uid,$order->id,-$credit,'checkout_use','Credito utilizzato per ordine #'.$number,$entryKey??('checkout-'.$order->id));
                 DB::table('f19_order_balances')->insert(['order_id'=>$order->id,'user_id'=>$uid,'kind'=>'credit_checkout','original_cents'=>$total,'total_cents'=>$total,
                     'original_payment_method'=>'paypal','selected_payment_method'=>'paypal','wallet_used_cents'=>$credit,'due_cents'=>$due,'status'=>$due?'due':'settled','paid_at'=>$due?null:now(),'created_at'=>now(),'updated_at'=>now()]);
                 // The existing cart has already reserved stock; consume only these rows.
@@ -130,11 +142,12 @@ class F19WalletController extends Controller
                 $user->prescriber_id=null;$user->save();
                 return $order;
             },3);
-            $r->session()->forget('prescriber_id');
+            if($r->hasSession()) $r->session()->forget('prescriber_id');
             try {app(\App\Services\Google\GmailService::class)->sendEmail($r->user()->email,'Ordine #'.$order->order_number.' - Farmacia19','emails.f19-wallet-order',['order'=>$order,'balance'=>Balance::record($order->id)]);}
             catch(\Throwable $e){report($e);}
+            if ($r->expectsJson()) return response()->json(['success'=>true,'order_number'=>$order->order_number,'total'=>(float)$order->total],201);
             return redirect('/order-detail/'.$order->order_number)->with('success','Ordine creato con il credito disponibile.');
-        }catch(ValidationException $e){return back()->withErrors($e->errors());}
+        }catch(ValidationException $e){if($r->expectsJson()) throw $e; return back()->withErrors($e->errors());}
         finally{$lock->release();}
     }
 }

@@ -190,6 +190,10 @@ Route::prefix('v1')->group(function () {
         Route::post('/checkout/details', [\App\Http\Controllers\Api\Farmacia19CheckoutDetailsController::class, 'store']);
         Route::post('/checkout/confirm', [Farmacia19CheckoutApiController::class, 'confirm']);
 
+        Route::post('/account/orders/{orderNumber}/balance/select', [\App\Http\Controllers\F19AmendmentPaymentController::class, 'selectApp'])->middleware('throttle:10,1');
+        Route::get('/account/wallet', [\App\Http\Controllers\Api\Farmacia19WalletApiController::class, 'index']);
+        Route::post('/checkout/wallet', [\App\Http\Controllers\F19WalletController::class, 'checkout'])->middleware('throttle:10,1');
+
         Route::get('/account/orders', [\App\Http\Controllers\Api\Farmacia19OrdersApiController::class, 'index']);
         Route::get('/account/orders/{orderNumber}', [\App\Http\Controllers\Api\Farmacia19OrdersApiController::class, 'show']);
         Route::get('/account/orders/{orderNumber}/tracking', [\App\Http\Controllers\Api\Farmacia19OrdersApiController::class, 'tracking']);
