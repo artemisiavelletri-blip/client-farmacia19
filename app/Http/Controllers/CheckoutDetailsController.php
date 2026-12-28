@@ -14,6 +14,7 @@ class CheckoutDetailsController extends Controller
         $lock=\Illuminate\Support\Facades\Cache::lock('farmacia19:checkout:user:'.$user->id,120);
         abort_unless($lock->get(),409,'Checkout occupato.');
         try {
+        \App\Services\F19CreditCheckout::assertIdle((int)$user->id);
         $key = 'nexi_payment_'.$data['codTrans'];
         $payment = \Illuminate\Support\Facades\Cache::get($key);
         abort_unless($payment && (int) $payment['user_id'] === (int) $user->id

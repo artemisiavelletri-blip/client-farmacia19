@@ -253,3 +253,4 @@ require __DIR__.'/f19-analytics-api.php';
 
 // Farmacia19: statistiche personali app e account.
 require_once __DIR__.'/f19-personal-api.php';
+\App\Http\Middleware\F19CreditCartGuard::attach();

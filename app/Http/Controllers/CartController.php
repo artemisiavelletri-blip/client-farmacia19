@@ -80,6 +80,8 @@ class CartController extends Controller
     public function shop_checkout()
     {
         $user = User::findOrFail(Auth::user()->id);
+        if($active=\App\Services\F19CreditCheckout::active((int)$user->id))
+            return redirect()->route('f19.credit.status',$active->request_id);
 
         if (!$user->cartItems()->exists()) {
             return redirect()->route('cart.shop_cart')
@@ -177,12 +179,14 @@ class CartController extends Controller
     public function shop_checkout_complete(Request $request)
     {
         if(isset($request['success'])){
-            $order = Order::where('order_number',$request['order_number'])->firstOrFail();
-
+            $order = Order::where('user_id',Auth::id())->where('order_number',$request['order_number'])->firstOrFail();
+            $balance=\App\Services\F19OrderBalance::record($order->id);
+            $total=$balance && $balance->kind==='credit_checkout' && $order->payment_method==='bank_transfer'
+                ? max(0,((int)$balance->due_cents-(int)$balance->received_cents)/100) : $order->total;
             return view('cart.shop-checkout-complete', [
-                'order_number' => $request['order_number'],
-                'total' => $order->total,
-                'payment_method' => $request['payment_method']
+                'order_number' => $order->order_number,
+                'total' => $total,
+                'payment_method' => $order->payment_method
             ]);
         }
 

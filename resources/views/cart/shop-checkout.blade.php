@@ -1773,7 +1773,7 @@
                                     @include('cart.purchase-shipping')
                                     <a class="f19-coupon-link" href="{{ route('cart.shop_cart') }}"><i class="fas fa-tag" aria-hidden="true"></i> Gestisci il codice sconto nel carrello <i class="fas fa-chevron-right" aria-hidden="true"></i></a>
                                     @php
-                                        $walletCents=\App\Services\F19OrderBalance::selectionReady()?max(0,\App\Services\F19OrderBalance::balance((int)auth()->id())):0;
+                                        $walletCents=\App\Services\F19CreditCheckout::ready()?max(0,\App\Services\F19OrderBalance::balance((int)auth()->id())):0;
                                         $walletTotal=\App\Services\F19OrderBalance::cents($f19CartTotal);
                                         $walletUse=min($walletCents,$walletTotal);
                                     @endphp
@@ -1798,7 +1798,7 @@
                                             </li>
                                         @endif
                                         @if($walletUse>0)
-                                        <li id="f19-credit-checkout" class="f19-credit-checkout" data-total="{{ $walletTotal }}" data-credit="{{ $walletUse }}" data-action="{{ route('f19.wallet.checkout') }}">
+                                        <li id="f19-credit-checkout" class="f19-credit-checkout" data-total="{{ $walletTotal }}" data-credit="{{ $walletUse }}" data-action="{{ route('checkout') }}">
                                             <label class="f19-credit-choice" for="f19-use-credit">
                                                 <span class="f19-credit-heading"><i class="fas fa-wallet" aria-hidden="true"></i> Credito Farmacia19</span>
                                                 <span class="f19-credit-balance"><span>Saldo disponibile</span><strong>{{ \App\Services\F19OrderBalance::money($walletCents) }}</strong></span>

@@ -15,3 +15,15 @@ Route::post('/order-balance/{id}/select',[\App\Http\Controllers\F19AmendmentPaym
 Route::match(['GET','POST'],'/order-balance/nexi/callback',[\App\Http\Controllers\F19AmendmentPaymentController::class,'callback'])
     ->withoutMiddleware([\Illuminate\Foundation\Http\Middleware\ValidateCsrfToken::class,\Illuminate\Foundation\Http\Middleware\VerifyCsrfToken::class])
     ->middleware('throttle:60,1')->name('f19.balance.nexi.callback');
+
+Route::middleware(['auth','throttle:20,1'])->group(function(){
+    Route::get('/checkout/credit/{id}',[\App\Http\Controllers\F19CreditCheckoutController::class,'status'])->whereUuid('id')->name('f19.credit.status');
+    Route::get('/checkout/credit/{id}/paypal-return',[\App\Http\Controllers\F19CreditCheckoutController::class,'paypalReturn'])->whereUuid('id')->name('f19.credit.paypal.return');
+    Route::get('/checkout/credit/{id}/paypal-cancel',[\App\Http\Controllers\F19CreditCheckoutController::class,'paypalCancel'])->whereUuid('id')->name('f19.credit.paypal.cancel');
+    Route::post('/checkout/credit/{id}/verify',[\App\Http\Controllers\F19CreditCheckoutController::class,'verify'])->whereUuid('id')->name('f19.credit.verify');
+    Route::post('/checkout/credit/{id}/cancel',[\App\Http\Controllers\F19CreditCheckoutController::class,'cancel'])->whereUuid('id')->name('f19.credit.cancel');
+});
+Route::match(['GET','POST'],'/checkout/credit/nexi/callback',[\App\Http\Controllers\F19CreditCheckoutController::class,'nexiCallback'])
+    ->withoutMiddleware([\Illuminate\Foundation\Http\Middleware\ValidateCsrfToken::class,\Illuminate\Foundation\Http\Middleware\VerifyCsrfToken::class])
+    ->middleware('throttle:60,1')->name('f19.credit.nexi.callback');
+\App\Http\Middleware\F19CreditCartGuard::attach();

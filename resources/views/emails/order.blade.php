@@ -86,13 +86,20 @@
 
                                     <p style="color:#4a5566;margin-top:20px;margin-bottom:20px;margin-right:0;margin-left:0;font-size:16px;line-height:28px;" >Siamo felici di confermare che la tua richiesta è stata ricevuta con successo.<br> Il tuo ordine <a href="{{ asset('/order-detail/' . $order->order_number) }}" target="_blank">#{{$order->order_number}}</a> verrà elaborato e spedito nel più breve tempo possibile.<br>
 
-                                    @if($order->payment_method == 'bank_transfer')
+                                    @if($order->payment_method == 'bank_transfer' && empty($creditCheckoutBalance))
                                         <p style="color:#4a5566;margin-top:20px;margin-bottom:20px;margin-right:0;margin-left:0;font-size:16px;line-height:28px;" >Ricorda che il tuo ordine sarà preso in carico alla ricezione del pagamento.<br><br>
 
                                         Restiamo in attesa del bonifico bancario di € {{number_format($order->total, 2, ',', ' ')}} su:<br>
 
                                         REVOLUT BANK - IBAN: LT693250045565056926, indicando come causale "Farmacia19 {{$order->order_number}}",
                                         INTESTATO A: FARMACIA ARTEMISIA DI MONTECUOLLO DOTT. ANGELO - SOCIETA' IN NOME COLLETTIVO"</p>
+                                    @endif
+
+                                    @if(!empty($creditCheckoutBalance) && $order->payment_method === 'bank_transfer')
+                                        <p>Ricorda che l'ordine sarà preso in carico alla ricezione del pagamento.</p>
+                                        @include('partials.f19-bank-transfer-instructions',['bankAmount'=>max(0,($creditCheckoutBalance->due_cents-$creditCheckoutBalance->received_cents)/100),'bankOrderNumber'=>$order->order_number])
+                                    @elseif(!empty($creditCheckoutBalance) && $order->payment_method === 'cash_on_delivery')
+                                        <p>Importo effettivo da versare al corriere: <strong>{{ \App\Services\F19OrderBalance::money((int)$creditCheckoutBalance->due_cents) }}</strong>.</p>
                                     @endif
 
                                     Di seguito il riepilogo dell'ordine. Se hai domande, il nostro team è sempre a tua disposizione per aiutarti.</p><br>
@@ -111,7 +118,7 @@
                                                 @php $product = $item->product()->first(); @endphp
                                                 <tr style="border-bottom: 1px solid #eee;">
                                                     <td style="padding: 8px;">
-                                                        <img src="{{ asset('/storage-admin/' . $product->image) }}" width="80" 
+                                                        <img src="{{ asset('/storage-admin/' . ($product?->image ?? 'products/file-non-disponibile.jpg')) }}" width="80" 
                                                              style="border-radius: 5px; display: block;">
                                                     </td>
                                                     <td style="padding: 8px; vertical-align: middle; width: 200px;">
@@ -189,6 +196,15 @@
                                                     <b>€ {{ number_format($order->total, 2, ',', '.') }}</b>
                                                 </td>
                                             </tr>
+                                            @if(!empty($creditCheckoutBalance))
+                                            <tr><td colspan="3" style="padding:8px;color:#008781">Credito Farmacia19 utilizzato</td><td style="padding:8px;text-align:right;color:#008781">− {{ \App\Services\F19OrderBalance::money((int)$creditCheckoutBalance->wallet_used_cents) }}</td></tr>
+                                            @if($creditCheckoutBalance->status === 'settled')
+                                            <tr><td colspan="3" style="padding:8px">Pagamento ricevuto</td><td style="padding:8px;text-align:right">{{ \App\Services\F19OrderBalance::money((int)$creditCheckoutBalance->received_cents) }}</td></tr>
+                                            <tr><td colspan="3" style="padding:8px;font-weight:bold">Ordine saldato</td><td style="padding:8px;text-align:right;font-weight:bold">€ 0,00</td></tr>
+                                            @else
+                                            <tr><td colspan="3" style="padding:8px;font-weight:bold">Importo da pagare</td><td style="padding:8px;text-align:right;font-weight:bold">{{ \App\Services\F19OrderBalance::money(max(0,(int)$creditCheckoutBalance->due_cents-(int)$creditCheckoutBalance->received_cents)) }}</td></tr>
+                                            @endif
+                                            @endif
                                         </tbody>
                                     </table>
 

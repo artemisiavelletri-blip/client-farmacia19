@@ -28,14 +28,18 @@ class CheckoutController extends Controller
 {
     public function checkout(Request $request)
     {
-        // A selected wallet must never be processed by the full-amount legacy checkout.
+        // Same checkout endpoint; credit orders are finalized only after verified payment.
         if($request->boolean('credit_confirm')) {
-            return back()->withErrors(['balance'=>'Ricarica il checkout per calcolare il pagamento con credito.']);
+            return app(F19CreditCheckoutController::class)->start($request);
         }
         $user = Auth::user();
         $lock=Cache::lock('farmacia19:checkout:user:'.$user->id,120);
         if(!$lock->get())return back()->with('error','Checkout occupato, riprova.');
-        try { return $this->checkoutExisting($request); } finally { $lock->release(); }
+        try {
+            if($active=\App\Services\F19CreditCheckout::active((int)$user->id))
+                return redirect()->route('f19.credit.status',$active->request_id);
+            return $this->checkoutExisting($request);
+        } finally { $lock->release(); }
     }
 
     private function checkoutExisting(Request $request)
@@ -406,6 +410,9 @@ class CheckoutController extends Controller
 
         try {
 
+            // A credit PayPal approval cannot be captured through the full-price legacy endpoint.
+            if(\App\Services\F19CreditCheckout::ready() && \Illuminate\Support\Facades\DB::table(\App\Services\F19CreditCheckout::TABLE)->where('paypal_order_id',$paypalOrderId)->exists())
+                return back()->with('error','Completa il pagamento con credito dal checkout.');
             // 1. Access Token
             $authResponse = Http::asForm()
                 ->withBasicAuth(

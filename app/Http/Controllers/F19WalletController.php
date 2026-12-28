@@ -62,6 +62,7 @@ class F19WalletController extends Controller
     }
 
     public function checkout(Request $r) {
+        if($r->routeIs('f19.wallet.checkout')||!$r->is('api/*')) return app(F19CreditCheckoutController::class)->start($r);
         abort_unless(Balance::selectionReady(),503);
         $uid=$this->user($r);
         $v=$r->validate(['shipping_address'=>'required|integer','expected_total'=>'required|integer|min:1','expected_credit'=>'required|integer|min:1','credit_confirm'=>'accepted','request_id'=>$r->expectsJson()?'required|uuid':'nullable|uuid','credit_method'=>'nullable|in:stripe,paypal,bank_transfer,cash_on_delivery,applepay,googlepay','credit_card'=>'nullable|string|max:32']);
@@ -71,7 +72,8 @@ class F19WalletController extends Controller
             return back()->with('error','Checkout occupato. Riprova.');
         }
         try {
-            // The unique ledger key is persisted atomically with the new order.
+            \App\Services\F19CreditCheckout::assertIdle($uid);
+            // Legacy app flow only; web checkout uses confirmed payment attempts.
             $entryKey = !empty($v['request_id']) ? ($r->expectsJson()?'app-wallet-':'web-wallet-').$uid.'-'.$v['request_id'] : null;
             if ($entryKey) {
                 $previous = DB::table('f19_credit_entries')->where('user_id',$uid)->where('entry_key',$entryKey)->first();

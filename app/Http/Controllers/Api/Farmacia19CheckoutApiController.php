@@ -35,6 +35,7 @@ class Farmacia19CheckoutApiController extends CheckoutController
         }
 
         try {
+            \App\Services\F19CreditCheckout::assertIdle((int)$user->id);
             $key = 'farmacia19:checkout:result:' . $user->id . ':' . $input['request_id'];
             if ($previous = Cache::get($key)) return response()->json($previous);
 

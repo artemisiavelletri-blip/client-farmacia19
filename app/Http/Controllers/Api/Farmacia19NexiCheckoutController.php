@@ -112,6 +112,7 @@ class Farmacia19NexiCheckoutController extends CheckoutController
         $lock = Cache::lock('farmacia19:checkout:user:' . $user->id, 120);
         if (!$lock->get()) return response()->json(['message' => 'Checkout occupato.'], 409);
         try {
+            \App\Services\F19CreditCheckout::assertIdle((int)$user->id);
             $previous = $this->attempt((int) $user->id, $data['request_id']);
             if ($previous) {
                 $result = $this->state($previous);

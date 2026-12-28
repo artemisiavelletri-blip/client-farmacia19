@@ -1,7 +1,7 @@
 @php $b=$orderBalance; $euro=fn($n)=>\App\Services\F19OrderBalance::money((int)$n); @endphp
 @if($b)
 <section class="f19-od-card" style="margin-top:16px">
-<h2>Saldo ordine</h2>
+<h2>{{ $b->kind==='credit_checkout' ? 'Pagamento ordine' : 'Saldo ordine' }}</h2>
 <dl>
 @if($b->kind==='amendment')
 <div><dt>Totale originale</dt><dd>{{ $euro($b->original_cents) }}</dd></div>

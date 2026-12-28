@@ -348,6 +348,7 @@ class Farmacia19PaypalCheckoutController extends CheckoutController
         }
 
         try {
+            \App\Services\F19CreditCheckout::assertIdle((int)$user->id);
             $previous = $this->attempt(
                 $user->id,
                 $input['request_id']

@@ -61,17 +61,20 @@ class AdminCartCoupons
 
     private function paymentUsers(array $ids)
     {
-        if (!$ids || !Schema::hasTable('paypal_checkout_attempts')) return collect();
-        return DB::table('paypal_checkout_attempts')->whereIn('user_id', $ids)
-            ->whereIn('status', ['creating','creation_uncertain','created','approved','capture_uncertain','captured','captured_pending_order'])
-            ->pluck('user_id')->unique();
+        if (!$ids) return collect();
+        $users=collect();
+        if(Schema::hasTable('paypal_checkout_attempts')) $users=$users->merge(DB::table('paypal_checkout_attempts')->whereIn('user_id',$ids)
+            ->whereIn('status',['creating','creation_uncertain','created','approved','capture_uncertain','captured','captured_pending_order'])->pluck('user_id'));
+        if(Schema::hasTable('f19_credit_checkout_attempts')) $users=$users->merge(DB::table('f19_credit_checkout_attempts')->whereIn('user_id',$ids)
+            ->whereIn('status',['awaiting','creating','approved','capturing','uncertain','paid_pending_order'])->pluck('user_id'));
+        return $users->unique();
     }
 
     private function reason($user, $rows, $links, $discounts, $doctorTokens, $products, $paymentUsers): ?string
     {
         if (!$user || $rows->isEmpty()) return 'Carrello non disponibile.';
         if ($user->prescriber_id !== null && trim((string) $user->prescriber_id) !== '') return 'Carrello associato a un medico: modifica non disponibile.';
-        if ($paymentUsers->contains($user->id)) return 'Pagamento PayPal in corso o da verificare.';
+        if ($paymentUsers->contains($user->id)) return 'Pagamento in corso o da verificare.';
         $ids = $links->pluck('discount_id')->unique();
         if ($ids->count() > 1) return 'Carrello con coupon multipli: verifica prima sul sito.';
         foreach ($ids as $id) {
