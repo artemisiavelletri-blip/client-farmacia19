@@ -38,6 +38,11 @@
                     <p>I Dati saranno trattati per le finalità di seguito indicate, anche connesse e strumentali all'attività di Farmacia19, in particolare: attività contabili, fiscali, commerciali e amministrative.</p>
                     <p>Eventuali attività di marketing, promozionali, invio di materiale pubblicitario ed informativo, attività dirette di vendita o di collocamento di prodotti o servizi saranno svolte solo se esplicitamente indicato nella scheda di registrazione.</p>
                 </section>
+                <section class="f19-privacy-section" id="gift-card-privacy">
+                    <h3>Gift Card digitali</h3>
+                    <p>Per gestire l'acquisto e la consegna di una Gift Card, registriamo nome, cognome ed email del mittente e del destinatario, l'importo, il messaggio facoltativo, la data di invio, i riferimenti del pagamento e lo stato di invio e riscatto. Il destinatario può ricevere la comunicazione anche se non ha ancora un account. L'indirizzo fornito per consegnare il regalo non viene usato per inviare promozioni nell'ambito di questa funzione.</p>
+                    <p>Il pagamento viene elaborato dal fornitore scelto tramite la pagina di pagamento e il messaggio viene trasmesso dal servizio email. Il codice riscattato viene collegato all'account per accreditare il saldo e mantenere lo storico dei movimenti. Per chiarimenti o richieste relative a questi dati è possibile scrivere a info@farmacia19.it.</p>
+                </section>
                 <section class="f19-privacy-section">
                     <h3>Modalità del trattamento</h3>
                     <p>In relazione alle indicate finalità, il Trattamento dei Dati avverrà attraverso strumenti informatici e/o telematici, ovvero su supporto cartaceo, e comunque mediante strumenti idonei a garantirne la sicurezza e la riservatezza.</p>

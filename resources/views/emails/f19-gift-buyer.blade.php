@@ -1,0 +1,4 @@
+<!doctype html><html lang="it"><body style="font-family:Arial,sans-serif;background:#f3f7f7;color:#07364b;padding:20px">
+<div style="max-width:560px;margin:auto;background:white;border-radius:16px;padding:26px"><h1 style="color:#008f85">Grazie per il tuo regalo!</h1><p>Ciao {{ $gift->sender_name }}, il pagamento della Gift Card è stato confermato.</p>
+<p>Valore: <strong>{{ \App\Services\F19GiftCards::money($gift->amount_cents) }}</strong></p><p>Destinatario: {{ $gift->recipient_name }} {{ $gift->recipient_surname }}<br>Data prevista di invio: {{ \Illuminate\Support\Carbon::parse($gift->deliver_at)->timezone('Europe/Rome')->format('d/m/Y H:i') }}</p>
+<p>Riferimento acquisto: {{ $gift->reference }}</p><p>Il codice verrà inviato esclusivamente all'indirizzo del destinatario.</p><p>Farmacia19 · info@farmacia19.it</p></div></body></html>

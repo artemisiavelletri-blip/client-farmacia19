@@ -16,7 +16,7 @@
 <main class="main"><div class="user-area fa19-area"><div class="container">
 <header class="fa19-title"><h1>Il mio saldo</h1></header>
 <div class="row"><div class="col-lg-3">@include('auth.settingsSideBar')</div><div class="col-lg-9">
-<div class="f19-wallet-hero"><i class="fas fa-wallet" aria-hidden="true"></i> Credito Farmacia19 <div class="mt-3">Saldo disponibile</div><h2>{{ $euro($balance) }}</h2><p>Utilizza il credito nei prossimi acquisti.</p><a href="{{ url('/') }}">Continua gli acquisti</a></div>
+<div class="f19-wallet-hero"><i class="fas fa-wallet" aria-hidden="true"></i> Credito Farmacia19 <div class="mt-3">Saldo disponibile</div><h2>{{ $euro($balance) }}</h2><p>Utilizza il credito nei prossimi acquisti.</p><a href="{{ url('/') }}">Continua gli acquisti</a> @if(\Illuminate\Support\Facades\Schema::hasTable('f19_gift_cards'))<a href="{{ route('f19.gift.account') }}#riscatta">Riscatta Gift Card</a>@endif</div>
 <div class="f19-wallet-kpis"><div>Totale accreditato<strong>{{ $euro($credits) }}</strong></div><div>Totale addebitato<strong>{{ $euro($debits) }}</strong></div></div>
 <section class="user-card"><h2 class="user-card-title">Storico movimenti</h2>
 @forelse($entries as $entry)

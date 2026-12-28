@@ -159,6 +159,9 @@
                             <li class="nav-item"><a class="nav-link {{ request()->routeIs('index') ? 'active' : '' }}" href="/"><i class="far fa-house f19-mobile-menu-icon d-lg-none" aria-hidden="true"></i>Home</a></li>
                             <li class="nav-item"><a class="nav-link {{ request()->route('type') === 'offerts' ? 'active' : '' }}" href="/shop-search/offerts"><i class="far fa-tag f19-mobile-menu-icon d-lg-none" aria-hidden="true"></i>Offerte</a></li>
                             <li class="nav-item"><a class="nav-link {{ request()->route('type') === 'new' ? 'active' : '' }}" href="/shop-search/new"><i class="far fa-sparkles f19-mobile-menu-icon d-lg-none" aria-hidden="true"></i>Novità</a></li>
+                            @if(\App\Services\F19GiftCards::visible())
+                            <li class="nav-item"><a class="nav-link {{ request()->routeIs('f19.gift.index') ? 'active' : '' }}" href="{{ route('f19.gift.index') }}"><i class="far fa-gift f19-mobile-menu-icon d-lg-none" aria-hidden="true"></i>Gift Card</a></li>
+                            @endif
                             <li class="nav-item"><a class="nav-link {{ request()->routeIs('brand') ? 'active' : '' }}" href="/brand"><i class="far fa-grid-2 f19-mobile-menu-icon d-lg-none" aria-hidden="true"></i>Brand</a></li>
                             <li class="nav-item"><a class="nav-link {{ request()->routeIs('contact') ? 'active' : '' }}" href="/contact"><i class="far fa-comment-dots f19-mobile-menu-icon d-lg-none" aria-hidden="true"></i>Contatti</a></li>
                         </ul>

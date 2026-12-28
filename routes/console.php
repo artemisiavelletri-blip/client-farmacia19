@@ -73,3 +73,6 @@ Artisan::command('farmacia19:balance-reconcile {--limit=30}', function(){
     $this->info("Saldi PayPal confermati: ".$ok." / ".$rows->count());
 })->purpose('Riconcilia saldi PayPal di ordini modificati o con credito');
 Schedule::command('farmacia19:balance-reconcile --limit=30')->everyFiveMinutes()->withoutOverlapping();
+
+// Gift Card: riconciliazione e invii.
+require __DIR__ . '/f19-gift-console.php';

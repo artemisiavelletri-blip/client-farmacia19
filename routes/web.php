@@ -334,3 +334,6 @@ require __DIR__ . '/f19-personal-web.php';
 require __DIR__.'/f19-assistant.php';
 
 require __DIR__."/f19-order-balance.php";
+
+// Farmacia19: Gift Card.
+require __DIR__ . '/f19-gift-cards.php';
