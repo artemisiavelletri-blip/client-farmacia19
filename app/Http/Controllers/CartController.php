@@ -80,10 +80,19 @@ class CartController extends Controller
     public function shop_checkout()
     {
         $user = User::findOrFail(Auth::user()->id);
-        if($active=\App\Services\F19CreditCheckout::active((int)$user->id))
-            return redirect()->route('f19.credit.status',$active->request_id);
+        $active=\App\Services\F19CreditCheckout::active((int)$user->id);
+        $hasCart=$user->cartItems()->exists();
+        if($active) {
+            // Keep the familiar checkout URL and layout, even when the gateway outcome is uncertain.
+            // Never enable another payment while this attempt is active.
+            return response()->view('cart.shop-checkout',[
+                'user'=>$user,
+                'f19PendingAttempt'=>$active,
+                'f19CheckoutCanRender'=>$hasCart && \App\Services\CheckoutDetails::ready($user),
+            ])->header('Cache-Control','private, no-store, max-age=0');
+        }
 
-        if (!$user->cartItems()->exists()) {
+        if (!$hasCart) {
             return redirect()->route('cart.shop_cart')
                 ->header('Cache-Control', 'private, no-store, max-age=0');
         }

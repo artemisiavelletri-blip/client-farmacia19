@@ -1,4 +1,7 @@
 @extends('master')
+@php($f19Pending = $f19PendingAttempt ?? null)
+@php($f19ShowCheckout = !$f19Pending || ($f19CheckoutCanRender ?? false))
+@if(!$f19Pending)
 
 
 <?php
@@ -114,6 +117,7 @@
     >
 </form>
 
+@endif
 
 @section('css')
 
@@ -1283,6 +1287,13 @@
         #shop-cart-summary .f19-credit-line[hidden],#shop-cart-summary .f19-credit-note[hidden]{display:none!important}
         #shop-cart-summary .f19-credit-note{display:block;margin:10px 0;color:#526b76;font-size:13px}
         #payForm.f19-credit-full #checkoutStep3{opacity:.55}
+        .f19-checkout-review{margin:0 0 22px;padding:18px 20px;border:1px solid #e6d9ba;border-radius:12px;background:#fffcf5;color:#694e20}
+        .f19-checkout-review h2{font-size:17px;font-weight:700;color:#694e20;margin:0 0 5px}
+        .f19-checkout-review p{margin:0 0 12px;color:#694e20}
+        .f19-checkout-review-actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+        .f19-checkout-review-actions form{margin:0}
+        #payForm.f19-checkout-locked .theme-btn:disabled{opacity:.55;cursor:not-allowed}
+        @media(max-width:576px){.f19-checkout-review-actions form,.f19-checkout-review-actions button{width:100%}}
 </style>
     @include('cart.purchase-style')
 
@@ -1307,12 +1318,19 @@
                             </ul>
                         </div>
                     @endif
-                    @if (session()->has('error'))
+                    @if(session('f19_checkout_notice') && !$f19Pending)
+                        <div class="alert alert-info" role="status">{{ session('f19_checkout_notice') }}</div>
+                    @endif
+                    @if (session()->has('error') && !$f19Pending)
                         <div class="alert alert-danger">
                             {{ session()->get('error') }}
                         </div>
                     @endif
-                    <form action="/payment/order" id="payForm" method="POST">
+                    @if($f19Pending)
+                        @include('cart.f19-credit-review-inline',['attempt'=>$f19Pending,'showCheckout'=>$f19ShowCheckout])
+                    @endif
+                    @if($f19ShowCheckout)
+                    <form action="/payment/order" id="payForm" method="POST" @if($f19Pending) class="f19-checkout-locked" inert aria-disabled="true" @endif>
                         @csrf
                         <input type="hidden" name="paypal" id="paypal-order">
                         <div class="row">
@@ -1771,11 +1789,16 @@
                                     @include('cart.purchase-shipping')
                                     <a class="f19-coupon-link" href="{{ route('cart.shop_cart') }}"><i class="fas fa-tag" aria-hidden="true"></i> Gestisci il codice sconto nel carrello <i class="fas fa-chevron-right" aria-hidden="true"></i></a>
                                     @php
-                                        $walletCents=\App\Services\F19CreditCheckout::ready()&&\Illuminate\Support\Facades\Schema::hasColumn('f19_credit_checkout_attempts','credit_deferred')?max(0,\App\Services\F19OrderBalance::availableBalance((int)auth()->id())):0;
+                                        $walletCents=!$f19Pending && \App\Services\F19CreditCheckout::ready()&&\Illuminate\Support\Facades\Schema::hasColumn('f19_credit_checkout_attempts','credit_deferred')?max(0,\App\Services\F19OrderBalance::availableBalance((int)auth()->id())):0;
                                         $walletTotal=\App\Services\F19OrderBalance::cents($f19CartTotal);
                                         $walletUse=min($walletCents,$walletTotal);
                                     @endphp
                                     <ul>
+                                        @if($f19Pending)
+                                        <li><strong>Importo ordine:</strong><span>{{ \App\Services\F19OrderBalance::money((int)$f19Pending->total_cents) }}</span></li>
+                                        <li class="f19-credit-line"><strong>Credito Farmacia19:</strong><span>− {{ \App\Services\F19OrderBalance::money((int)$f19Pending->credit_cents) }}</span></li>
+                                        <li class="shop-cart-total"><strong>Importo del pagamento:</strong><span>{{ \App\Services\F19OrderBalance::money((int)$f19Pending->due_cents) }}</span></li>
+                                        @else
                                         <li><strong>Sub Totale:</strong> <span>€{{number_format((float)$f19SummaryItems->sum->subtotalnoiva, 2, '.', '')}}</span></li>
                                         <!-- <li><strong>Discount:</strong> <span>$5.00</span></li> -->
                                         <li><strong>Spese di Spedizione:</strong> <span>
@@ -1816,18 +1839,20 @@
                                         <li class="shop-cart-total shop-cart-total-contr hidden" aria-live="polite"><strong>Totale:</strong> <span id="f19-total-cod">
                                             €{{ number_format($f19CartTotal + 2.00, 2, ',', '.') }}
                                         </span></li>
+                                        @endif
                                     </ul>
                                     @if($walletUse>0)
                                     <small id="f19-credit-full-note" class="f19-credit-note" hidden>Il credito copre l'intero ordine: non è necessario un altro pagamento.</small>
                                     @endif
                                     <div class="text-end mt-40">
-                                        <button type="button" id="pay" class="theme-btn">Conferma ordine<i class="fas fa-lock"></i></button>
+                                        <button type="button" id="pay" class="theme-btn" @if($f19Pending) disabled @endif>Conferma ordine<i class="fas fa-lock"></i></button>
                                         <p class="f19-secure-note"><i class="fas fa-shield-alt" aria-hidden="true"></i> Pagamento sicuro</p>
                                     </div>
                                 </div>
                             </div>
                         </div>
                     </form>
+                    @endif
                 </div>
             </div>
         </div>
@@ -1837,6 +1862,7 @@
 @endsection
 
 @section('js')
+@if(!$f19Pending)
     <script src="https://www.paypal.com/sdk/js?client-id=AdLiHCQZdcgZtNRYGnSfulxjw5X1cxJrb3SwXkZudYjuNCa2h104dWSJNLLFl8HmO2Gm8VIU478vX6d-&currency=EUR"></script>
     <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
     <script async src="https://pay.google.com/gp/p/js/pay.js"></script>
@@ -1886,6 +1912,7 @@
         const checkoutForm=document.getElementById('payForm');
         const paymentMethodField=document.getElementById('paymentMethod');
         let creditSubmitting=false;
+        try { sessionStorage.removeItem('f19-credit-nexi-return'); } catch (_) {}
         let standardPaypalActive=false;
         let preparingNexi=false;
         let creditPaypalAttempt=null;
@@ -1959,6 +1986,9 @@
             document.getElementById('f19-credit-card').value=method==='stripe'?(card||'new'):'';
             checkoutForm.action=creditBox.dataset.action;
             creditSubmitting=true;
+            if(['stripe','applepay','googlepay'].includes(method)){
+                try { sessionStorage.setItem('f19-credit-nexi-return',checkoutForm.querySelector('input[name="request_id"]').value); } catch (_) {}
+            }
             document.getElementById('pay').disabled=true;
             // Keep the existing checkout fields, but never submit the standard PayPal order ID.
             document.getElementById('paypal-order').value='';
@@ -2274,4 +2304,19 @@
 
     </script>
 
+@elseif($f19Pending->method==='stripe' && !$f19Pending->verified_at)
+<script>
+    (() => {
+        const id=@json($f19Pending->request_id);
+        let marker=null;
+        try { marker=sessionStorage.getItem('f19-credit-nexi-return'); } catch (_) {}
+        const navigation=performance.getEntriesByType('navigation')[0];
+        if(marker===id && navigation?.type==='back_forward'){
+            try { sessionStorage.removeItem('f19-credit-nexi-return'); } catch (_) {}
+            const form=document.getElementById('f19-review-cancel');
+            if(form)HTMLFormElement.prototype.submit.call(form);
+        }
+    })();
+</script>
+@endif
 @endsection
