@@ -1,7 +1,7 @@
 @extends('master')
-@php($f19Pending = $f19PendingAttempt ?? null)
-@php($f19ShowCheckout = !$f19Pending || ($f19CheckoutCanRender ?? false))
-@if(!$f19Pending)
+<?php $f19Pending = $f19PendingAttempt ?? null; ?>
+<?php $f19ShowCheckout = !$f19Pending || ($f19CheckoutCanRender ?? false); ?>
+<?php if (!$f19Pending): ?>
 
 
 <?php
@@ -78,23 +78,23 @@
 ?>
 
 <form method="POST" id="addCardForm" action="{{ $requestUrl }}">
-    @foreach ($requestParams as $name => $value)
+    <?php foreach ($requestParams as $name => $value): ?>
         <input
             type="hidden"
             name="{{ $name }}"
             value="{{ $value }}"
         >
-    @endforeach
+    <?php endforeach; ?>
 </form>
 
 <form method="POST" id="gpayForm" action="{{ $requestUrl }}">
-    @foreach ($requestParams as $name => $value)
+    <?php foreach ($requestParams as $name => $value): ?>
         <input
             type="hidden"
             name="{{ $name }}"
             value="{{ $value }}"
         >
-    @endforeach
+    <?php endforeach; ?>
     <input
         type="hidden"
         name="selectedcard"
@@ -103,13 +103,13 @@
 </form>
 
 <form method="POST" id="applePayForm" action="{{ $requestUrl }}">
-    @foreach ($requestParams as $name => $value)
+    <?php foreach ($requestParams as $name => $value): ?>
         <input
             type="hidden"
             name="{{ $name }}"
             value="{{ $value }}"
         >
-    @endforeach
+    <?php endforeach; ?>
     <input
         type="hidden"
         name="selectedcard"
@@ -117,7 +117,7 @@
     >
 </form>
 
-@endif
+<?php endif; ?>
 
 @section('css')
 
@@ -1309,28 +1309,28 @@
                 @include('cart.purchase-progress', ['stage' => 'payment'])
                 <div class="f19-purchase-heading"><h1>Completa il tuo ordine</h1><a href="{{ route('cart.shop_cart') }}"><i class="fas fa-arrow-left" aria-hidden="true"></i> Torna al carrello</a></div>
                 <div class="shop-checkout-wrap">
-                    @if ($errors->any())
+                    <?php if ($errors->any()): ?>
                         <div class="alert alert-danger">
                             <ul>
-                                @foreach ($errors->all() as $error)
+                                <?php foreach ($errors->all() as $error): ?>
                                     <li>{{ $error }}</li>
-                                @endforeach
+                                <?php endforeach; ?>
                             </ul>
                         </div>
-                    @endif
-                    @if(session('f19_checkout_notice') && !$f19Pending)
+                    <?php endif; ?>
+                    <?php if (session('f19_checkout_notice') && !$f19Pending): ?>
                         <div class="alert alert-info" role="status">{{ session('f19_checkout_notice') }}</div>
-                    @endif
-                    @if (session()->has('error') && !$f19Pending)
+                    <?php endif; ?>
+                    <?php if (session()->has('error') && !$f19Pending): ?>
                         <div class="alert alert-danger">
                             {{ session()->get('error') }}
                         </div>
-                    @endif
-                    @if($f19Pending)
+                    <?php endif; ?>
+                    <?php if ($f19Pending): ?>
                         @include('cart.f19-credit-review-inline',['attempt'=>$f19Pending,'showCheckout'=>$f19ShowCheckout])
-                    @endif
-                    @if($f19ShowCheckout)
-                    <form action="/payment/order" id="payForm" method="POST" @if($f19Pending) class="f19-checkout-locked" inert aria-disabled="true" @endif>
+                    <?php endif; ?>
+                    <?php if ($f19ShowCheckout): ?>
+                    <form action="/payment/order" id="payForm" method="POST" <?php if ($f19Pending): ?> class="f19-checkout-locked" inert aria-disabled="true" <?php endif; ?>>
                         @csrf
                         <input type="hidden" name="paypal" id="paypal-order">
                         <div class="row">
@@ -1349,29 +1349,29 @@
                                                     <div class="f19-billing-top">
                                                         <div class="f19-billing-symbol" aria-hidden="true"><i class="far fa-file-alt"></i></div>
                                                         <div class="f19-billing-identity">
-                                                            @if($user->user_type)
+                                                            <?php if ($user->user_type): ?>
                                                                 <div class="f19-billing-company">{{ $user->company_society }}</div>
-                                                            @endif
+                                                            <?php endif; ?>
                                                             <h3>{{ $user->name }} {{ $user->surname }}</h3>
                                                         </div>
                                                         <a class="f19-billing-edit" href="/settings/billing-address"><i class="fas fa-edit" aria-hidden="true"></i> Modifica</a>
                                                     </div>
                                                     <div class="f19-billing-details">
                                                         <div class="f19-billing-row"><i class="fas fa-map-marker-alt" aria-hidden="true"></i><div><strong>Indirizzo:</strong> {{ $user->billingAddresses()->first()->address }}</div></div>
-                                                        @if($user->billingAddresses()->first()->note)
+                                                        <?php if ($user->billingAddresses()->first()->note): ?>
                                                             <div class="f19-billing-row"><i class="far fa-sticky-note" aria-hidden="true"></i><div><strong>Note:</strong> {{ $user->billingAddresses()->first()->note }}</div></div>
-                                                        @endif
+                                                        <?php endif; ?>
                                                         <div class="f19-billing-row"><i class="fas fa-building" aria-hidden="true"></i><div><strong>CAP:</strong> {{ $user->billingAddresses()->first()->cap }}</div></div>
                                                         <div class="f19-billing-row"><i class="fas fa-map-marked-alt" aria-hidden="true"></i><div><strong>Città (Provincia):</strong> {{ $user->billingAddressesCity()->name }} ({{ $user->billingAddressesCity()->province }})</div></div>
                                                         <div class="f19-billing-row"><i class="fas fa-phone-alt" aria-hidden="true"></i><div><strong>Telefono:</strong> {{ $user->billingAddresses()->first()->phone }}</div></div>
-                                                        @if(!$user->user_type)
+                                                        <?php if (!$user->user_type): ?>
                                                             <div class="f19-billing-row"><i class="far fa-id-card" aria-hidden="true"></i><div><strong>C.F.:</strong> {{ $user->cf }}</div></div>
-                                                        @else
+                                                        <?php else: ?>
                                                             <div class="f19-billing-row"><i class="far fa-id-card" aria-hidden="true"></i><div><strong>C.F.:</strong> {{ $user->company_cf }}</div></div>
                                                             <div class="f19-billing-row"><i class="far fa-file-alt" aria-hidden="true"></i><div><strong>P.Iva:</strong> {{ $user->company_pi }}</div></div>
                                                             <div class="f19-billing-row"><i class="far fa-envelope" aria-hidden="true"></i><div><strong>Pec:</strong> {{ $user->company_pec }}</div></div>
                                                             <div class="f19-billing-row"><i class="fas fa-hashtag" aria-hidden="true"></i><div><strong>Codice SDI:</strong> {{ $user->company_sdi }}</div></div>
-                                                        @endif
+                                                        <?php endif; ?>
                                                     </div>
                                                 </div>
                                             </div>
@@ -1400,7 +1400,7 @@
                                                                 });
                                                                 $selectedShipping = $validShipping->firstWhere('default', 1) ?? $validShipping->first();
                                                             ?>
-                                                            @foreach($validShipping as $address)
+                                                            <?php foreach ($validShipping as $address): ?>
 
                                                                 <div class="vertical-list-item f19-address-card {{ $address->id === $selectedShipping->id ? 'is-selected' : '' }}">
 
@@ -1410,7 +1410,7 @@
                                                                         id="shipping_address_{{ $address->id }}"
                                                                         name="shipping_address"
                                                                         value="{{ $address->id }}"
-                                                                        @checked($address->id === $selectedShipping->id)
+                                                                        <?php echo ($address->id === $selectedShipping->id) ? 'checked' : ''; ?>
                                                                     >
 
                                                                     <label for="shipping_address_{{ $address->id }}"
@@ -1442,12 +1442,12 @@
                                                                                 <span>{{ $address->phone }}</span>
                                                                             </span>
 
-                                                                            @if($address->note)
+                                                                            <?php if ($address->note): ?>
                                                                                 <span class="f19-address-note">
                                                                                     <i class="far fa-sticky-note"></i>
                                                                                     {{ $address->note }}
                                                                                 </span>
-                                                                            @endif
+                                                                            <?php endif; ?>
 
                                                                         </span>
 
@@ -1465,7 +1465,7 @@
 
                                                                 </div>
 
-                                                            @endforeach
+                                                            <?php endforeach; ?>
 
                                                         </div>
 
@@ -1636,11 +1636,11 @@
 
                                                                 <div class="vertical-list f19-cards-list">
 
-                                                                    @foreach($user->paymentMethods()->get() as $card)
+                                                                    <?php foreach ($user->paymentMethods()->get() as $card): ?>
 
-                                                                        @php
+                                                                        <?php
                                                                             $brand = strtolower($card->brand);
-                                                                        @endphp
+                                                                        ?>
 
                                                                         <div class="vertical-list-item f19-saved-card {{ $card->default ? 'is-selected' : '' }}">
 
@@ -1651,7 +1651,7 @@
                                                                                 id="saved_card_{{ $card->id }}"
                                                                                 name="selected_card_id"
                                                                                 value="{{ $card->id }}"
-                                                                                @checked($card->default)
+                                                                                <?php echo ($card->default) ? 'checked' : ''; ?>
                                                                             >
 
                                                                             {{-- Card cliccabile --}}
@@ -1661,25 +1661,25 @@
 
                                                                                 <span class="f19-card-brand">
 
-                                                                                    @if($brand === 'visa')
+                                                                                    <?php if ($brand === 'visa'): ?>
 
                                                                                         <img
                                                                                             src="{{ asset('/img/payment/visa.svg') }}"
                                                                                             alt="Visa">
 
-                                                                                    @elseif($brand === 'mastercard')
+                                                                                    <?php elseif ($brand === 'mastercard'): ?>
 
                                                                                         <img
                                                                                             src="{{ asset('/img/payment/mastercard.png') }}"
                                                                                             alt="Mastercard">
 
-                                                                                    @else
+                                                                                    <?php else: ?>
 
                                                                                         <span class="f19-brand-text">
                                                                                             {{ strtoupper($card->brand) }}
                                                                                         </span>
 
-                                                                                    @endif
+                                                                                    <?php endif; ?>
 
                                                                                 </span>
 
@@ -1709,7 +1709,7 @@
 
                                                                         </div>
 
-                                                                    @endforeach
+                                                                    <?php endforeach; ?>
 
                                                                 </div>
 
@@ -1764,15 +1764,15 @@
                             </div>
                             <div class="col-lg-4">
                                 <div id="shop-cart-summary" class="shop-cart-summary">
-                                    @php
+                                    <?php
                                         $f19ShippingCost = (float) auth()->user()->cart_shipping_cost;
                                         $f19CartTotal = (float) auth()->user()->cart_total;
                                         $f19SummaryItems = auth()->user()->cartItems()->with('product')->get();
-                                    @endphp
+                                    ?>
                                     <h5>Riepilogo ordine</h5>
                                     <div class="f19-order-products">
-                                        @foreach($f19SummaryItems as $item)
-                                            @if($item->product)
+                                        <?php foreach ($f19SummaryItems as $item): ?>
+                                            <?php if ($item->product): ?>
                                                 <div class="f19-order-product">
                                                     <a class="f19-order-image" href="/shop-single/{{ $item->product->ean ?? $item->product->minsan }}">
                                                         <img src="{{ asset('/storage-admin/' . $item->product->image) }}" alt="" onerror="this.onerror=null;this.src='{{ asset('/storage-admin/products/file-non-disponibile.jpg') }}';">
@@ -1783,42 +1783,42 @@
                                                     </div>
                                                     <strong class="f19-order-price">€{{ number_format((float) $item->subtotalnodiscount, 2, ',', '.') }}</strong>
                                                 </div>
-                                            @endif
-                                        @endforeach
+                                            <?php endif; ?>
+                                        <?php endforeach; ?>
                                     </div>
                                     @include('cart.purchase-shipping')
                                     <a class="f19-coupon-link" href="{{ route('cart.shop_cart') }}"><i class="fas fa-tag" aria-hidden="true"></i> Gestisci il codice sconto nel carrello <i class="fas fa-chevron-right" aria-hidden="true"></i></a>
-                                    @php
+                                    <?php
                                         $walletCents=!$f19Pending && \App\Services\F19CreditCheckout::ready()&&\Illuminate\Support\Facades\Schema::hasColumn('f19_credit_checkout_attempts','credit_deferred')?max(0,\App\Services\F19OrderBalance::availableBalance((int)auth()->id())):0;
                                         $walletTotal=\App\Services\F19OrderBalance::cents($f19CartTotal);
                                         $walletUse=min($walletCents,$walletTotal);
-                                    @endphp
+                                    ?>
                                     <ul>
-                                        @if($f19Pending)
+                                        <?php if ($f19Pending): ?>
                                         <li><strong>Importo ordine:</strong><span>{{ \App\Services\F19OrderBalance::money((int)$f19Pending->total_cents) }}</span></li>
                                         <li class="f19-credit-line"><strong>Credito Farmacia19:</strong><span>− {{ \App\Services\F19OrderBalance::money((int)$f19Pending->credit_cents) }}</span></li>
                                         <li class="shop-cart-total"><strong>Importo del pagamento:</strong><span>{{ \App\Services\F19OrderBalance::money((int)$f19Pending->due_cents) }}</span></li>
-                                        @else
+                                        <?php else: ?>
                                         <li><strong>Sub Totale:</strong> <span>€{{number_format((float)$f19SummaryItems->sum->subtotalnoiva, 2, '.', '')}}</span></li>
                                         <!-- <li><strong>Discount:</strong> <span>$5.00</span></li> -->
                                         <li><strong>Spese di Spedizione:</strong> <span>
-                                            @if($f19ShippingCost > 0)
+                                            <?php if ($f19ShippingCost > 0): ?>
                                                 €{{ number_format($f19ShippingCost, 2, ',', '.') }}
-                                            @else
+                                            <?php else: ?>
                                                 Gratuite
-                                            @endif
+                                            <?php endif; ?>
                                         </span></li>
                                         <li class="contrassegno hidden"><strong>Contrassegno:</strong> <span>€2.00</span></li>
                                         <li><strong>IVA:</strong> <span>€{{number_format((float)$f19SummaryItems->sum->totalvat, 2, '.', '')}}</span></li>
-                                        @if(auth()->user()->cartItems()->whereHas('discounts')->exists() && auth()->user()->cart_discount > 0)
+                                        <?php if (auth()->user()->cartItems()->whereHas('discounts')->exists() && auth()->user()->cart_discount > 0): ?>
                                             <li>
                                                 <strong>Coupon applicato:</strong>
                                                 <span>
                                                     - €{{ number_format(auth()->user()->cart_discount, 2, ',', '.') }}
                                                 </span>                                                
                                             </li>
-                                        @endif
-                                        @if($walletUse>0)
+                                        <?php endif; ?>
+                                        <?php if ($walletUse>0): ?>
                                         <li id="f19-credit-checkout" class="f19-credit-checkout" data-total="{{ $walletTotal }}" data-credit="{{ $walletUse }}" data-action="{{ route('checkout') }}">
                                             <label class="f19-credit-choice" for="f19-use-credit">
                                                 <span class="f19-credit-heading"><i class="fas fa-wallet" aria-hidden="true"></i> Credito Farmacia19</span>
@@ -1832,27 +1832,27 @@
                                         <input type="hidden" name="credit_card" id="f19-credit-card" value="">
                                         </li>
                                         <li id="f19-credit-breakdown" class="f19-credit-line" hidden><strong>Credito Farmacia19:</strong><span>− {{ \App\Services\F19OrderBalance::money($walletUse) }}</span></li>
-                                        @endif
+                                        <?php endif; ?>
                                         <li class="shop-cart-total shop-cart-total-no-contr" aria-live="polite"><strong>Totale:</strong> <span id="f19-total-standard">
                                             €{{ number_format($f19CartTotal, 2, ',', '.') }}
                                         </span></li>
                                         <li class="shop-cart-total shop-cart-total-contr hidden" aria-live="polite"><strong>Totale:</strong> <span id="f19-total-cod">
                                             €{{ number_format($f19CartTotal + 2.00, 2, ',', '.') }}
                                         </span></li>
-                                        @endif
+                                        <?php endif; ?>
                                     </ul>
-                                    @if($walletUse>0)
+                                    <?php if ($walletUse>0): ?>
                                     <small id="f19-credit-full-note" class="f19-credit-note" hidden>Il credito copre l'intero ordine: non è necessario un altro pagamento.</small>
-                                    @endif
+                                    <?php endif; ?>
                                     <div class="text-end mt-40">
-                                        <button type="button" id="pay" class="theme-btn" @if($f19Pending) disabled @endif>Conferma ordine<i class="fas fa-lock"></i></button>
+                                        <button type="button" id="pay" class="theme-btn" <?php if ($f19Pending): ?> disabled <?php endif; ?>>Conferma ordine<i class="fas fa-lock"></i></button>
                                         <p class="f19-secure-note"><i class="fas fa-shield-alt" aria-hidden="true"></i> Pagamento sicuro</p>
                                     </div>
                                 </div>
                             </div>
                         </div>
                     </form>
-                    @endif
+                    <?php endif; ?>
                 </div>
             </div>
         </div>
@@ -1862,7 +1862,7 @@
 @endsection
 
 @section('js')
-@if(!$f19Pending)
+<?php if (!$f19Pending): ?>
     <script src="https://www.paypal.com/sdk/js?client-id=AdLiHCQZdcgZtNRYGnSfulxjw5X1cxJrb3SwXkZudYjuNCa2h104dWSJNLLFl8HmO2Gm8VIU478vX6d-&currency=EUR"></script>
     <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
     <script async src="https://pay.google.com/gp/p/js/pay.js"></script>
@@ -1888,7 +1888,7 @@
         });
 
 
-        @if ($errors->any())
+        <?php if ($errors->any()): ?>
             $(document).ready(function () {
 
                 // Chiude indirizzo di spedizione
@@ -1903,7 +1903,7 @@
                     { toggle: false }
                 ).show();
             });
-        @endif
+        <?php endif; ?>
 
 
         
@@ -1961,7 +1961,7 @@
                         const token=checkoutForm.querySelector('input[name="_token"]').value;
                         const cancelForm=document.createElement('form');
                         cancelForm.method='POST';
-                        cancelForm.action=@json(route('f19.credit.cancel',['id'=>'00000000-0000-0000-0000-000000000000'])).replace('00000000-0000-0000-0000-000000000000',encodeURIComponent(id));
+                        cancelForm.action=<?php echo json_encode(route('f19.credit.cancel',['id'=>'00000000-0000-0000-0000-000000000000']), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>.replace('00000000-0000-0000-0000-000000000000',encodeURIComponent(id));
                         const csrf=document.createElement('input');
                         csrf.type='hidden';csrf.name='_token';csrf.value=token;
                         cancelForm.appendChild(csrf);document.body.appendChild(cancelForm);
@@ -2010,7 +2010,7 @@
             standardPaypalActive=true;creditCheck.disabled=true;
             creditPaypalCreating=true;creditPaypalAbort=false;
             try {
-                const response=await fetch(@json(route('f19.credit.paypal.create')),{method:'POST',headers:{'Accept':'application/json'},body});
+                const response=await fetch(<?php echo json_encode(route('f19.credit.paypal.create'), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>,{method:'POST',headers:{'Accept':'application/json'},body});
                 const data=await response.json();
                 if(!response.ok||!data.id){
                     if(data.status_url){creditPaypalNavigation=true;window.location.assign(data.status_url);}
@@ -2052,9 +2052,9 @@
             preparingNexi = true;
             if(creditCheck)creditCheck.disabled=true;
             try {
-                const response = await fetch(@json(route('cart.prepare_nexi')), {
-                    method: 'POST', headers: {'Content-Type':'application/json','Accept':'application/json','X-CSRF-TOKEN':@json(csrf_token())},
-                    body: JSON.stringify({codTrans:@json($codTrans),shipping_address:shipping.value})
+                const response = await fetch(<?php echo json_encode(route('cart.prepare_nexi'), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>, {
+                    method: 'POST', headers: {'Content-Type':'application/json','Accept':'application/json','X-CSRF-TOKEN':<?php echo json_encode(csrf_token(), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>},
+                    body: JSON.stringify({codTrans:<?php echo json_encode($codTrans, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>,shipping_address:shipping.value})
                 });
                 if (!response.ok) throw new Error('Dati ordine non validi');
                 document.getElementById(formId).submit();
@@ -2304,10 +2304,10 @@
 
     </script>
 
-@elseif($f19Pending->method==='stripe' && !$f19Pending->verified_at)
+<?php elseif ($f19Pending->method==='stripe' && !$f19Pending->verified_at): ?>
 <script>
     (() => {
-        const id=@json($f19Pending->request_id);
+        const id=<?php echo json_encode($f19Pending->request_id, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;
         let marker=null;
         try { marker=sessionStorage.getItem('f19-credit-nexi-return'); } catch (_) {}
         const navigation=performance.getEntriesByType('navigation')[0];
@@ -2318,5 +2318,5 @@
         }
     })();
 </script>
-@endif
+<?php endif; ?>
 @endsection
