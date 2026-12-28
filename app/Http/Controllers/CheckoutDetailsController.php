@@ -11,6 +11,9 @@ class CheckoutDetailsController extends Controller
     {
         $data = $request->validate(['codTrans'=>'required|string|max:64','shipping_address'=>'required|integer']);
         $user = $request->user();
+        $lock=\Illuminate\Support\Facades\Cache::lock('farmacia19:checkout:user:'.$user->id,120);
+        abort_unless($lock->get(),409,'Checkout occupato.');
+        try {
         $key = 'nexi_payment_'.$data['codTrans'];
         $payment = \Illuminate\Support\Facades\Cache::get($key);
         abort_unless($payment && (int) $payment['user_id'] === (int) $user->id
@@ -21,7 +24,9 @@ class CheckoutDetailsController extends Controller
             && \App\Services\CheckoutDetails::addressReady($user->shippingAddresses()->find($data['shipping_address']), true), 422);
         $payment['shipping_id'] = (int) $data['shipping_address'];
         \Illuminate\Support\Facades\Cache::put($key, $payment, now()->addHours(2));
+        \Illuminate\Support\Facades\Cache::put('f19-web-nexi-active-'.$user->id,$data['codTrans'],now()->addHours(2));
         return response()->json(['ok'=>true]);
+        } finally { $lock->release(); }
     }
 
     public function store(Request $request)

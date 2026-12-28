@@ -4,6 +4,7 @@
     // Il dettaglio pubblico contiene dati personali: mostrare solo l'ordine del cliente autenticato.
     abort_unless(auth()->check() && (string) $order->user_id === (string) auth()->id(), 404);
 
+    $orderBalance = \App\Services\F19OrderBalance::record($order->id);
     $order->loadMissing(['items.product', 'city', 'returns']);
     $orderState = (int) $order->status_step;
     $orderCancelled = $order->status === 'cancelled';
@@ -182,8 +183,8 @@ a.f19-od-product-name:hover {color:var(--od-accent);}
                 @if($order->created_at)<p>{{ $order->created_at->locale('it')->translatedFormat('j F Y') }}</p>@endif
             </div>
             <div class="f19-order-title-meta">
-                <span class="f19-od-status {{ $orderStatusClass }}">{{ $orderStatusLabel }}</span>
-                @if(($cancelled || $refund) && !$order->refunds()->exists())
+                <span class="f19-od-status {{ $orderStatusClass }}">{{ $orderBalance && $orderBalance->status==='due' && !$orderCancelled ? 'In attesa di saldo' : $orderStatusLabel }}</span>
+                @if(!$orderBalance && ($cancelled || $refund) && !$order->refunds()->exists())
                     <div class="dropdown f19-od-actions">
                         <button class="dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">Azioni</button>
                         <div class="dropdown-menu dropdown-menu-end">
@@ -202,6 +203,9 @@ a.f19-od-product-name:hover {color:var(--od-accent);}
         @if(session('success'))<div class="alert alert-success" role="status">{{ session('success') }}</div>@endif
         @if(session('error'))<div class="alert alert-danger" role="alert">{{ session('error') }}</div>@endif
 
+        @if($orderBalance && $orderBalance->kind==='amendment' && !$orderCancelled)
+        <div class="f19-od-card mb-3"><div class="f19-od-notice" style="background:#e8f5f2;color:#086c60;border-radius:10px;padding:14px"><i class="fas fa-sync-alt" aria-hidden="true"></i><div><strong>Il tuo ordine è stato aggiornato</strong><p>Consulta i prodotti aggiornati e il riepilogo del saldo.</p></div></div></div>
+        @endif
         <section class="f19-od-card f19-od-state" aria-labelledby="f19-od-state-title">
             @if($orderCancelled)
                 <div class="f19-od-notice error terminal">
@@ -344,9 +348,10 @@ a.f19-od-product-name:hover {color:var(--od-accent);}
                     </dl>
                     <div class="f19-od-payment">
                         <div class="f19-od-payment-icon"><i class="{{ $orderPayment[1] }}" aria-hidden="true"></i></div>
-                        <div><small>Metodo di pagamento</small><strong>{{ $orderPayment[0] }}</strong></div>
+                        <div><small>Metodo di pagamento</small><strong>{{ $orderBalance && $orderBalance->kind==='credit_checkout' ? ($orderBalance->due_cents?'Credito + PayPal':'Credito Farmacia19') : $orderPayment[0] }}</strong></div>
                     </div>
                 </section>
+                @include('auth.f19-order-balance')
             </div>
         </div>
     </div>

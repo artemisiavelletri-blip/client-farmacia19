@@ -52,3 +52,24 @@ require __DIR__.'/f19-analytics-console.php';
 
 // Rotazione offerte homepage Farmacia19
 require __DIR__.'/f19-home-offers-schedule.php';
+
+// Saldi PayPal: non genera nuovi ordini PayPal. Verifica e completa solo i riferimenti già persistiti.
+Artisan::command('farmacia19:balance-reconcile {--limit=30}', function(){
+    if(!\App\Services\F19OrderBalance::ready() || !\App\Services\F19BalancePaypal::configured()) return;
+    $rows=\Illuminate\Support\Facades\DB::table('f19_order_balances')->where('status','due')->whereNotNull('paypal_order_id')
+       ->whereIn('paypal_state',['created','capturing','capture_uncertain'])->orderBy('updated_at')->limit(max(1,min(100,(int)$this->option('limit'))))->get();
+    $ok=0;
+    foreach($rows as $b){
+        $lock=\Illuminate\Support\Facades\Cache::lock('f19-balance-paypal-'.$b->order_id,180);
+        if(!$lock->get())continue;
+        try{if(app(\App\Services\F19BalancePaypal::class)->complete((int)$b->order_id,(int)$b->user_id))$ok++;}
+        catch(\Throwable $e){report($e);}
+        finally{
+            // Rotate unconfirmed attempts to avoid starving later records.
+            \Illuminate\Support\Facades\DB::table('f19_order_balances')->where('id',$b->id)->where('status','due')->update(['updated_at'=>now()]);
+            $lock->release();
+        }
+    }
+    $this->info("Saldi PayPal confermati: ".$ok." / ".$rows->count());
+})->purpose('Riconcilia saldi PayPal di ordini modificati o con credito');
+Schedule::command('farmacia19:balance-reconcile --limit=30')->everyFiveMinutes()->withoutOverlapping();

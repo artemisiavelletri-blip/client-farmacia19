@@ -1778,6 +1778,23 @@
                                             €{{ number_format($f19CartTotal + 2.00, 2, ',', '.') }}
                                         </span></li>
                                     </ul>
+                                    @php
+                                        $walletCents=\App\Services\F19OrderBalance::balance((int)auth()->id());
+                                        $walletTotal=\App\Services\F19OrderBalance::cents($f19CartTotal);
+                                        $walletUse=min($walletCents,$walletTotal);
+                                    @endphp
+                                    @if($walletUse>0)
+                                    <div class="mt-3 p-3" style="border:1px solid #b1d8d1;background:#edf8f5;border-radius:12px">
+                                        <h6 style="color:#087e76"><i class="fas fa-wallet"></i> Credito Farmacia19</h6>
+                                        <p>Saldo disponibile: <strong>{{ \App\Services\F19OrderBalance::money($walletCents) }}</strong></p>
+                                        <p>Credito utilizzabile: {{ \App\Services\F19OrderBalance::money($walletUse) }}<br>
+                                        @if($walletTotal>$walletUse)Residuo PayPal: <strong>{{ \App\Services\F19OrderBalance::money($walletTotal-$walletUse) }}</strong>@else Nessun altro pagamento necessario.@endif</p>
+                                        <input type="hidden" name="expected_total" value="{{ $walletTotal }}">
+                                        <input type="hidden" name="expected_credit" value="{{ $walletUse }}">
+                                        <button type="submit" name="credit_confirm" value="1" formnovalidate formaction="{{ route('f19.wallet.checkout') }}" class="theme-btn w-100" onclick="return confirm('Confermi la creazione dell’ordine utilizzando il credito?')">Usa il credito{{ $walletTotal>$walletUse?' e paga il residuo con PayPal':'' }}</button>
+                                        <small class="d-block mt-2">In alternativa, continua con i metodi di pagamento standard senza utilizzare il credito.</small>
+                                    </div>
+                                    @endif
                                     <div class="text-end mt-40">
                                         <button type="button" id="pay" class="theme-btn">Conferma ordine<i class="fas fa-lock"></i></button>
                                         <p class="f19-secure-note"><i class="fas fa-shield-alt" aria-hidden="true"></i> Pagamento sicuro</p>

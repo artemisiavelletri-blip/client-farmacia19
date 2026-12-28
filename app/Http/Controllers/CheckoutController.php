@@ -29,6 +29,14 @@ class CheckoutController extends Controller
     public function checkout(Request $request)
     {
         $user = Auth::user();
+        $lock=Cache::lock('farmacia19:checkout:user:'.$user->id,120);
+        if(!$lock->get())return back()->with('error','Checkout occupato, riprova.');
+        try { return $this->checkoutExisting($request); } finally { $lock->release(); }
+    }
+
+    private function checkoutExisting(Request $request)
+    {
+        $user = Auth::user();
 
         // Controllo prima della validazione indirizzi e dell'avvio del gateway.
         if (!$user->cartItems()->exists()) {
@@ -120,6 +128,7 @@ class CheckoutController extends Controller
 
         //PARAMETRI PER CALCOLO MAC
         $codTrans = "PS" . strtoupper(bin2hex(random_bytes(10)));
+        Cache::put('f19-web-nexi-active-'.$user->id,$codTrans,now()->addHours(2));
         Cache::put('nexi_payment_' . $codTrans, [
             'user_id' => $user->id, 'importo' => $importo,
             'tipo_richiesta' => 'PR', 'shipping_id' => $user->webOrderShippingId,
@@ -237,6 +246,15 @@ class CheckoutController extends Controller
 
     public function pagamento(Request $request)
     {
+        $uid=Auth::id();
+        if(!$uid)return redirect('/login');
+        $lock=Cache::lock('farmacia19:checkout:user:'.$uid,120);
+        if(!$lock->get())return redirect()->route('cart.shop_checkout')->with('error','Pagamento in verifica. Non ripetere l’addebito.');
+        try { return $this->pagamentoExisting($request); } finally { $lock->release(); }
+    }
+
+    private function pagamentoExisting(Request $request)
+    {
         $total = (float)$request['importo']/100;
         $user = auth()->user();
 
@@ -271,6 +289,8 @@ class CheckoutController extends Controller
 
                 if (!$payment || (int) $payment['user_id'] !== (int) $user->id
                     || (int) $payment['importo'] !== (int) $request->input('importo')
+                    || !$user->cartItems()->exists()
+                    || (int)round($user->cart_total*100)!==(int)$payment['importo']
                     || !\App\Services\CheckoutDetails::ready($user)
                     || !\App\Services\CheckoutDetails::addressReady($user->shippingAddresses()->find($payment['shipping_id'] ?? 0), true)) {
                     return redirect()->route('cart.shop_checkout')->with('error', 'Impossibile associare il pagamento ai dati dell’ordine. Se hai ricevuto un addebito, contatta l’assistenza prima di riprovare.');
@@ -329,6 +349,7 @@ class CheckoutController extends Controller
 
                 // Segna ordine come pagato
                 $this->createOrder($user, $total, 'stripe', $request['codTrans'],$order_number,$request['num_contratto']);
+                if(Cache::get('f19-web-nexi-active-'.$user->id)===$request->input('codTrans'))Cache::forget('f19-web-nexi-active-'.$user->id);
 
                 return redirect()->route('cart.shop_checkout_complete', ['order_number' => $order_number,'success' => true,'payment_method' => 'stripe']);
             } catch (\Exception $e) {

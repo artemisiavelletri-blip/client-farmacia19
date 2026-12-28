@@ -88,7 +88,7 @@ class OrderController extends Controller
 
     public function orderDetail(Request $request,$id)
     {
-        $order = Order::with('city')->where('order_number',$id)->firstOrFail();
+        $order = Order::with('city')->where('user_id',$request->user()->id)->where('order_number',$id)->firstOrFail();
 
         $courierCode = 'poste-italiane';
         $trackingNumber = $order->tracking_number;
@@ -134,18 +134,21 @@ class OrderController extends Controller
     public function orderDelete(Request $request, $id)
     {
         $order = Order::where('order_number',$id)->where('user_id',auth()->user()->id)->firstOrFail();
+        if(\App\Services\F19OrderBalance::blockLegacy($order)) return back()->with('error','Usa la sezione saldo o contatta l’assistenza per annullare questo ordine.');
         $method = $order->payment_method;
         if ($order->created_at >= now()->subHours(24) && !$order->tracking_number && $order->status != 'cancelled') {
 
             try{
-                foreach ($order->items as $item) {
-                    $product = $item->product()->first();
-                    $product->stock += $item->quantity;
-                    $product->save();
-                }
-
-                $order->status = 'cancelled';
-                $order->save();
+                $order=\Illuminate\Support\Facades\DB::transaction(function()use($order){
+                    $current=Order::whereKey($order->id)->lockForUpdate()->firstOrFail();
+                    if(\App\Services\F19OrderBalance::blockLegacy($current) || $current->status==='cancelled' || $current->tracking_number)
+                        throw new \RuntimeException('Ordine non più annullabile automaticamente.');
+                    foreach($current->items as $item){
+                        $product=$item->product()->lockForUpdate()->first();
+                        if($product){$product->stock+=$item->quantity;$product->save();}
+                    }
+                    $current->status='cancelled';$current->save();return $current;
+                },3);
 
                 switch ($method) {
                     case 'stripe':

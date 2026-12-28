@@ -5,12 +5,14 @@
         ['billing-address','Indirizzo di fatturazione','file-alt'],
         ['shipping-address','Indirizzi di spedizione','map-marker-alt'],
         ['payment-method','Metodi di pagamento','credit-card'],
+        ['wallet','Il mio saldo','wallet'],
         ['logout','Esci','sign-out-alt'],
     ];
     $active19 = match(true) {
         request()->is('settings/*/billing','settings/billing-address') => 1,
         request()->is('settings/*/shipping*','settings/shipping-address') => 2,
         request()->is('settings/payment-method') => 3,
+        request()->is('settings/wallet') => 4,
         default => 0
     };
 @endphp

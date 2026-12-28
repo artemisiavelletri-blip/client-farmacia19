@@ -54,6 +54,8 @@ class Farmacia19ProfileController extends Controller
             return response()->json(['success' => false, 'message' => 'Password non corretta.'], 422);
         }
         DB::transaction(function () use ($user) {
+            DB::table('users')->where('id',$user->id)->lockForUpdate()->first();
+            abort_if(\App\Services\F19OrderBalance::hasOutstanding((int)$user->id),422,'Contatta l’assistenza per il saldo residuo.');
             // Revoca tutti i token prima di eliminare l'account.
             DB::table('farmacia19_api_tokens')->where('user_id', $user->id)->delete();
             $user->email = 'deleted_' . uniqid() . '_' . $user->email;

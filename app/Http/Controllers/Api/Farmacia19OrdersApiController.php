@@ -25,7 +25,7 @@ class Farmacia19OrdersApiController extends Controller
 
     private function cancellationAllowed(Order $order): bool
     {
-        return $order->status !== 'cancelled' && !$order->tracking_number
+        return !\App\Services\F19OrderBalance::blockLegacy($order) && $order->status !== 'cancelled' && !$order->tracking_number
             && $order->created_at >= now()->subHours(24);
     }
 

@@ -1,0 +1,11 @@
+<?php
+use App\Http\Controllers\F19WalletController as C;
+use Illuminate\Support\Facades\Route;
+Route::middleware(['auth'])->group(function(){
+    Route::get('/settings/wallet',[C::class,'index'])->name('f19.wallet.index');
+    Route::post('/shop-checkout/wallet',[C::class,'checkout'])->middleware('throttle:10,1')->name('f19.wallet.checkout');
+    Route::post('/order-balance/{id}/paypal',[C::class,'start'])->whereNumber('id')->middleware('throttle:12,1')->name('f19.wallet.pay');
+    Route::get('/order-balance/{id}/paypal-return',[C::class,'returned'])->whereNumber('id')->middleware('throttle:15,1')->name('f19.wallet.pay.return');
+    Route::post('/order-balance/{id}/verify',[C::class,'returned'])->whereNumber('id')->middleware('throttle:12,1')->name('f19.wallet.pay.verify');
+    Route::post('/order-balance/{id}/cancel',[C::class,'cancel'])->whereNumber('id')->name('f19.wallet.cancel');
+});

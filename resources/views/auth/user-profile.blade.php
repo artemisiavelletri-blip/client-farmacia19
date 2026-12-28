@@ -29,6 +29,7 @@
                             </div>
                         @endif
 
+                        @if(session('error'))<div class="alert alert-warning">{{ session('error') }}</div>@endif
                         @if (session()->has('success'))
                             <div class="alert alert-success">
                                 {{ session()->get('success') }}

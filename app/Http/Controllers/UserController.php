@@ -573,10 +573,17 @@ class UserController extends Controller
 
     public function delete_account()
     {
-        $user = Auth::user();
-        $user->email = 'deleted_' . uniqid() . '_' . $user->email;
-        $user->save();
-        $user->delete();
+        $uid = Auth::id();
+        $deleted = \Illuminate\Support\Facades\DB::transaction(function () use ($uid) {
+            $user = \App\Models\User::whereKey($uid)->lockForUpdate()->firstOrFail();
+            if (\App\Services\F19OrderBalance::hasOutstanding((int)$uid)) return false;
+            $prefix = 'deleted_' . uniqid() . '_';
+            $user->email = mb_strlen($prefix . $user->email) <= 255 ? $prefix . $user->email : $prefix . 'account@deleted.invalid';
+            $user->save();
+            $user->delete();
+            return true;
+        });
+        if (!$deleted) return back()->with('error','Contatta l’assistenza per il saldo residuo prima di chiudere l’account.');
 
         return redirect('/login')->with('success', 'Account eliminato con successo');
     }

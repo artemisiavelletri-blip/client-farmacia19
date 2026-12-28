@@ -1,0 +1,27 @@
+.f19-product-preview{color:#173c48;max-width:1500px;margin:0 auto}
+.f19-pp-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:24px}
+.f19-pp-head h1{font-size:26px;font-weight:750;margin:8px 0 5px}
+.f19-pp-head p{margin:0;color:#6b7b82;font-size:14px}
+.f19-pp-back{font-size:14px;color:#087d75;text-decoration:none;font-weight:600}
+.f19-pp-buttons{display:flex;gap:8px;flex-wrap:wrap}
+.f19-pp-grid{display:grid;grid-template-columns:minmax(260px, .75fr) minmax(0,1.25fr);gap:20px}
+.f19-pp-card,.f19-pp-photo{background:#fff;border:1px solid #e0e9e9;border-radius:15px;padding:24px;min-width:0}
+.f19-pp-photo{display:grid;place-items:center;min-height:320px}
+.f19-pp-photo img{width:100%;max-width:380px;max-height:380px;object-fit:contain}
+.f19-pp-placeholder{color:#829198}
+.f19-pp-tags{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.f19-pp-badge{padding:5px 10px;border-radius:7px;background:#e6f4f0;color:#087764;font-size:12px;font-weight:650}
+.f19-pp-negative{background:#f9eeee;color:#a34141}
+.f19-pp-brand{font-size:14px;color:#687b82}
+.f19-pp-card h2{font-size:22px;font-weight:700;color:#173c48;margin:5px 0 14px;overflow-wrap:anywhere;line-height:1.35}
+.f19-pp-price{display:flex;gap:12px;align-items:center;margin-bottom:20px}
+.f19-pp-price strong{color:#087d75;font-size:29px;font-weight:750}.f19-pp-price del{color:#879398}
+.f19-pp-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:20px}
+.f19-pp-metrics>div{background:#f5f9f8;border-radius:10px;padding:12px;display:grid;gap:5px;overflow-wrap:anywhere}
+.f19-pp-metrics small{font-size:12px;color:#61747c}.f19-pp-metrics strong{font-size:18px}
+.f19-pp-data{margin:0;display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.f19-pp-data>div{padding-top:10px;border-top:1px solid #e8eeee;min-width:0}
+.f19-pp-data dt{font-size:12px;color:#697c83;font-weight:500}.f19-pp-data dd{margin:4px 0;font-weight:600;overflow-wrap:anywhere}
+.f19-pp-description{margin-top:20px}.f19-pp-description>div{white-space:pre-line;overflow-wrap:anywhere;color:#405962;line-height:1.75;font-size:15px}
+@media(max-width:800px){.f19-pp-grid{grid-template-columns:1fr}.f19-pp-photo{min-height:220px}.f19-pp-photo img{max-height:260px}}
+@media(max-width:440px){.f19-pp-card,.f19-pp-photo{padding:15px}.f19-pp-metrics{grid-template-columns:1fr 1fr}.f19-pp-buttons{width:100%}.f19-pp-buttons a{flex:1}}
