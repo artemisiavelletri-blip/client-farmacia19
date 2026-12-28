@@ -16,7 +16,7 @@
 @if($b->status==='due')
 <div style="background:#fff4dd;border-radius:10px;padding:14px;margin-top:8px;color:#79531b"><strong>Importo da saldare</strong><h3 class="mt-1 mb-2">{{ $euro($b->due_cents) }}</h3><p>Completa il pagamento per procedere con l'ordine.</p></div>
 @if($order->status!=='cancelled')
-@if($b->kind==='amendment' && !($b->selected_payment_method??null))
+@if(in_array($b->kind,['amendment','credit_checkout'],true) && !($b->selected_payment_method??null))
 @if(\App\Services\F19OrderBalance::selectionReady())
 @include('auth.f19-balance-payment-methods')
 @else<p>Metodi di pagamento temporaneamente non disponibili. Contatta l’assistenza.</p>@endif
@@ -45,7 +45,7 @@
 @else<p>Saldo da riconoscere secondo la modalità concordata con l'assistenza.</p>@endif
 </div>
 @else<div class="alert alert-success mt-2">Ordine completamente saldato.</div>@endif
-@if($b->kind==='credit_checkout' && !$b->received_cents && !$b->paypal_capture_id && !in_array($b->paypal_state,['capturing','capture_uncertain','completed']) && in_array($order->status,['pending','processing']) && !$order->tracking_number && $order->created_at>=now()->subHours(24))
+@if($b->kind==='credit_checkout' && !$b->received_cents && !$b->paypal_capture_id && !\App\Services\F19OrderBalance::nexiPending($order->id) && !in_array($b->paypal_state,['capturing','capture_uncertain','completed']) && in_array($order->status,['pending','processing']) && !$order->tracking_number && $order->created_at>=now()->subHours(24))
 <form method="post" action="{{ route('f19.wallet.cancel',$order->id) }}" class="mt-3">@csrf<label><input name="confirm" type="checkbox" value="1" required> Confermo l'annullamento dell'ordine.</label><button class="btn btn-outline-danger w-100">Annulla e recupera il credito</button></form>
 @else
 @if($order->status!=='cancelled')<small class="d-block mt-3">Per annullare o richiedere un rimborso contatta <a href="{{ url('/contact') }}">l'assistenza</a>.</small>@endif

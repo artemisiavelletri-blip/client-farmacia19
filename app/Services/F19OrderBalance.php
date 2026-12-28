@@ -36,6 +36,19 @@ class F19OrderBalance
             'cash_on_delivery'=>'Contrassegno', default=>'Da scegliere',
         };
     }
+    public static function checkoutMethodLabel($record): string {
+        if(!$record->due_cents) return 'Credito Farmacia19';
+        $method=$record->selected_payment_method??null;
+        if(!$method) return 'Da scegliere';
+        if($record->kind==='credit_checkout' && $method==='stripe') {
+            $snapshot=json_decode($record->after_json??'',true);
+            if(is_array($snapshot)) {
+                if(($snapshot['checkout_channel']??null)==='applepay') return 'Apple Pay';
+                if(($snapshot['checkout_channel']??null)==='googlepay') return 'Google Pay';
+            }
+        }
+        return self::methodLabel($method);
+    }
     public static function excessActions(?string $method): array {
         return match($method) {
             'stripe','paypal'=>['credit','refund'],
@@ -69,7 +82,7 @@ class F19OrderBalance
             $order = DB::table('orders')->where('id',$orderId)->where('user_id',$userId)->lockForUpdate()->first();
             $b = DB::table('f19_order_balances')->where('order_id',$orderId)->lockForUpdate()->first();
             if (!$order || !$b || $b->kind !== 'credit_checkout' || $b->original_paid_cents || $b->received_cents
-                || $b->paypal_capture_id || in_array($b->paypal_state,['capturing','capture_uncertain','completed'],true)
+                || $b->paypal_capture_id || self::nexiPending($orderId) || in_array($b->paypal_state,['capturing','capture_uncertain','completed'],true)
                 || !in_array($order->status,['pending','processing'],true) || $order->tracking_number
                 || DB::table('doctor_commission_settlement_orders')->where('active_order_id',$orderId)->exists()
                 || DB::table('order_returns')->where('order_id',$orderId)->exists()

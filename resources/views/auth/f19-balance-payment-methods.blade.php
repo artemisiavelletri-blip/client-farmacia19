@@ -5,6 +5,9 @@
         'bank_transfer'=>['Paga con bonifico','fas fa-building-columns',true],
         'cash_on_delivery'=>['Paga alla consegna','fas fa-truck',true],
     ];
+    if($b->kind==='credit_checkout' && \App\Http\Controllers\F19AmendmentPaymentController::nexiConfigured()){
+        $choices=['stripe'=>$choices['stripe'],'applepay'=>['Apple Pay','fab fa-apple-pay',true],'googlepay'=>['Google Pay','fab fa-google-pay',true]]+array_diff_key($choices,['stripe'=>true]);
+    }
     $cards=auth()->user()->paymentMethods()->whereNotNull('stripe_payment_method_id')->get();
     $existingFee=(int)$b->cod_fee_cents;
 @endphp
@@ -28,8 +31,8 @@
     <input type="hidden" name="expected_total" value="{{ $b->total_cents }}">
     <h3 class="mt-3 mb-2" style="font-size:16px">Metodo di pagamento</h3>
     @foreach($choices as $key=>$choice)
-    <div class="f19-balance-choice">
-        <input type="radio" name="method" id="f19-method-{{ $key }}" value="{{ $key }}" required @disabled(!$choice[2])>
+    <div class="f19-balance-choice" @if($key==='applepay') id="f19-balance-applepay" hidden @endif>
+        <input type="radio" name="method" id="f19-method-{{ $key }}" value="{{ $key }}" required @disabled(!$choice[2] || $key==='applepay')>
         <label for="f19-method-{{ $key }}"><i class="{{ $choice[1] }}" aria-hidden="true"></i>
             <span>{{ $choice[0] }}
                 @if(!$choice[2])<small class="d-block text-muted">Non disponibile</small>@endif
@@ -60,7 +63,9 @@
     const btn=document.getElementById('f19-balance-submit');
     const due=Number(form.dataset.due), total=Number(form.dataset.total), fee=Number(form.dataset.fee);
     const euro=n=>new Intl.NumberFormat('it-IT',{style:'currency',currency:'EUR'}).format(n/100);
-    const labels={stripe:'Paga con Nexi',paypal:'Prosegui con PayPal',bank_transfer:'Conferma pagamento con bonifico',cash_on_delivery:'Conferma pagamento alla consegna'};
+    const apple=form.querySelector('#f19-balance-applepay');
+    if(apple){try{const ok=typeof window.ApplePaySession!=='undefined'&&window.ApplePaySession.canMakePayments();apple.hidden=!ok;apple.querySelector('input').disabled=!ok;}catch(e){apple.hidden=true;}}
+    const labels={stripe:'Paga con Nexi',applepay:'Paga con Apple Pay',googlepay:'Paga con Google Pay',paypal:'Prosegui con PayPal',bank_transfer:'Conferma pagamento con bonifico',cash_on_delivery:'Conferma pagamento alla consegna'};
     function sync(){
         const method=form.querySelector('input[name="method"]:checked')?.value;
         const extra=method==='cash_on_delivery'&&!fee?200:0;

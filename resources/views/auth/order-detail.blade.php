@@ -348,7 +348,7 @@ a.f19-od-product-name:hover {color:var(--od-accent);}
                     </dl>
                     <div class="f19-od-payment">
                         <div class="f19-od-payment-icon"><i class="{{ $orderPayment[1] }}" aria-hidden="true"></i></div>
-                        <div><small>Metodo di pagamento</small><strong>{{ $orderBalance && $orderBalance->kind==='credit_checkout' ? ($orderBalance->due_cents?'Credito + PayPal':'Credito Farmacia19') : ($orderBalance && $orderBalance->kind==='amendment' && $orderBalance->status==='due' && !($orderBalance->selected_payment_method??null) ? 'Da scegliere' : $orderPayment[0]) }}</strong></div>
+                        <div><small>Metodo di pagamento</small><strong>{{ $orderBalance && $orderBalance->kind==='credit_checkout' ? ($orderBalance->due_cents?'Credito + '.\App\Services\F19OrderBalance::checkoutMethodLabel($orderBalance):'Credito Farmacia19') : ($orderBalance && $orderBalance->kind==='amendment' && $orderBalance->status==='due' && !($orderBalance->selected_payment_method??null) ? 'Da scegliere' : $orderPayment[0]) }}</strong></div>
                     </div>
                 </section>
                 @include('auth.f19-order-balance')

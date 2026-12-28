@@ -28,6 +28,10 @@ class CheckoutController extends Controller
 {
     public function checkout(Request $request)
     {
+        // A selected wallet must never be processed by the full-amount legacy checkout.
+        if($request->boolean('credit_confirm')) {
+            return back()->withErrors(['balance'=>'Ricarica il checkout per calcolare il pagamento con credito.']);
+        }
         $user = Auth::user();
         $lock=Cache::lock('farmacia19:checkout:user:'.$user->id,120);
         if(!$lock->get())return back()->with('error','Checkout occupato, riprova.');

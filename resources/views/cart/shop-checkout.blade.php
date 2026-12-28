@@ -1264,7 +1264,28 @@
         #checkoutStep1 .f19-billing-row { font-size: 13px; gap: 10px; padding: 10px 0; }
         #checkoutStep1 .f19-billing-row > i { flex-basis: 18px; font-size: 15px; }
     }
-    </style>
+    
+        /* Credito nel riepilogo: una sola riga Totale, con o senza credito. */
+        #shop-cart-summary li.f19-credit-checkout{display:block!important;padding:0!important;margin:15px 0!important;border:0!important}
+        #shop-cart-summary .f19-credit-choice{display:flex;flex-direction:column;align-items:stretch;gap:10px;padding:14px;border:1px solid #b1d8d1;background:#edf8f5;border-radius:12px;cursor:pointer;margin:0;color:#087e76;width:100%;text-align:left}
+        #shop-cart-summary .f19-credit-choice:focus-within{outline:2px solid #00857b;outline-offset:3px}
+        #shop-cart-summary .f19-credit-choice.is-active{border-color:#00857b;background:#e4f6f1}
+        #shop-cart-summary .f19-credit-heading{display:flex!important;align-items:center;gap:8px;font-size:15px;font-weight:700;color:#087e76;float:none!important}
+        #shop-cart-summary .f19-credit-heading i{font-size:17px}
+        #shop-cart-summary .f19-credit-balance{display:flex!important;align-items:center;justify-content:space-between;gap:8px;font-size:13px;color:#526b76;float:none!important}
+        #shop-cart-summary .f19-credit-balance span{float:none!important;color:inherit;font-size:inherit;font-weight:400}
+        #shop-cart-summary .f19-credit-balance strong{white-space:nowrap;color:#07364b}
+        #shop-cart-summary .f19-credit-toggle{display:flex!important;align-items:center;gap:10px;float:none!important;color:#07364b;font-size:14px;font-weight:600;line-height:1.35}
+        #shop-cart-summary .f19-credit-toggle span{float:none!important;color:inherit;font-size:inherit;font-weight:inherit}
+        #shop-cart-summary .f19-credit-toggle input{flex:0 0 20px;width:20px;height:20px;accent-color:#008f85;cursor:pointer;margin:0}
+        #shop-cart-summary .f19-credit-line strong,#shop-cart-summary .f19-credit-line span{color:#087e76!important}
+        #shop-cart-summary .f19-credit-line span{white-space:nowrap}
+        #shop-cart-summary .f19-credit-line[hidden],#shop-cart-summary .f19-credit-note[hidden]{display:none!important}
+        #shop-cart-summary .f19-credit-note{display:block;margin:10px 0;color:#526b76;font-size:13px}
+        #payForm.f19-credit-enabled #paypalButtons{display:none!important}
+        #payForm.f19-credit-enabled #f19-paypal-option .nav-link{cursor:pointer}
+        #payForm.f19-credit-full #checkoutStep3{opacity:.55}
+</style>
     @include('cart.purchase-style')
 
 @endsection
@@ -1561,9 +1582,9 @@
                                                             </a>
                                                         </li>
                                                         <li class="nav-item" role="presentation"
-                                                            data-id="cod" style="width:100%!important">
+                                                            id="f19-paypal-option" data-id="paypal" style="width:100%!important">
 
-                                                            <a class="nav-link" type="button">
+                                                            <a class="nav-link" type="button" role="button" tabindex="0">
                                                                 <div class="checkout-payment-img cod" style="display: inline;">
                                                                     <img class="f19-pay-logo-paypal" src="{{ asset('/img/payment/paypal-3.png') }}" alt="PayPal">
                                                                 </div>
@@ -1751,6 +1772,11 @@
                                     </div>
                                     @include('cart.purchase-shipping')
                                     <a class="f19-coupon-link" href="{{ route('cart.shop_cart') }}"><i class="fas fa-tag" aria-hidden="true"></i> Gestisci il codice sconto nel carrello <i class="fas fa-chevron-right" aria-hidden="true"></i></a>
+                                    @php
+                                        $walletCents=\App\Services\F19OrderBalance::selectionReady()?max(0,\App\Services\F19OrderBalance::balance((int)auth()->id())):0;
+                                        $walletTotal=\App\Services\F19OrderBalance::cents($f19CartTotal);
+                                        $walletUse=min($walletCents,$walletTotal);
+                                    @endphp
                                     <ul>
                                         <li><strong>Sub Totale:</strong> <span>€{{number_format((float)$f19SummaryItems->sum->subtotalnoiva, 2, '.', '')}}</span></li>
                                         <!-- <li><strong>Discount:</strong> <span>$5.00</span></li> -->
@@ -1771,29 +1797,30 @@
                                                 </span>                                                
                                             </li>
                                         @endif
-                                        <li class="shop-cart-total shop-cart-total-no-contr"><strong>Totale:</strong> <span>
+                                        @if($walletUse>0)
+                                        <li id="f19-credit-checkout" class="f19-credit-checkout" data-total="{{ $walletTotal }}" data-credit="{{ $walletUse }}" data-action="{{ route('f19.wallet.checkout') }}">
+                                            <label class="f19-credit-choice" for="f19-use-credit">
+                                                <span class="f19-credit-heading"><i class="fas fa-wallet" aria-hidden="true"></i> Credito Farmacia19</span>
+                                                <span class="f19-credit-balance"><span>Saldo disponibile</span><strong>{{ \App\Services\F19OrderBalance::money($walletCents) }}</strong></span>
+                                                <span class="f19-credit-toggle"><input id="f19-use-credit" type="checkbox" name="credit_confirm" value="1" autocomplete="off"><span>Utilizza il credito disponibile</span></span>
+                                            </label>
+                                        <input type="hidden" name="expected_total" value="{{ $walletTotal }}">
+                                        <input type="hidden" name="expected_credit" value="{{ $walletUse }}">
+                                        <input type="hidden" name="request_id" value="{{ (string)\Illuminate\Support\Str::uuid() }}">
+                                        <input type="hidden" name="credit_method" id="f19-credit-method" value="">
+                                        <input type="hidden" name="credit_card" id="f19-credit-card" value="">
+                                        </li>
+                                        <li id="f19-credit-breakdown" class="f19-credit-line" hidden><strong>Credito Farmacia19:</strong><span>− {{ \App\Services\F19OrderBalance::money($walletUse) }}</span></li>
+                                        @endif
+                                        <li class="shop-cart-total shop-cart-total-no-contr" aria-live="polite"><strong>Totale:</strong> <span id="f19-total-standard">
                                             €{{ number_format($f19CartTotal, 2, ',', '.') }}
                                         </span></li>
-                                        <li class="shop-cart-total shop-cart-total-contr hidden"><strong>Totale:</strong> <span>
+                                        <li class="shop-cart-total shop-cart-total-contr hidden" aria-live="polite"><strong>Totale:</strong> <span id="f19-total-cod">
                                             €{{ number_format($f19CartTotal + 2.00, 2, ',', '.') }}
                                         </span></li>
                                     </ul>
-                                    @php
-                                        $walletCents=\App\Services\F19OrderBalance::balance((int)auth()->id());
-                                        $walletTotal=\App\Services\F19OrderBalance::cents($f19CartTotal);
-                                        $walletUse=min($walletCents,$walletTotal);
-                                    @endphp
                                     @if($walletUse>0)
-                                    <div class="mt-3 p-3" style="border:1px solid #b1d8d1;background:#edf8f5;border-radius:12px">
-                                        <h6 style="color:#087e76"><i class="fas fa-wallet"></i> Credito Farmacia19</h6>
-                                        <p>Saldo disponibile: <strong>{{ \App\Services\F19OrderBalance::money($walletCents) }}</strong></p>
-                                        <p>Credito utilizzabile: {{ \App\Services\F19OrderBalance::money($walletUse) }}<br>
-                                        @if($walletTotal>$walletUse)Residuo PayPal: <strong>{{ \App\Services\F19OrderBalance::money($walletTotal-$walletUse) }}</strong>@else Nessun altro pagamento necessario.@endif</p>
-                                        <input type="hidden" name="expected_total" value="{{ $walletTotal }}">
-                                        <input type="hidden" name="expected_credit" value="{{ $walletUse }}">
-                                        <button type="submit" name="credit_confirm" value="1" formnovalidate formaction="{{ route('f19.wallet.checkout') }}" class="theme-btn w-100" onclick="return confirm('Confermi la creazione dell’ordine utilizzando il credito?')">Usa il credito{{ $walletTotal>$walletUse?' e paga il residuo con PayPal':'' }}</button>
-                                        <small class="d-block mt-2">In alternativa, continua con i metodi di pagamento standard senza utilizzare il credito.</small>
-                                    </div>
+                                    <small id="f19-credit-full-note" class="f19-credit-note" hidden>Il credito copre l'intero ordine: non è necessario un altro pagamento.</small>
                                     @endif
                                     <div class="text-end mt-40">
                                         <button type="button" id="pay" class="theme-btn">Conferma ordine<i class="fas fa-lock"></i></button>
@@ -1831,6 +1858,7 @@
                         $('.shop-cart-total-no-contr').removeClass('hidden');
                         $('.shop-cart-total-contr').addClass('hidden');
                     }
+                    if(creditBox)syncCreditSummary();
                 });
             });
         });
@@ -1855,12 +1883,109 @@
 
 
         
-        let preparingNexi = false;
+        const creditBox=document.getElementById('f19-credit-checkout');
+        const creditCheck=document.getElementById('f19-use-credit');
+        const checkoutForm=document.getElementById('payForm');
+        const paymentMethodField=document.getElementById('paymentMethod');
+        let creditSubmitting=false;
+        let standardPaypalActive=false;
+        let preparingNexi=false;
+
+        function creditEnabled(){return !!creditCheck?.checked;}
+        function entireOrderCovered(){
+            return creditEnabled() && Number(creditBox.dataset.credit)>=Number(creditBox.dataset.total);
+        }
+        function selectedPayment(){
+            return paymentMethodField?.value==='cod'?'cash_on_delivery':(paymentMethodField?.value||'');
+        }
+        function syncCreditSummary(){
+            if(!creditBox)return;
+            const on=creditEnabled(), full=entireOrderCovered();
+            const cod=selectedPayment()==='cash_on_delivery' && !full;
+            checkoutForm.classList.toggle('f19-credit-enabled',on);
+            checkoutForm.classList.toggle('f19-credit-full',full);
+            creditBox.querySelector('.f19-credit-choice').classList.toggle('is-active',on);
+            document.getElementById('f19-credit-breakdown').hidden=!on;
+            document.getElementById('f19-credit-full-note').hidden=!full;
+            // Do not add a COD fee when credit alone pays for the order.
+            $('.contrassegno,.shop-cart-total-contr').toggleClass('hidden',!cod);
+            $('.shop-cart-total-no-contr').toggleClass('hidden',cod);
+            const credit=on?Number(creditBox.dataset.credit):0;
+            const total=Number(creditBox.dataset.total);
+            const format=cents=>new Intl.NumberFormat('it-IT',{style:'currency',currency:'EUR'}).format(Math.max(0,cents)/100);
+            // Change the existing total amounts; no secondary payment summary or button.
+            document.getElementById('f19-total-standard').textContent=format(total-credit);
+            document.getElementById('f19-total-cod').textContent=format(total+200-credit);
+            const paymentSection=document.getElementById('checkoutStep3');
+            if(paymentSection)paymentSection.inert=full;
+        }
+        creditCheck?.addEventListener('change',syncCreditSummary);
+        if(creditCheck) {
+            creditCheck.checked=false;
+            syncCreditSummary();
+            window.addEventListener('pageshow',function(e){
+                if(e.persisted&&!creditSubmitting){creditCheck.checked=false;syncCreditSummary();}
+                if(e.persisted&&creditSubmitting)window.location.reload();
+            });
+        }
+
+        function submitCredit(method,card){
+            if(!creditEnabled())return false;
+            if(creditSubmitting)return true;
+            if(standardPaypalActive||preparingNexi){alert('Completa o annulla prima il pagamento già avviato.');return true;}
+            const shipping=checkoutForm.querySelector('input[name="shipping_address"]:checked');
+            if(!shipping){alert('Seleziona un indirizzo di spedizione.');return true;}
+            if(entireOrderCovered())method='';
+            if(!entireOrderCovered()&&!['stripe','paypal','bank_transfer','cash_on_delivery','applepay','googlepay'].includes(method)){
+                alert('Seleziona un metodo di pagamento per il residuo.');return true;
+            }
+            document.getElementById('f19-credit-method').value=method;
+            document.getElementById('f19-credit-card').value=method==='stripe'?(card||'new'):'';
+            checkoutForm.action=creditBox.dataset.action;
+            creditSubmitting=true;
+            document.getElementById('pay').disabled=true;
+            // Keep the existing checkout fields, but never submit the standard PayPal order ID.
+            document.getElementById('paypal-order').value='';
+            HTMLFormElement.prototype.submit.call(checkoutForm);
+            return true;
+        }
+
+        // A regular PayPal button uses its existing SDK. When credit is selected,
+        // hide the SDK overlay and submit the selected PayPal residual server-side instead.
+        const paypalTile=document.getElementById('f19-paypal-option');
+        function activateCreditPaypal(e){
+            if(!creditEnabled())return;
+            e.preventDefault();e.stopImmediatePropagation();
+            paymentMethodField.value='paypal';
+            syncCreditSummary();
+            submitCredit('paypal');
+        }
+        paypalTile?.addEventListener('click',activateCreditPaypal,true);
+        paypalTile?.addEventListener('keydown',function(e){
+            if(e.key==='Enter'||e.key===' ')activateCreditPaypal(e);
+        },true);
+
+        // A keyboard submit cannot accidentally send the full amount when the credit checkbox is active.
+        checkoutForm?.addEventListener('submit',function(e){
+            if(!creditEnabled())return;
+            e.preventDefault();
+            submitCredit(selectedPayment(),checkoutForm.querySelector('input[name="selected_card_id"]:checked')?.value);
+        });
+
         async function submitNexi(formId) {
+            if(standardPaypalActive){alert('Completa o annulla prima il pagamento PayPal già avviato.');return;}
+            if(creditEnabled()){
+                const method=formId==='applePayForm'?'applepay':(formId==='gpayForm'?'googlepay':'stripe');
+                paymentMethodField.value=method;
+                syncCreditSummary();
+                submitCredit(method,'new');
+                return;
+            }
             if (preparingNexi) return;
             const shipping = document.querySelector('input[name="shipping_address"]:checked');
             if (!shipping) { alert('Seleziona un indirizzo di spedizione.'); return; }
             preparingNexi = true;
+            if(creditCheck)creditCheck.disabled=true;
             try {
                 const response = await fetch(@json(route('cart.prepare_nexi')), {
                     method: 'POST', headers: {'Content-Type':'application/json','Accept':'application/json','X-CSRF-TOKEN':@json(csrf_token())},
@@ -1868,7 +1993,7 @@
                 });
                 if (!response.ok) throw new Error('Dati ordine non validi');
                 document.getElementById(formId).submit();
-            } catch (e) { alert('Impossibile avviare il pagamento. Verifica gli indirizzi e ricarica il checkout.'); preparingNexi = false; }
+            } catch (e) { alert('Impossibile avviare il pagamento. Verifica gli indirizzi e ricarica il checkout.'); preparingNexi = false; if(creditCheck)creditCheck.disabled=false; }
         }
         document.getElementById('pills-tab-1')
             .addEventListener('show.bs.tab', function (e) {
@@ -1897,6 +2022,7 @@
 
         $('.payment').on('click', 'li[data-id]', function() {
             $('#paymentMethod').val($(this).attr('data-id'));
+            if(creditBox)syncCreditSummary();
         });
 
         document.querySelectorAll('.tr-card').forEach(row => {
@@ -1950,6 +2076,12 @@
         });
 
         $('#pay').on('click',function(){
+            if(standardPaypalActive||preparingNexi){alert('Completa o annulla prima il pagamento già avviato.');return;}
+            if(submitCredit(selectedPayment(),checkoutForm.querySelector('input[name="selected_card_id"]:checked')?.value))return;
+            // For standard PayPal, only the approved SDK flow may submit.
+            if(selectedPayment()==='paypal'&&!document.getElementById('paypal-order').value){
+                alert('Prosegui dal pulsante PayPal.');return;
+            }
             $('#payForm').submit();
         });
 
@@ -2002,6 +2134,9 @@
             },
 
             createOrder: function(data, actions) {
+                if(creditEnabled()||preparingNexi||creditSubmitting)return Promise.reject(new Error('Completa il pagamento già avviato o usa il residuo selezionato.'));
+                standardPaypalActive=true;
+                if(creditCheck)creditCheck.disabled=true;
                 return actions.order.create({
                     purchase_units: [
                         {
@@ -2014,6 +2149,8 @@
             },
 
             onApprove: function(data, actions) {
+                standardPaypalActive=false;
+                if(creditCheck){creditCheck.checked=false;creditCheck.disabled=false;syncCreditSummary();}
                 $('.preloader').show();
 
                 $('#paypal-order').val(data.orderID);
@@ -2022,12 +2159,16 @@
             },
 
             onCancel: function(data) {
+                standardPaypalActive=false;
+                if(creditCheck)creditCheck.disabled=false;
                 $('.preloader').hide();
 
                 console.log('Pagamento PayPal annullato', data);
             },
 
             onError: function(err) {
+                standardPaypalActive=false;
+                if(creditCheck)creditCheck.disabled=false;
                 $('.preloader').hide();
 
                 alert('Si è verificato un errore con PayPal.');

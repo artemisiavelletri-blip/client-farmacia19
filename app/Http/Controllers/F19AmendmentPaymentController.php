@@ -29,15 +29,24 @@ class F19AmendmentPaymentController extends Controller
         $user=$request->user();
         abort_unless($user && $user->role==='user' && $user->deleted_at===null,403);
         $v=$request->validate([
-            'method'=>'required|in:stripe,paypal,bank_transfer,cash_on_delivery',
+            'method'=>'required|in:stripe,paypal,bank_transfer,cash_on_delivery,applepay,googlepay',
             'card'=>'nullable|string|max:32',
             'expected_total'=>'required|integer|min:1',
         ]);
-        $method=$v['method'];
+        [$method,$channel,$card]=$this->prepareSelection($user,$v['method'],$v['card']??null);
+        [$order,$attempt]=$this->registerSelection($id,$user,(int)$v['expected_total'],$method,$card,$channel);
+        return $this->dispatchSelection($request,$user,$id,$method,$channel,$order,$attempt);
+    }
+
+    // Shared with the credit checkout; validate the real gateway and card before creating the order.
+    public function prepareSelection($user,string $choice,?string $cardValue=null):array {
+        $method=in_array($choice,['applepay','googlepay'],true)?'stripe':$choice;
+        $channel=in_array($choice,['applepay','googlepay'],true)?$choice:null;
+        if(!in_array($method,['stripe','paypal','bank_transfer','cash_on_delivery'],true)) Balance::fail('Seleziona un metodo di pagamento.');
         $card=null;
         if($method==='stripe') {
             if(!self::nexiConfigured()) Balance::fail('Pagamento Nexi non disponibile.');
-            $value=$v['card']??'new';
+            $value=$channel?'new':($cardValue??'new');
             if($value!=='new') {
                 if(!ctype_digit($value)) Balance::fail('Carta non valida.');
                 $card=PaymentMethod::where('user_id',$user->id)->whereKey((int)$value)->firstOrFail();
@@ -45,15 +54,23 @@ class F19AmendmentPaymentController extends Controller
             }
         }
         if($method==='paypal' && !Paypal::configured()) Balance::fail('PayPal non disponibile.');
-        [$order,$attempt]=DB::transaction(function()use($id,$user,$v,$method,$card){
+        return [$method,$channel,$card];
+    }
+
+    // Callable from inside the credit checkout transaction; no remote payment or email here.
+    public function registerSelection(int $id,$user,int $expectedTotal,string $method,?PaymentMethod $card,?string $channel=null):array {
+        if(!in_array($method,['stripe','paypal','bank_transfer','cash_on_delivery'],true)) Balance::fail('Metodo non valido.');
+        return DB::transaction(function()use($id,$user,$expectedTotal,$method,$card,$channel){
             $o=DB::table('orders')->where('id',$id)->where('user_id',$user->id)->lockForUpdate()->first();
             abort_unless($o,404);
             $b=DB::table('f19_order_balances')->where('order_id',$id)->lockForUpdate()->first();
-            abort_unless($b && $b->kind==='amendment' && (int)$b->user_id===(int)$user->id,404);
+            abort_unless($b && in_array($b->kind,['amendment','credit_checkout'],true) && (int)$b->user_id===(int)$user->id,404);
+            if($channel!==null && ($b->kind!=='credit_checkout' || $method!=='stripe' || !in_array($channel,['applepay','googlepay'],true)))
+                Balance::fail('Metodo non disponibile per questo ordine.');
             if(!in_array($o->status,['pending','processing'],true)||$o->tracking_number||$b->status!=='due'||$b->due_cents<=0
                 ||$b->selected_payment_method||$b->paypal_state||$b->paypal_order_id||Balance::nexiPending($id))
                 Balance::fail('Una scelta è già registrata o il saldo non è più disponibile. Ricarica l’ordine.');
-            if((int)$b->total_cents!==(int)$v['expected_total']) Balance::fail('Importo aggiornato. Ricarica l’ordine.');
+            if((int)$b->total_cents!==$expectedTotal) Balance::fail('Importo aggiornato. Ricarica l’ordine.');
             // The original contractual COD fee is retained; new COD adds exactly 200 cents once.
             $fee=(int)$b->cod_fee_cents;
             $extra=$method==='cash_on_delivery' && !$fee ? 200 : 0;
@@ -61,10 +78,17 @@ class F19AmendmentPaymentController extends Controller
             $due=$total-(int)$b->original_paid_cents-(int)$b->wallet_used_cents-(int)$b->received_cents;
             if($due<=0 || $total>99999999) Balance::fail('Importo non valido.');
             $external=in_array($method,['bank_transfer','cash_on_delivery'],true);
-            DB::table('f19_order_balances')->where('id',$b->id)->update([
+            $changes=[
                 'selected_payment_method'=>$method,'method_selected_at'=>now(),'cod_fee_cents'=>$fee+$extra,
                 'total_cents'=>$total,'due_cents'=>$due,'status'=>$external?'external_due':'due','updated_at'=>now(),
-            ]);
+            ];
+            if($b->kind==='credit_checkout'){
+                $snapshot=json_decode($b->after_json??'',true);
+                $snapshot=is_array($snapshot)?$snapshot:[];
+                $snapshot['checkout_channel']=$channel??$method;
+                $changes['after_json']=json_encode($snapshot,JSON_THROW_ON_ERROR);
+            }
+            DB::table('f19_order_balances')->where('id',$b->id)->update($changes);
             // Keep gateway/transaction_id of the original payment in orders and in the immutable balance snapshot.
             DB::table('orders')->where('id',$id)->update([
                 'payment_method'=>$method,'total'=>Balance::decimal($total),'payment_status'=>'pending','updated_at'=>now(),
@@ -83,6 +107,10 @@ class F19AmendmentPaymentController extends Controller
             }
             return [$o,$attempt];
         },3);
+    }
+
+    // Run after the database transaction has committed: reuse the existing gateway and callback.
+    public function dispatchSelection(Request $request,$user,int $id,string $method,?string $channel,$order,?array $attempt,bool $notifyExternal=true) {
         if($method==='paypal') return app(F19WalletController::class)->start($request,$id,app(Paypal::class));
         if($attempt) {
             $secret=(string)(config('services.nexi.secret')?:env('XPAY_SECRET'));
@@ -95,15 +123,19 @@ class F19AmendmentPaymentController extends Controller
                 'tipo_richiesta'=>$attempt['tipo_richiesta'],
                 'nome'=>$user->name,'cognome'=>$user->surname,'email'=>$user->email,
             ];
+            if($channel==='applepay') $params['selectedcard']='APPLEPAY';
+            if($channel==='googlepay') $params['selectedcard']='GOOGLEPAY';
             $params['mac']=sha1('codTrans='.$params['codTrans'].'divisa=EURimporto='.$params['importo'].$secret);
             // Reuse the same hosted auto-submitting form as the normal checkout.
             return response()->view('cart.pagamento',compact('requestUrl','params'))->header('Cache-Control','no-store')->header('Referrer-Policy','no-referrer');
         }
-        try {
-            app(\App\Services\Google\GmailService::class)->sendEmail($user->email,
-                'Modalità di pagamento ordine #'.$order->order_number.' - Farmacia19',
-                'emails.f19-amendment-payment-selected',['order'=>$order,'balance'=>Balance::record($id)]);
-        } catch(\Throwable $e) { report($e); }
+        if($notifyExternal) {
+            try {
+                app(\App\Services\Google\GmailService::class)->sendEmail($user->email,
+                    'Modalità di pagamento ordine #'.$order->order_number.' - Farmacia19',
+                    'emails.f19-amendment-payment-selected',['order'=>$order,'balance'=>Balance::record($id)]);
+            } catch(\Throwable $e) { report($e); }
+        }
         if ($request->expectsJson()) return response()->json(['success'=>true]);
         return redirect('/order-detail/'.$order->order_number)->with('success',$method==='cash_on_delivery'
             ?'Contrassegno confermato. Trovi l’importo da riscuotere nel riepilogo.':'Bonifico selezionato. Segui le istruzioni nel riepilogo.');
@@ -140,7 +172,11 @@ class F19AmendmentPaymentController extends Controller
                 abort(409,'Pagamento da riconciliare con l’assistenza.');
             if($esito==='OK') {
                 abort_unless((string)$request->input('codiceEsito','')==='0' && $auth!=='' && strlen($auth)<=100,403);
-                if($current->tipo_richiesta==='PP')
+                // As in the original checkout, Apple/Google Pay are not reusable card contracts.
+                // Decide from the server-persisted choice, never from an unsigned browser field.
+                $snapshot=$b->kind==='credit_checkout'?json_decode($b->after_json??'',true):null;
+                $isWallet=is_array($snapshot)&&in_array($snapshot['checkout_channel']??null,['applepay','googlepay'],true);
+                if($current->tipo_richiesta==='PP' && !$isWallet)
                     abort_unless((string)$request->input('num_contratto','')===$current->num_contratto,403,'Contratto Nexi non valido.');
                 DB::table('f19_balance_nexi_attempts')->where('id',$current->id)->update([
                     'status'=>'completed','authorization'=>$auth,'verified_at'=>now(),'updated_at'=>now()]);
