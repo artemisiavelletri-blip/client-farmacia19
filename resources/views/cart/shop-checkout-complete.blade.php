@@ -20,11 +20,9 @@
 
                                     Ricorda che il tuo ordine sarà preso in carico alla ricezione del pagamento.<br><br>
 
-                                    Restiamo in attesa del bonifico bancario di € {{number_format($total, 2, ',', ' ')}} su:<br>
-
-                                    REVOLUT BANK - IBAN: LT693250045565056926, indicando come causale "Farmacia19 {{$order_number}}",
-                                    INTESTATO A: FARMACIA ARTEMISIA DI MONTECUOLLO DOTT. ANGELO - SOCIETA' IN NOME COLLETTIVO
                                 </p>
+                                @include('partials.f19-bank-transfer-instructions', ['bankAmount'=>$total, 'bankOrderNumber'=>$order_number])
+
                             @else
                                 <p>Il tuo ordine è stato effettuato e verrà elaborato il prima possibile. <br>Il numero del tuo ordine è <b>{{$order_number}}</b>.<br>Riceverai a breve un'e-mail di conferma.</p>                                
                             @endif

@@ -27,6 +27,7 @@ class F19BalancePaypal
         $b=DB::table('f19_order_balances')->where('order_id',$id)->where('user_id',$user)->lockForUpdate()->first();
         abort_unless($b,404);
         if($b->status==='settled') return [$o,$b];
+        if($b->kind==='amendment' && ($b->selected_payment_method??null)!=='paypal') F19OrderBalance::fail('Seleziona PayPal tra i metodi di pagamento.');
         if($o->status==='cancelled' || !in_array($o->status,['pending','processing'],true) || $b->status!=='due' || $b->due_cents<=0) F19OrderBalance::fail('Nessun saldo PayPal da pagare.');
         return [$o,$b];
     }

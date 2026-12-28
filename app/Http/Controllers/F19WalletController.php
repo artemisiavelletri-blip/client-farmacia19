@@ -62,6 +62,7 @@ class F19WalletController extends Controller
     }
 
     public function checkout(Request $r) {
+        abort_unless(Balance::selectionReady(),503);
         $uid=$this->user($r);
         $v=$r->validate(['shipping_address'=>'required|integer','expected_total'=>'required|integer|min:1','expected_credit'=>'required|integer|min:1','credit_confirm'=>'accepted']);
         $lock=Cache::lock('farmacia19:checkout:user:'.$uid,120);
@@ -122,7 +123,7 @@ class F19WalletController extends Controller
                 }
                 Balance::ledger($uid,$order->id,-$credit,'checkout_use','Credito utilizzato per ordine #'.$number,'checkout-'.$order->id);
                 DB::table('f19_order_balances')->insert(['order_id'=>$order->id,'user_id'=>$uid,'kind'=>'credit_checkout','original_cents'=>$total,'total_cents'=>$total,
-                    'wallet_used_cents'=>$credit,'due_cents'=>$due,'status'=>$due?'due':'settled','paid_at'=>$due?null:now(),'created_at'=>now(),'updated_at'=>now()]);
+                    'original_payment_method'=>'paypal','selected_payment_method'=>'paypal','wallet_used_cents'=>$credit,'due_cents'=>$due,'status'=>$due?'due':'settled','paid_at'=>$due?null:now(),'created_at'=>now(),'updated_at'=>now()]);
                 // The existing cart has already reserved stock; consume only these rows.
                 DB::table('cart_item_discount')->whereIn('cart_item_id',$items->pluck('id'))->delete();
                 DB::table('cart_items')->whereIn('id',$items->pluck('id'))->delete();

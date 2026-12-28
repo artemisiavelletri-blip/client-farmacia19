@@ -9,3 +9,9 @@ Route::middleware(['auth'])->group(function(){
     Route::post('/order-balance/{id}/verify',[C::class,'returned'])->whereNumber('id')->middleware('throttle:12,1')->name('f19.wallet.pay.verify');
     Route::post('/order-balance/{id}/cancel',[C::class,'cancel'])->whereNumber('id')->name('f19.wallet.cancel');
 });
+
+Route::post('/order-balance/{id}/select',[\App\Http\Controllers\F19AmendmentPaymentController::class,'select'])
+    ->whereNumber('id')->middleware(['auth','throttle:10,1'])->name('f19.balance.select');
+Route::match(['GET','POST'],'/order-balance/nexi/callback',[\App\Http\Controllers\F19AmendmentPaymentController::class,'callback'])
+    ->withoutMiddleware([\Illuminate\Foundation\Http\Middleware\ValidateCsrfToken::class,\Illuminate\Foundation\Http\Middleware\VerifyCsrfToken::class])
+    ->middleware('throttle:60,1')->name('f19.balance.nexi.callback');

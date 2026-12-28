@@ -338,8 +338,8 @@ a.f19-od-product-name:hover {color:var(--od-accent);}
                         <div><dt>Subtotale</dt><dd>{{ $money($order->subtotal) }}</dd></div>
                         <div><dt>IVA</dt><dd>{{ $money($order->total_vat) }}</dd></div>
                         <div><dt>Spese di spedizione</dt><dd>{{ $money($order->shipping_cost) }}</dd></div>
-                        @if($order->payment_method == 'cash_on_delivery')
-                            <div><dt>Contrassegno</dt><dd>€2,00</dd></div>
+                        @if(\App\Services\F19OrderBalance::codFee($order,$orderBalance)>0)
+                            <div><dt>Contrassegno</dt><dd>{{ $money(\App\Services\F19OrderBalance::codFee($order,$orderBalance)/100) }}</dd></div>
                         @endif
                         @if($order->couponDiscount && $order->coupon_id)
                             <div class="f19-od-summary-discount"><dt>Coupon</dt><dd>- {{ $money($order->couponDiscount) }}</dd></div>
@@ -348,7 +348,7 @@ a.f19-od-product-name:hover {color:var(--od-accent);}
                     </dl>
                     <div class="f19-od-payment">
                         <div class="f19-od-payment-icon"><i class="{{ $orderPayment[1] }}" aria-hidden="true"></i></div>
-                        <div><small>Metodo di pagamento</small><strong>{{ $orderBalance && $orderBalance->kind==='credit_checkout' ? ($orderBalance->due_cents?'Credito + PayPal':'Credito Farmacia19') : $orderPayment[0] }}</strong></div>
+                        <div><small>Metodo di pagamento</small><strong>{{ $orderBalance && $orderBalance->kind==='credit_checkout' ? ($orderBalance->due_cents?'Credito + PayPal':'Credito Farmacia19') : ($orderBalance && $orderBalance->kind==='amendment' && $orderBalance->status==='due' && !($orderBalance->selected_payment_method??null) ? 'Da scegliere' : $orderPayment[0]) }}</strong></div>
                     </div>
                 </section>
                 @include('auth.f19-order-balance')

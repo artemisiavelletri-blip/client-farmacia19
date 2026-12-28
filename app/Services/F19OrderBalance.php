@@ -30,6 +30,24 @@ class F19OrderBalance
         return $record && ($record->status === 'due' || $record->status === 'cancelled' || ($record->excess_status === 'pending'));
     }
 
+    public static function methodLabel(?string $method): string {
+        return match($method) {
+            'stripe'=>'Carta (Nexi)', 'paypal'=>'PayPal', 'bank_transfer'=>'Bonifico',
+            'cash_on_delivery'=>'Contrassegno', default=>'Da scegliere',
+        };
+    }
+    public static function selectionReady(): bool {
+        return self::ready() && Schema::hasColumn('f19_order_balances','selected_payment_method')
+            && Schema::hasTable('f19_balance_nexi_attempts');
+    }
+    public static function nexiPending(int $id): bool {
+        return Schema::hasTable('f19_balance_nexi_attempts') && DB::table('f19_balance_nexi_attempts')
+            ->where('order_id',$id)->where('status','created')->exists();
+    }
+    public static function codFee($order,$record): int {
+        return isset($record->cod_fee_cents) ? (int)$record->cod_fee_cents : ($order->payment_method==='cash_on_delivery'?200:0);
+    }
+
     // Only orders paid entirely via wallet, or where no external amount has been captured,
     // are eligible for automatic cancellation. Other refunds require accounting reconciliation.
     public static function cancelWalletOrder(int $orderId, int $userId): void {
