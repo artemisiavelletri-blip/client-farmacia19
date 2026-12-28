@@ -16,7 +16,7 @@
         request()->is('settings/*/shipping*','settings/shipping-address') => 2,
         request()->is('settings/payment-method') => 3,
         request()->is('settings/wallet') => 4,
-        request()->is('settings/gift-cards') && isset($menu19[5]) && $menu19[5][0]==='gift-cards' => 5,
+        (request()->routeIs('f19.gift.account') || request()->is('settings/gift-cards')) && isset($menu19[5]) && $menu19[5][0]==='gift-cards' => 5,
         default => 0
     };
 @endphp
