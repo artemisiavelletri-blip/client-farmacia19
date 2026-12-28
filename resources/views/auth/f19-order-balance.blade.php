@@ -38,9 +38,10 @@
 @elseif($b->status==='cancelled')<div class="alert alert-secondary mt-2">Ordine annullato.</div>
 @elseif($b->excess_cents>0)
 <div style="background:#e7f6ef;color:#087653;border-radius:10px;padding:14px;margin-top:8px">
-<strong>Saldo a tuo favore</strong><h3 class="mt-1">{{ $euro($b->excess_cents) }}</h3>
+<strong>{{ \App\Services\F19OrderBalance::excessResolution($b)==='refund'?'Rimborso parziale':'Saldo a tuo favore' }}</strong><h3 class="mt-1">{{ $euro($b->excess_cents) }}</h3>
 @if($b->excess_status==='credited')<p>Credito accreditato sul tuo account.</p><a href="{{ route('f19.wallet.index') }}">Il mio saldo →</a>
-@elseif($b->excess_status==='refunded')<p>Rimborso registrato.</p>
+@elseif($b->excess_status==='refunded')<p>Il rimborso parziale è stato registrato sul metodo di pagamento originale.</p>
+@elseif(\App\Services\F19OrderBalance::excessResolution($b)==='refund')<p>È previsto un rimborso parziale sul metodo di pagamento originale. Il rimborso è in attesa di conferma da parte della farmacia.</p>
 @else<p>Saldo da riconoscere secondo la modalità concordata con l'assistenza.</p>@endif
 </div>
 @else<div class="alert alert-success mt-2">Ordine completamente saldato.</div>@endif

@@ -36,6 +36,19 @@ class F19OrderBalance
             'cash_on_delivery'=>'Contrassegno', default=>'Da scegliere',
         };
     }
+    public static function excessActions(?string $method): array {
+        return match($method) {
+            'stripe','paypal'=>['credit','refund'],
+            'bank_transfer'=>['credit'],
+            default=>[],
+        };
+    }
+    public static function excessResolution($record): ?string {
+        if (!$record) return null;
+        $snapshot=json_decode($record->after_json??'',true);
+        $choice=is_array($snapshot)?($snapshot['excess_resolution']??null):null;
+        return in_array($choice,['credit','refund'],true)?$choice:null;
+    }
     public static function selectionReady(): bool {
         return self::ready() && Schema::hasColumn('f19_order_balances','selected_payment_method')
             && Schema::hasTable('f19_balance_nexi_attempts');
