@@ -53,6 +53,12 @@ Route::middleware('doctor')->group(function () {
         return response()->json(['token' => csrf_token()]);
     });
 
+    Route::redirect(
+        '/instagram',
+        'https://muse.ai/s/farmacia19-link-axb6yxlixrxnxvhxc/Mhd9LUqgrFM4TDJbHXFRaYBWAp8bo9VX2wmr0FHI2iw',
+        302
+    );
+
     Route::get('/login', function () {
         if (request()->filled('redirect')) {
 
