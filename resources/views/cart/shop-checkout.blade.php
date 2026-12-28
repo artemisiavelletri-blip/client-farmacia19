@@ -1925,7 +1925,20 @@
             syncCreditSummary();
             window.addEventListener('pageshow',function(e){
                 if(e.persisted&&!creditSubmitting){creditCheck.checked=false;syncCreditSummary();}
-                if(e.persisted&&creditSubmitting)window.location.reload();
+                if(e.persisted&&creditSubmitting){
+                    const method=document.getElementById('f19-credit-method').value;
+                    if(['stripe','applepay','googlepay'].includes(method)){
+                        const id=checkoutForm.querySelector('input[name="request_id"]').value;
+                        const token=checkoutForm.querySelector('input[name="_token"]').value;
+                        const cancelForm=document.createElement('form');
+                        cancelForm.method='POST';
+                        cancelForm.action=@json(route('f19.credit.cancel',['id'=>'00000000-0000-0000-0000-000000000000'])).replace('00000000-0000-0000-0000-000000000000',encodeURIComponent(id));
+                        const csrf=document.createElement('input');
+                        csrf.type='hidden';csrf.name='_token';csrf.value=token;
+                        cancelForm.appendChild(csrf);document.body.appendChild(cancelForm);
+                        HTMLFormElement.prototype.submit.call(cancelForm);
+                    } else window.location.reload();
+                }
             });
         }
 

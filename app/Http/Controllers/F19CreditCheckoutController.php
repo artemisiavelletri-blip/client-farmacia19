@@ -105,14 +105,15 @@ class F19CreditCheckoutController extends Controller
     private function nexi($a,$user) {
         $secret=(string)(config('services.nexi.secret')?:env('XPAY_SECRET'));
         $requestUrl=(string)(config('services.nexi.base_url')?:env('NEXI_BASE_URL'));
+        $backUrl=\Illuminate\Support\Facades\URL::signedRoute('f19.credit.nexi.back',['id'=>$a->request_id]);
         $params=['alias'=>(string)(config('services.nexi.alias')?:env('XPAY_ALIAS')),'importo'=>$a->due_cents,'divisa'=>'EUR','codTrans'=>$a->cod_trans,
-            'url'=>route('f19.credit.nexi.callback'),'url_back'=>route('f19.credit.status',$a->request_id),
+            'url'=>route('f19.credit.nexi.callback'),'url_back'=>$backUrl,
             'num_contratto'=>$a->contract,'tipo_servizio'=>'paga_oc3d','tipo_richiesta'=>$a->request_type,
             'nome'=>$user->name,'cognome'=>$user->surname,'email'=>$user->email];
         if($a->channel==='applepay')$params['selectedcard']='APPLEPAY';
         if($a->channel==='googlepay')$params['selectedcard']='GOOGLEPAY';
         $params['mac']=sha1('codTrans='.$params['codTrans'].'divisa=EURimporto='.$params['importo'].$secret);
-        return response()->view('cart.pagamento',compact('requestUrl','params'))->header('Cache-Control','no-store')->header('Referrer-Policy','no-referrer');
+        return response()->view('cart.f19-credit-nexi',compact('requestUrl','params','backUrl'))->header('Cache-Control','no-store')->header('Referrer-Policy','no-referrer');
     }
     public function nexiCallback(Request $r) {
         abort_unless(Checkout::ready(),503);
@@ -242,14 +243,38 @@ class F19CreditCheckoutController extends Controller
             $a=$this->mine($r,$id);
             if($a->status!=='cancelled'&&!$a->order_id&&($a->status==='paid_pending_order'||!(int)$a->due_cents||in_array($a->method,['bank_transfer','cash_on_delivery'],true)))$this->finalize($a);
             elseif($a->status!=='cancelled'&&!$a->order_id&&$a->method==='paypal')$this->checkPaypal($a);
+            elseif($a->status==='awaiting'&&$a->method==='stripe'&&!$a->verified_at&&$this->nexiNotFound($a))Checkout::release($a);
         }catch(\Throwable $e){report($e);return $this->result($a)->with('error','Pagamento da verificare. Non ripetere l’addebito.');}
         finally{$lock->release();}
         return $this->result($a);
+    }
+    // Nexi's hosted page appends fields to url_back.
+    // The signed URL binds the attempt; the server inquiry, not the browser, establishes absence of payment.
+    private function matchesNexiBack(Request $r,$a):bool {
+        return in_array((string)$r->query('esito',''),['ANNULLO','ERRORE','KO'],true)
+            && (string)$r->query('codTrans','')===$a->cod_trans
+            && (string)$r->query('divisa','')==='EUR'
+            && ctype_digit((string)$r->query('importo',''))
+            && (int)$r->query('importo')===(int)$a->due_cents
+            && (string)$r->query('alias','')===(string)(config('services.nexi.alias')?:env('XPAY_ALIAS'));
+    }
+    public function nexiBack(Request $r,string $id) {
+        $a=$this->mine($r,$id);
+        abort_unless($a->method==='stripe',404);
+        // The signed URL has no merchant query parameters, only its signature.
+        // Gateway-added fields are untrusted; the signed server inquiry is decisive.
+        $extra=array_values(array_diff(array_keys($r->query()),['signature','expires']));
+        if(!$r->hasValidSignatureWhileIgnoring($extra))return $this->result($a)->with('error','Ritorno Nexi da verificare.');
+        if($r->hasAny(['alias','importo','divisa','codTrans','esito'])&&!$this->matchesNexiBack($r,$a))
+            return $this->result($a)->with('error','Ritorno Nexi da verificare.');
+        return $this->cancel($r,$id);
     }
     public function status(Request $r,string $id) {
         $a=$this->mine($r,$id);
         if($a->order_id){$r->session()->forget('prescriber_id');return $this->done($a);}
         if($a->status==='cancelled')return redirect()->route('cart.shop_checkout')->with('error','Pagamento annullato. Il credito è nuovamente disponibile.');
+        // Compatibility with url_back issued before this update.
+        if($a->method==='stripe'&&$this->matchesNexiBack($r,$a))return $this->cancel($r,$id);
         return response()->view('cart.f19-credit-payment-pending',['attempt'=>$a])->header('Cache-Control','private, no-store');
     }
     public function cancel(Request $r,string $id) {
@@ -260,10 +285,12 @@ class F19CreditCheckoutController extends Controller
             if($a->order_id||$a->status==='cancelled')return $this->result($a);
             // PayPal is CAPTURE; only our server can capture, and the same lock prevents a competing capture.
             if(($a->method==='paypal'||in_array($a->method,['bank_transfer','cash_on_delivery'],true))&&!$a->capture_started_at&&!$a->verified_at) Checkout::release($a);
-            elseif($a->method==='stripe'&&!$a->verified_at && now()->diffInMinutes(\Illuminate\Support\Carbon::parse($a->created_at),true)>=120 && $this->nexiNotFound($a)) Checkout::release($a);
+            elseif($a->method==='stripe'&&!$a->verified_at && $this->nexiNotFound($a)) Checkout::release($a);
             else return $this->result($a)->with('error','Esito non ancora definitivo. Non ripetere il pagamento; verifica con l’assistenza.');
         } catch(\Throwable $e){report($e);return $this->result($a)->with('error','Impossibile confermare l’annullamento.');}
         finally{$lock->release();}
+        $a=Checkout::get($a->request_id);
+        if($a->status==='cancelled')return redirect()->route('cart.shop_checkout')->with('error','Pagamento annullato. Il credito è nuovamente disponibile.');
         return $this->result($a);
     }
     private function nexiNotFound($a):bool {
