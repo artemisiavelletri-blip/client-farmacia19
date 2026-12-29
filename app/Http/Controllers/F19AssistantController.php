@@ -1,7 +1,7 @@
 <?php
 namespace App\Http\Controllers;
 
-use App\Services\F19Assistant\{Settings,Classifier,Catalog,Conversation,Notice,Access};
+use App\Services\F19Assistant\{Settings,Classifier,Catalog,Conversation,Notice,Access,NamedProductQuery};
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
 
@@ -45,6 +45,18 @@ class F19AssistantController extends Controller {
             if(!empty($data['reset']))$request->session()->forget('f19_assistant_filters');
             $m=trim($data['message']);
             if($blocked=Conversation::privateOrMedical($m)) return response()->json(['text'=>$blocked,'products'=>[],'remember'=>false]);
+            // Commercial pregnancy-test lookups are deterministic and never leave the site.
+            // Avoid keeping a potentially sensitive product query in conversation history/filters.
+            if (NamedProductQuery::pregnancyTestLookup($m)) {
+                $request->session()->forget('f19_assistant_filters');
+                $known=$catalog->findNamed('test gravidanza');
+                $cards=$known['products']??[];
+                $text=!$cards ? 'Non ho trovato test di gravidanza nel catalogo.'
+                    : (($known['unavailable']??false)
+                        ? 'Ho trovato questi test di gravidanza, al momento non acquistabili:'
+                        : 'Ecco i test di gravidanza che ho trovato nel catalogo:');
+                return response()->json(['text'=>$text,'products'=>$cards,'remember'=>false]);
+            }
             if($topics=Conversation::topics($m)) return response()->json(Conversation::answerTopics($topics,$s)+['remember'=>true]);
             // Explicit existing product names are verified locally before an AI call.
             if ($named=$catalog->findNamed($m)) {

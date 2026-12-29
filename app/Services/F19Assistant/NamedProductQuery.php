@@ -5,8 +5,16 @@ namespace App\Services\F19Assistant;
 /** Only explicit, simple catalogue lookups. No price or medical interpretation. */
 final class NamedProductQuery
 {
+    /** Strictly commercial pregnancy-test queries; never clinical questions. */
+    public static function pregnancyTestLookup(string $message): bool
+    {
+        $m=self::normalize($message);
+        return (bool)preg_match('/^(?:(?:ciao|salve|buongiorno|buonasera) )?(?:(?:vendete|avete|avrei bisogno di|cerco|cercavo|sto cercando|vorrei acquistare|posso acquistare|disponete di|quanto costa|quanto costano|qual e il prezzo di|prezzo) )?(?:(?:un|il|i|dei|del|qualche) )?test (?:(?:di|per la|per) )?gravidanza(?: (?:disponibile|disponibili|in magazzino|grazie|per favore))?$/Du',$m);
+    }
+
     public static function extract(string $message): ?string
     {
+        if (self::pregnancyTestLookup($message)) return 'test gravidanza';
         $message = trim($message);
         // A product name alone starts a new catalogue lookup too. The caller
         // still checks the exact contiguous name in the public product table
@@ -42,6 +50,9 @@ final class NamedProductQuery
     public static function matches(string $name, string $term): bool
     {
         $term = self::normalize($term);
+        if ($term === 'test gravidanza') {
+            return (bool)preg_match('/\btest (?:(?:di|per la|per) )?gravidanza\b/u', self::normalize($name));
+        }
         return $term !== '' && str_contains(' '.self::normalize($name).' ', ' '.$term.' ');
     }
 

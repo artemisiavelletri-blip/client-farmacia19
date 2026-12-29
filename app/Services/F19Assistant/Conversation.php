@@ -9,6 +9,9 @@ class Conversation {
         // Explicit public contact questions do not contain personal details.
         if(FaqRouter::publicContactQuestion($message))return null;
         if(preg_match('/(?:[\w.+-]+@[\w.-]+\.[a-z]{2,}|\b[A-Z]{6}[0-9]{2}[A-Z][0-9]{2}[A-Z][0-9]{3}[A-Z]\b|\b(?:telefono|cellulare|indirizzo|codice fiscale|mi chiamo|abito|numero (?:di )?ordine|password|ricetta|diagnosi)\b|(?:\+39\s*)?\b3\d{2}[ .-]?\d{3}[ .-]?\d{4}\b)/iu',$message))return self::PRIVATE;
+        // A narrowly recognized catalogue request is not a request for medical advice.
+        // The controller handles it locally and does not send it to Gemini.
+        if(NamedProductQuery::pregnancyTestLookup($message))return null;
         if(preg_match('/\b(?:ho mal(?:e)?|soffro|sono incinta|gravidanza|allattamento|sintom[oi]|dosagg[io]+|posologia|controindicazion[ei]|interazion[ei]|terapi[ae]|curare|effetti collaterali|prendo|assumo|quante volte|quante compresse|quale farmaco|mal di|febbre|dolore|diabete|allergi[ae]|eczema|dermatite|acne|pressione alta)\b/iu',$message))return self::MEDICAL;
         return null;
     }
