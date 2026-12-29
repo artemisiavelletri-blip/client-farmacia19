@@ -35,7 +35,7 @@ class F19AssistantController extends Controller {
             if(!empty($data['reset']))$request->session()->forget('f19_assistant_filters');
             $m=trim($data['message']);
             if($blocked=Conversation::privateOrMedical($m)) return response()->json(['text'=>$blocked,'products'=>[],'remember'=>false]);
-            if($topic=Conversation::topic($m)) return response()->json(Conversation::answer($topic,$s)+['remember'=>true]);
+            if($topics=Conversation::topics($m)) return response()->json(Conversation::answerTopics($topics,$s)+['remember'=>true]);
             $ctx=(array)$request->session()->get('f19_assistant_filters',[]);
             $filter=$classifier->classify($m,$ctx,$s);
             if($filter['intent']!=='catalog') return response()->json(Conversation::answer($filter['intent'],$s)+['remember'=>!in_array($filter['intent'],['medical','other'],true)]);

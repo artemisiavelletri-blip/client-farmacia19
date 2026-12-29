@@ -6,23 +6,29 @@ class Conversation {
     public const PRIVATE='Per proteggere la tua privacy, non inviare dati personali, ricette, dati sanitari, recapiti o numeri d’ordine. Puoi usare la chat per informazioni generali e ricerche nel catalogo.';
     // Filtro preventivo, non esaustivo. Nessuna chat libera generata dall'IA.
     public static function privateOrMedical(string $message): ?string {
+        // Explicit public contact questions do not contain personal details.
+        if(FaqRouter::publicContactQuestion($message))return null;
         if(preg_match('/(?:[\w.+-]+@[\w.-]+\.[a-z]{2,}|\b[A-Z]{6}[0-9]{2}[A-Z][0-9]{2}[A-Z][0-9]{3}[A-Z]\b|\b(?:telefono|cellulare|indirizzo|codice fiscale|mi chiamo|abito|numero (?:di )?ordine|password|ricetta|diagnosi)\b|(?:\+39\s*)?\b3\d{2}[ .-]?\d{3}[ .-]?\d{4}\b)/iu',$message))return self::PRIVATE;
         if(preg_match('/\b(?:ho mal(?:e)?|soffro|sono incinta|gravidanza|allattamento|sintom[oi]|dosagg[io]+|posologia|controindicazion[ei]|interazion[ei]|terapi[ae]|curare|effetti collaterali|prendo|assumo|quante volte|quante compresse|quale farmaco|mal di|febbre|dolore|diabete|allergi[ae]|eczema|dermatite|acne|pressione alta)\b/iu',$message))return self::MEDICAL;
         return null;
     }
     public static function topic(string $message): ?string {
-        $m=mb_strtolower(trim($message," \t\n\r?!.,"));
-        if(in_array($m,['ciao','salve','buongiorno','buonasera','hello','grazie'],true))return 'hello';
-        // Match only known, unambiguous FAQ shortcuts (no paid call).
-        foreach(['shipping'=>['spedizioni','costi di spedizione','quanto costa la spedizione','spedizione gratuita','tempi di spedizione'],
-            'payments'=>['pagamenti','metodi di pagamento','come posso pagare'],
-            'returns'=>['resi','politica di reso','come fare un reso'],
-            'coupons'=>['coupon','codici sconto','coupon attivi'],
-            'contact'=>['contatti','assistenza','parlare con un operatore'],
-            'orders'=>['traccia ordine','traccia il mio ordine','traccia il tuo ordine','traccia il mio pacco','stato ordine','stato del mio ordine','dove è il mio ordine','i miei ordini'],
-            'privacy'=>['privacy','privacy policy']] as $topic=>$patterns)
-            if(in_array($m,$patterns,true))return $topic;
-        return null;
+        $topics=self::topics($message);
+        return count($topics)===1?$topics[0]:null;
+    }
+
+    public static function topics(string $message): array {
+        return FaqRouter::topics($message);
+    }
+
+    public static function answerTopics(array $topics, object $settings): array {
+        $texts=[];$links=[];
+        foreach(array_unique($topics) as $topic) {
+            $answer=self::answer($topic,$settings);
+            $texts[]=$answer['text'];
+            foreach($answer['links']??[] as $link)$links[$link['url']]=$link;
+        }
+        return ['text'=>implode("\n\n",$texts),'links'=>array_values($links)];
     }
     public static function answer(string $topic, object $settings): array {
         $origin=rtrim(config('f19-assistant.site_url'),'/');
