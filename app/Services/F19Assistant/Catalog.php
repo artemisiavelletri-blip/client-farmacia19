@@ -109,7 +109,7 @@ class Catalog {
             $image=trim((string)($p->productGroup?->image?:$p->image));
             // Images use fixed origin, relative storage paths only.
             $safeImage=$image!=='' && !str_contains($image,'..') && preg_match('~^[\p{L}\p{N} _./%-]+$~u',$image);
-            $cards[]=['name'=>$p->name,'available'=>$available,'price'=>$price>0?round($price,2):null,
+            $cards[]=['id'=>(int)$p->id,'name'=>$p->name,'available'=>$available,'price'=>$price>0?round($price,2):null,
                 'old_price'=>$price>0 && $price<(float)$p->price?round((float)$p->price,2):null,
                 'image'=>$safeImage?$origin.'/storage-admin/'.implode('/',array_map('rawurlencode',explode('/',ltrim($image,'/')))):null,
                 'url'=>$origin.'/shop-single/'.rawurlencode((string)$code),'brand'=>$p->brandRelation?->name??''];

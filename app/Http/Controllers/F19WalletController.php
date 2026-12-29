@@ -82,6 +82,9 @@ class F19WalletController extends Controller
                     return $r->expectsJson()?response()->json(['success'=>true,'order_number'=>$existing->order_number,'total'=>(float)$existing->total]):redirect('/order-detail/'.$existing->order_number);
                 }
             }
+            if ($r->is('api/*') && (int)$v['expected_total']>(int)$v['expected_credit']) {
+                return response()->json(['message'=>'Per utilizzare il credito con un pagamento residuo, aggiorna l’app oppure usa il checkout di Farmacia19.it.'],409);
+            }
             if(Cache::has('f19-web-nexi-active-'.$uid)) Balance::fail('Pagamento Nexi avviato: attendi la conferma prima di usare il saldo.');
             foreach(['paypal_checkout_attempts'=>['creating','creation_uncertain','created','approved','capture_uncertain','captured','captured_pending_order'],
                 'nexi_checkout_attempts'=>['created','pending','paid_pending_order']] as $table=>$states) {

@@ -254,3 +254,6 @@ require __DIR__.'/f19-analytics-api.php';
 // Farmacia19: statistiche personali app e account.
 require_once __DIR__.'/f19-personal-api.php';
 \App\Http\Middleware\F19CreditCartGuard::attach();
+
+// Farmacia19: native assistant, gift cards and secure checkout handoff.
+require __DIR__.'/f19-mobile-services.php';
