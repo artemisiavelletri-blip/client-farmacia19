@@ -36,6 +36,14 @@ class F19AssistantController extends Controller {
             $m=trim($data['message']);
             if($blocked=Conversation::privateOrMedical($m)) return response()->json(['text'=>$blocked,'products'=>[],'remember'=>false]);
             if($topics=Conversation::topics($m)) return response()->json(Conversation::answerTopics($topics,$s)+['remember'=>true]);
+            // Explicit existing product names are verified locally before an AI call.
+            if ($named=$catalog->findNamed($m)) {
+                $request->session()->put('f19_assistant_filters',$named['filter']);
+                $text=$named['unavailable']
+                    ? 'Ho trovato il prodotto nel catalogo, ma al momento non è acquistabile.'
+                    : 'Sì, ho trovato questi prodotti disponibili nel nostro catalogo:';
+                return response()->json(['text'=>$text,'products'=>$named['products'],'remember'=>true]);
+            }
             $ctx=(array)$request->session()->get('f19_assistant_filters',[]);
             $filter=$classifier->classify($m,$ctx,$s);
             if($filter['intent']!=='catalog') return response()->json(Conversation::answer($filter['intent'],$s)+['remember'=>!in_array($filter['intent'],['medical','other'],true)]);

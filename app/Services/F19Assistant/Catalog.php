@@ -8,14 +8,38 @@ use Illuminate\Support\Str;
 
 class Catalog {
     private const PRICE = 'ROUND(CASE WHEN products.discountPrice > 0 THEN products.discountPrice ELSE products.price END, 2)';
-    public function search(array $filter): array {
-        // Global scope originale: prodotti e categorie visibili. Solo articoli disponibili.
-        // Esclude le categorie medicinali e i flag medicinali/veterinari per prudenza.
-        $base=Product::query()->where('products.hidden',0)->where('products.stock','>',0)->whereRaw('('.self::PRICE.') > 0')
+    private function publicProducts() {
+        // Preserve the existing visibility and medicinal/veterinary exclusions.
+        return Product::query()->where('products.hidden',0)
             ->where(fn($q)=>$q->whereNull('products.sop_otc')->orWhere('products.sop_otc',0))
             ->where(fn($q)=>$q->whereNull('products.vet')->orWhere('products.vet',0))
             ->whereHas('category',fn($q)=>$q->where('hidden',0)->whereRaw("LOWER(name) NOT LIKE ?",['farmaci%'])
                 ->whereRaw("LOWER(name) NOT LIKE ?",['%omeopatia%']));
+    }
+
+    public function findNamed(string $message): ?array {
+        $term=NamedProductQuery::extract($message);
+        if ($term===null) return null;
+        $words=explode(' ',NamedProductQuery::normalize($term));
+        $query=$this->publicProducts();
+        foreach ($words as $word) $query->where('products.name','like',$this->like($word));
+        // Fetch by real product name, independent of Gemini's inferred brand or price.
+        $available=$this->fetch((clone $query)->where('products.stock','>',0)
+            ->whereRaw('('.self::PRICE.') > 0'),'relevance',$term);
+        $matched=$available->filter(fn($p)=>NamedProductQuery::matches((string)$p->name,$term));
+        $cards=$this->cards($matched);
+        if ($cards) return ['filter'=>NamedProductQuery::filter($term),'products'=>$cards,'unavailable'=>false];
+        // Never assert unavailability when the bounded candidate scan may be incomplete
+        // or when a matching available item has no valid catalogue card.
+        if ($available->count()>=60 || $matched->isNotEmpty()) return null;
+        $known=$this->fetch($query,'relevance',$term)->contains(
+            fn($p)=>NamedProductQuery::matches((string)$p->name,$term)
+        );
+        return $known ? ['filter'=>NamedProductQuery::filter($term),'products'=>[],'unavailable'=>true] : null;
+    }
+
+    public function search(array $filter): array {
+        $base=$this->publicProducts()->where('products.stock','>',0)->whereRaw('('.self::PRICE.') > 0');
         if ($filter['brand']!=='') {
             $brand=$this->like($filter['brand']);
             $base->whereIn('products.brand_id',DB::table('brands')->where('name','like',$brand)->select('id'));
@@ -61,6 +85,10 @@ class Catalog {
             $items=$this->fetch($description,$filter['sort'],'');
             $similar=$items->isNotEmpty();
         }
+        return ['products'=>$this->cards($items),'similar'=>$similar];
+    }
+
+    private function cards($items): array {
         $origin=rtrim(config('f19-assistant.site_url'),'/');
         $cards=[];$groups=[];
         foreach ($items as $p) {
@@ -78,14 +106,14 @@ class Catalog {
                 'url'=>$origin.'/shop-single/'.rawurlencode((string)$code),'brand'=>$p->brandRelation?->name??''];
             if(count($cards)>=6)break;
         }
-        return ['products'=>$cards,'similar'=>$similar];
+        return $cards;
     }
     private function like(string $s): string {
         return '%'.str_replace(['\\','%','_'],['\\\\','\\%','\\_'],$s).'%';
     }
     private function fetch($query,string $sort,string $term,array $ids=[]){
         $query->select(['products.id','products.name','products.ean','products.minsan','products.brand_id',
-            'products.product_group_id','products.image','products.price'])
+            'products.product_group_id','products.image','products.price','products.stock'])
             ->selectRaw(self::PRICE.' AS assistant_price')
             ->with(['brandRelation:id,name','productGroup:id,image']);
         if ($sort==='price_asc'||$sort==='price_desc') $query->orderBy('assistant_price',$sort==='price_asc'?'asc':'desc');
