@@ -31,8 +31,8 @@
         </div>
     </section>
 </div>
-<script src="{{ asset('js/f19-assistant.js') }}?v=7" defer></script>
+<script src="{{ asset('js/f19-assistant.js') }}?v=8" defer></script>
 @else
-{{-- Clear any tab-only chat state when the existing pilot authentication is absent. --}}
+{{-- Clear any tab-only chat state when the configured access is absent. --}}
 <script>try{sessionStorage.removeItem('f19_assistant_tab_v1')}catch(e){}</script>
 @endif

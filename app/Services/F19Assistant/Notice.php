@@ -10,20 +10,30 @@ final class Notice
 
     public static function accepted(Request $request): bool
     {
-        $user = $request->user();
         $record = $request->session()->get(self::SESSION_KEY);
-        return $user !== null && is_array($record)
-            && ($record['version'] ?? null) === self::VERSION
-            && ($record['account'] ?? null) === (string) $user->getAuthIdentifier();
+        if (!is_array($record)) return false;
+        $valid = ($record['version'] ?? null) === self::VERSION
+            && ($record['account'] ?? null) === self::identity($request);
+        if (!$valid) self::end($request);
+        return $valid;
     }
 
-    /** The caller must enforce the existing pilot access and validate the explicit request to start. */
+    private static function identity(Request $request): string
+    {
+        $user=$request->user();
+        // Preserve existing account acknowledgments. Anonymous use is bound to
+        // the current server session, and never shared after a login/logout.
+        return $user !== null ? (string)$user->getAuthIdentifier()
+            : 'guest:'.hash_hmac('sha256',$request->session()->getId(),(string)config('app.key'));
+    }
+
+    /** The caller must enforce current access and validate the explicit request to start. */
     public static function start(Request $request): void
     {
         $request->session()->forget('f19_assistant_filters');
         $request->session()->put(self::SESSION_KEY, [
             'version' => self::VERSION,
-            'account' => (string) $request->user()->getAuthIdentifier(),
+            'account' => self::identity($request),
             'conversation_id' => bin2hex(random_bytes(16)),
         ]);
     }

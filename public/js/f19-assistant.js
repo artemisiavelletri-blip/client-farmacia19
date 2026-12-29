@@ -184,7 +184,8 @@
             if(myVersion!==version)return;
             typing.remove();
             if(r.status===428&&data.noticeRequired===true){displayNotice();return;}
-            if(r.status===419||r.status===403||r.status===401){displayNotice();noticeErrorText('La sessione è scaduta. Aggiorna la pagina per continuare.');return;}
+            if(r.status===403||r.status===401){displayNotice();root.hidden=true;syncFloatingButtons();return;}
+            if(r.status===419){displayNotice();noticeErrorText('La sessione è scaduta. Aggiorna la pagina per continuare.');return;}
             if(r.status===429){bubble('Hai inviato molte richieste. Attendi un minuto e riprova.');return;}
             if(r.ok){
                 resetNext=false;

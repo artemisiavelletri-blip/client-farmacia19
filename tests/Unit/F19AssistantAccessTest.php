@@ -5,16 +5,29 @@ use App\Services\F19Assistant\Access;
 use Illuminate\Auth\GenericUser;
 use PHPUnit\Framework\TestCase;
 
-class F19AssistantAccessTest extends TestCase
+final class F19AssistantAccessTest extends TestCase
 {
-    public function test_only_authenticated_user_35_can_access(): void
+    public function test_access_mode_matrix(): void
     {
-        $this->assertFalse(Access::allows(null));
-        $this->assertTrue(Access::allows(new GenericUser(['id'=>35])));
-        $this->assertTrue(Access::allows(new GenericUser(['id'=>'35'])));
-        $this->assertFalse(Access::allows(new GenericUser(['id'=>34])));
-        $this->assertFalse(Access::allows(new GenericUser(['id'=>36])));
-        $this->assertFalse(Access::allows(new GenericUser(['id'=>350])));
-        $this->assertFalse(Access::allows(new GenericUser(['id'=>'35abc'])));
+        $test = new GenericUser(['id'=>35]);
+        $other = new GenericUser(['id'=>42]);
+        $guest = null;
+        $matrix = [
+            'off'=>[false,false,false],
+            'test'=>[true,false,false],
+            'authenticated'=>[true,true,false],
+            'public'=>[true,true,true],
+            'invalid'=>[false,false,false],
+        ];
+        foreach ($matrix as $mode=>$expected) {
+            $settings=(object)['enabled'=>true,'access_mode'=>$mode,'test_user_ids'=>'35'];
+            self::assertSame($expected, [
+                Access::allows($test,$settings),Access::allows($other,$settings),Access::allows($guest,$settings),
+            ], $mode);
+        }
+        self::assertFalse(Access::allows($guest,(object)['enabled'=>false,'access_mode'=>'public']));
+        self::assertTrue(Access::allows($test,(object)['enabled'=>true]));
+        self::assertFalse(Access::allows($other,(object)['enabled'=>true]));
+        self::assertTrue(Access::allows($other,(object)['enabled'=>true,'access_mode'=>'test','test_user_ids'=>'35,42']));
     }
 }
