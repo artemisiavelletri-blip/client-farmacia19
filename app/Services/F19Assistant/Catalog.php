@@ -28,14 +28,21 @@ class Catalog {
             ->whereRaw('('.self::PRICE.') > 0'),'relevance',$term);
         $matched=$available->filter(fn($p)=>NamedProductQuery::matches((string)$p->name,$term));
         $cards=$this->cards($matched);
-        if ($cards) return ['filter'=>NamedProductQuery::filter($term),'products'=>$cards,'unavailable'=>false];
-        // Never assert unavailability when the bounded candidate scan may be incomplete
-        // or when a matching available item has no valid catalogue card.
-        if ($available->count()>=60 || $matched->isNotEmpty()) return null;
-        $known=$this->fetch($query,'relevance',$term)->contains(
-            fn($p)=>NamedProductQuery::matches((string)$p->name,$term)
-        );
-        return $known ? ['filter'=>NamedProductQuery::filter($term),'products'=>[],'unavailable'=>true] : null;
+        // Keep ordinary searches in-stock only. For explicit named lookups, also
+        // show matching unavailable public products, after available ones.
+        if (count($cards)<6 && $available->count()<60) {
+            $unavailable=$this->fetch((clone $query)->where(function ($q) {
+                $q->whereNull('products.stock')->orWhere('products.stock','<=',0)
+                    ->orWhereRaw('('.self::PRICE.') <= 0')
+                    ->orWhereRaw('('.self::PRICE.') IS NULL');
+            }),'relevance',$term)->filter(
+                fn($p)=>NamedProductQuery::matches((string)$p->name,$term)
+            );
+            $cards=$this->cards($matched->concat($unavailable));
+        }
+        if (!$cards) return null;
+        return ['filter'=>NamedProductQuery::filter($term),'products'=>$cards,
+            'unavailable'=>!in_array(true,array_column($cards,'available'),true)];
     }
 
     public function search(array $filter): array {
@@ -98,10 +105,12 @@ class Catalog {
             if(isset($groups[$group]))continue;
             $groups[$group]=true;
             $price=(float)$p->assistant_price;
+            $available=(float)$p->stock>0 && $price>0;
             $image=trim((string)($p->productGroup?->image?:$p->image));
             // Images use fixed origin, relative storage paths only.
             $safeImage=$image!=='' && !str_contains($image,'..') && preg_match('~^[\p{L}\p{N} _./%-]+$~u',$image);
-            $cards[]=['name'=>$p->name,'price'=>round($price,2),'old_price'=>$price<(float)$p->price?round((float)$p->price,2):null,
+            $cards[]=['name'=>$p->name,'available'=>$available,'price'=>$price>0?round($price,2):null,
+                'old_price'=>$price>0 && $price<(float)$p->price?round((float)$p->price,2):null,
                 'image'=>$safeImage?$origin.'/storage-admin/'.implode('/',array_map('rawurlencode',explode('/',ltrim($image,'/')))):null,
                 'url'=>$origin.'/shop-single/'.rawurlencode((string)$code),'brand'=>$p->brandRelation?->name??''];
             if(count($cards)>=6)break;

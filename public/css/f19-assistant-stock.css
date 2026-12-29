@@ -1,0 +1,26 @@
+/* Availability label for catalogue cards; existing chatbot styles stay intact. */
+.f19-ai .f19-ai-product .f19-ai-stock {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 5px 0 3px;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.35;
+    white-space: nowrap;
+}
+.f19-ai .f19-ai-product .f19-ai-stock::before {
+    content: "";
+    display: block;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: currentColor;
+    flex: 0 0 7px;
+}
+.f19-ai .f19-ai-product .f19-ai-stock.is-available {
+    color: #16794c;
+}
+.f19-ai .f19-ai-product .f19-ai-stock.is-unavailable {
+    color: #bb3038;
+}

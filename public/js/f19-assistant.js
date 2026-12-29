@@ -14,8 +14,9 @@
         const str=(v,max)=>typeof v==='string'?v.slice(0,max):'';
         return {
             text:str(data?.text,1800),
-            products:(Array.isArray(data?.products)?data.products:[]).slice(0,6).filter(p=>p&&safeUrl(p.url,'product')&&Number.isFinite(Number(p.price))).map(p=>({
-                name:str(p.name,350),brand:str(p.brand,160),price:Number(p.price),
+            products:(Array.isArray(data?.products)?data.products:[]).slice(0,6).filter(p=>p&&safeUrl(p.url,'product')&&(p.price==null||Number.isFinite(Number(p.price)))).map(p=>({
+                name:str(p.name,350),brand:str(p.brand,160),price:p.price==null?null:Number(p.price),
+                available:typeof p.available==='boolean'?p.available:null,
                 old_price:p.old_price!=null&&Number.isFinite(Number(p.old_price))?Number(p.old_price):null,
                 url:str(p.url,1000),image:str(p.image,1000)
             })),
@@ -129,9 +130,17 @@
                 if(src){image.src=src;image.addEventListener('error',()=>{image.removeAttribute('src');},{once:true});}
                 const content=el('div','f19-ai-product-text');if(p.brand)content.append(el('small','',p.brand));
                 content.append(el('strong','',p.name));
-                const price=el('div','f19-ai-price',euro.format(Number(p.price)));
-                if(p.old_price!=null)price.append(el('del','',euro.format(Number(p.old_price))));
-                content.append(price);
+                // Historical responses may not have a stock flag. Do not invent it.
+                if(typeof p.available==='boolean'){
+                    const status=el('div','f19-ai-stock '+(p.available?'is-available':'is-unavailable'),p.available?'Disponibile':'Non disponibile');
+                    status.title='Disponibilità al momento della ricerca';
+                    content.append(status);
+                }
+                if(p.price!=null&&Number.isFinite(Number(p.price))&&Number(p.price)>0){
+                    const price=el('div','f19-ai-price',euro.format(Number(p.price)));
+                    if(p.old_price!=null&&Number.isFinite(Number(p.old_price)))price.append(el('del','',euro.format(Number(p.old_price))));
+                    content.append(price);
+                }
                 const link=el('a','f19-ai-link','Vai al prodotto');link.href=url;link.addEventListener('click',followLink);content.append(link);
                 article.append(image,content);list.append(article);
             }

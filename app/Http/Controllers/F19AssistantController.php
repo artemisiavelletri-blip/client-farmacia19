@@ -41,7 +41,9 @@ class F19AssistantController extends Controller {
                 $request->session()->put('f19_assistant_filters',$named['filter']);
                 $text=$named['unavailable']
                     ? 'Ho trovato il prodotto nel catalogo, ma al momento non è acquistabile.'
-                    : 'Sì, ho trovato questi prodotti disponibili nel nostro catalogo:';
+                    : (in_array(false,array_column($named['products'],'available'),true)
+                        ? 'Ho trovato questi prodotti nel nostro catalogo:'
+                        : 'Sì, ho trovato questi prodotti disponibili nel nostro catalogo:');
                 return response()->json(['text'=>$text,'products'=>$named['products'],'remember'=>true]);
             }
             $ctx=(array)$request->session()->get('f19_assistant_filters',[]);
