@@ -17,8 +17,8 @@ final class NamedProductQuery
         if (self::pregnancyTestLookup($message)) return 'test gravidanza';
         $message = trim($message);
         // A product name alone starts a new catalogue lookup too. The caller
-        // still checks the exact contiguous name in the public product table
-        // and falls back to the existing AI flow when nothing is recognized.
+        // uses the shared storefront relevance and exact-word fallback
+        // before falling back to AI when nothing is recognized.
         if (preg_match('/^(?:(?:ciao|salve|buongiorno|buonasera)[,!:]?\s+)?(?:avete|avresti|avreste|hai|cerco|cercavo|sto cercando|vorrei acquistare|vendete|tenete|mi serve|mi servirebbe|disponete di)\s+(.+?)\s*[?!.]*$/iu', $message, $match)) {
             $candidate = $match[1];
         } else {
@@ -53,7 +53,14 @@ final class NamedProductQuery
         if ($term === 'test gravidanza') {
             return (bool)preg_match('/\btest (?:(?:di|per la|per) )?gravidanza\b/u', self::normalize($name));
         }
-        return $term !== '' && str_contains(' '.self::normalize($name).' ', ' '.$term.' ');
+        if ($term === '') return false;
+        $nameWords=explode(' ',self::normalize($name));
+        // Missing connecting words/letters and a different word order are OK.
+        // Match whole normalized tokens here; typo tolerance belongs to shared search.
+        foreach (explode(' ',$term) as $word) {
+            if (!in_array($word,$nameWords,true)) return false;
+        }
+        return true;
     }
 
     public static function filter(string $term): array

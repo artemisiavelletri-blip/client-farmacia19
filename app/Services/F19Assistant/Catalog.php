@@ -2,9 +2,9 @@
 namespace App\Services\F19Assistant;
 
 use App\Models\Product;
-use App\Services\PublicMeiliClient;
+use App\Services\MeiliPublicProductSearch;
+use App\Services\PublicProductSearch;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 
 class Catalog {
     private const PRICE = 'ROUND(CASE WHEN products.discountPrice > 0 THEN products.discountPrice ELSE products.price END, 2)';
@@ -20,6 +20,24 @@ class Catalog {
     public function findNamed(string $message): ?array {
         $term=NamedProductQuery::extract($message);
         if ($term===null) return null;
+        // A pregnancy-test lookup must stay strictly on that product type.
+        $strict=NamedProductQuery::pregnancyTestLookup($term);
+        if (!$strict) {
+            // Use the same public index, relevance ordering and SQL fallback
+            // as the storefront and the app's search bar. Only actual name/group
+            // matches count here, not a hit found merely through brand or tags.
+            $base=$this->publicProducts();
+            $ids=$this->sharedIds($base,$term,true);
+            if ($ids) {
+                $items=$this->fetch((clone $base)->whereIntegerInRaw('products.id',$ids),'relevance','',$ids);
+                // Keep unavailable items visible, but prefer purchasable results.
+                $available=$items->filter(fn($p)=>(float)$p->stock>0&&(float)$p->assistant_price>0);
+                $cards=$this->cards($available->concat($items->diff($available)));
+                if ($cards) return ['filter'=>NamedProductQuery::filter($term),'products'=>$cards,
+                    'unavailable'=>!in_array(true,array_column($cards,'available'),true)];
+            }
+        }
+        // Local exact-word fallback also covers products not yet indexed.
         $words=explode(' ',NamedProductQuery::normalize($term));
         $query=$this->publicProducts();
         foreach ($words as $word) $query->where('products.name','like',$this->like($word));
@@ -73,15 +91,14 @@ class Catalog {
         }
         $ids=[];$similar=false;
         // Exact matches and price ordering span the complete MySQL catalog. If absent,
-        // Meili supplies typo-tolerant candidate IDs; all current constraints are rechecked.
+        // the shared storefront search supplies candidates; all constraints are rechecked.
         $items=$this->fetch($exact,$filter['sort'],$term);
-        if ($items->isEmpty() && $term!=='' && config('f19-search.enabled') && class_exists(PublicMeiliClient::class)) {
-            try {
-                $client=app(PublicMeiliClient::class);
-                $data=$client->json('POST',$client->path('/search'),['q'=>$term,'limit'=>500,'attributesToRetrieve'=>['id'],'matchingStrategy'=>'all']);
-                $ids=array_values(array_unique(array_filter(array_map(fn($h)=>(int)($h['id']??0),$data['hits']??[]),fn($id)=>$id>0)));
-                if ($ids) {$items=$this->fetch((clone $base)->whereIntegerInRaw('products.id',$ids),$filter['sort'],'',$ids);$similar=true;}
-            } catch (\Throwable) { /* Exact result remains available, no secrets logged. */ }
+        if ($items->isEmpty() && $term!=='') {
+            $ids=$this->sharedIds($base,$term,false);
+            if ($ids) {
+                $items=$this->fetch((clone $base)->whereIntegerInRaw('products.id',$ids),$filter['sort'],'',$ids);
+                $similar=$items->isNotEmpty();
+            }
         }
         // Descriptions are a final local fallback only; do not send them to Gemini.
         if ($items->isEmpty() && $words) {
@@ -93,6 +110,30 @@ class Catalog {
             $similar=$items->isNotEmpty();
         }
         return ['products'=>$this->cards($items),'similar'=>$similar];
+    }
+
+    /** Shared storefront search; no Gemini or separate search index involved. */
+    private function sharedIds($base,string $term,bool $nameOnly): array {
+        try {
+            $sql=app(PublicProductSearch::class);
+            // The chat only displays six cards; cap approximate candidates.
+            $page=$sql->paginate(clone $base,$term,100);
+            $ranker=$nameOnly?app(MeiliPublicProductSearch::class):null;
+            $ids=[];
+            foreach ($page->getCollection() as $product) {
+                if ($nameOnly) {
+                    $hit=['name'=>$product->name,'group_name'=>$product->productGroup?->name,
+                        'ean'=>$product->ean,'minsan'=>$product->minsan];
+                    if ($ranker->relevance($hit,$term,$sql,true)===null) continue;
+                }
+                $id=(int)$product->id;
+                if ($id>0) $ids[]=$id;
+            }
+            return array_values(array_unique($ids));
+        } catch (\Throwable) {
+            // Exact local catalogue lookup stays available on service failure.
+            return [];
+        }
     }
 
     private function cards($items): array {
