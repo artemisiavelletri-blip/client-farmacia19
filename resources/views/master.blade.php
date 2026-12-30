@@ -27,6 +27,7 @@
         <link rel="stylesheet"
         href="{{ asset('css/main.css') }}?v={{ filemtime(public_path('css/main.css')) }}">
         @yield('css')
+        <link rel="stylesheet" href="{{ asset('css/f19-product-title-spacing.css') }}?v=1">
 
         
 

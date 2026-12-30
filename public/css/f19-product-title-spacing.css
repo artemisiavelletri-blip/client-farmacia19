@@ -1,0 +1,40 @@
+/* Farmacia19 - titoli dei box prodotto: due righe, senza ritagli delle lettere. */
+/* Solo le card del catalogo, della home e dei prodotti correlati. */
+.f19-home-cards .product-item .product-content .product-title,
+.f19-catalog #products-wrapper .product-item .product-content .product-title,
+.f19-catalog.f19-list-mode #products-wrapper .product-item .product-content .product-title,
+.f19-product-detail .related-item .product-item .product-content .product-title {
+    display: block !important;
+    box-sizing: border-box !important;
+    line-height: 1.5 !important;
+    height: calc(3em + 4px) !important;
+    min-height: calc(3em + 4px) !important;
+    max-height: none !important;
+    flex: none !important;
+    padding: 0 0 4px !important;
+    margin: 0 0 8px !important;
+    overflow: visible !important;
+    -webkit-line-clamp: unset !important;
+}
+.f19-home-cards .product-item .product-content .product-title > a,
+.f19-catalog #products-wrapper .product-item .product-content .product-title > a,
+.f19-catalog.f19-list-mode #products-wrapper .product-item .product-content .product-title > a,
+.f19-product-detail .related-item .product-item .product-content .product-title > a {
+    display: -webkit-box !important;
+    -webkit-box-orient: vertical !important;
+    -webkit-line-clamp: 2 !important;
+    line-clamp: 2;
+    font-size: inherit !important;
+    line-height: inherit !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    width: 100% !important;
+    white-space: normal !important;
+    overflow-wrap: anywhere !important;
+    word-break: normal !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+}
